@@ -333,7 +333,10 @@ if __name__ == "__main__":
     janela.resizable(False, False)
     janela.geometry("+500+150")
     janela.title("MT4Iq")
-    janela.iconbitmap("./assets/icone.ico")
+    try:
+        janela.iconbitmap("./assets/icone.ico")
+    except:
+        print("Não encontrei o ícone na pasta assets...")
 
     interface = App(janela, email, tipo, mensagem)
     interface.mainloop()
