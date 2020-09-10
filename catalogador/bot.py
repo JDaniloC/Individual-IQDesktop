@@ -2,77 +2,107 @@ from IQ import IQ_API
 import getpass, time, sys
 from datetime import datetime
 from pprint import pprint
+from tkinter import END
+
+def conectar(email, senha):
+    try:
+        return IQ_BOT({
+            'email': email,
+            "senha": senha,
+            "tipo_conta": True,
+            "output": None})
+    except Exception as e:
+        print(e)
+        return False
+
 
 class IQ_BOT(IQ_API):
-    def __init__(self, config, output = None):
+    def __init__(self, config):
         super().__init__(config['email'], config['senha'])
-        
-        if config['tipo_conta']:
-            self.mudar_treino()
-        else:
-            self.mudar_real()
-        print("_" * 55)
         # self.perfil()
 
-        self.output = output
-        self.config = config
+        self.config = config,
+        self.output = None
         self.ganho_total, self.perda_total = 0, 0
 
     def operar(self):
         '''
         Método que captura os traders e copia suas entradas
         '''
-        self.mostra_mensagem('''
+        if self.config['tipo_conta']:
+            self.mudar_treino()
+        else:
+            self.mudar_real()
+
+        self.mostra_mensagem(f'''
         -----------------------------------
-                    ANALISANDO...
+                        ANALISANDO...
         -----------------------------------
         ''')
         valor_original = self.config['valor_entrada']
-        martingale = self.config['gale'] != "soros"
         valor_entrada, soros = valor_original, self.config['soros']
         nivel_atual, perda_atual = 0, 0
         fazendo_sorosgale = False
 
         paridade = self.config["paridade"]
-        observar = self.config['observar'] - 1
-        efetuar = self.config['efetuar'] - 1
+        observar = self.config['observar']
+        efetuar = self.config['efetuar']
         seguir = self.config['seguir']
-
+    
         while True:
             esperar = self.esperar_quadrante(5, 3)
-            print(f"""
+            self.mostra_mensagem(f"""
         -----------------------------------
-               Esperando até às {esperar.strftime('%H:%M')}""")
+                  Esperando até às {esperar.strftime('%H:%M')}""")
             time.sleep(esperar.timestamp() - time.time())
 
-            esperar = self.esperar_quadrante(observar + 1, 2)
-            print(f"Capturando a {observar + 1}° vela às {esperar.strftime('%H:%M')}".center(52))
+            if not self.config['milhao']:
+                if self.config['quadrante']:
+                    esperar = self.esperar_quadrante(observar - 1, 2)
+                    self.mostra_mensagem(f"Capturando a {observar - 1}° vela às {esperar.strftime('%H:%M')}".center(52))
 
-            esperar = esperar.timestamp() - time.time()
-            time.sleep(esperar if esperar > 0 else 0)
-            
-            vela = self.pegar_cores(paridade, 2)[0]
+                    esperar = esperar.timestamp() - time.time()
+                    time.sleep(esperar if esperar > 0 else 0)
+                
+                    vela = self.pegar_cores(paridade, 2)[0]
+                else:
+                    self.mostra_mensagem(f"Capturando a {observar}°".center(60))
+
+                    vela = self.pegar_cores(paridade, 5 - observar)[0]
+            else:
+                velas = self.pegar_cores(paridade, 6)
+                conjunto = velas[self.config['milhao_comeco'] - 1: self.config['milhao_final']]
+
+                print(velas)
+
+                if self.config['maioria']: vela = max(
+                        conjunto.count(1), conjunto.count(-1))
+                else: vela = min(
+                        conjunto.count(1), conjunto.count(-1))
+                vela = 1 if vela == conjunto.count(1) else -1
+
             direcao = "CALL" if (
                 (vela > 0  and seguir) or (not seguir and vela < 0)) else "PUT"
-            print(f"Direção: {direcao}".center(51))
+            self.mostra_mensagem(f"Direção: {direcao}".center(60))
 
-            esperar = self.esperar_quadrante(efetuar + 1)
-            print(f"Esperando a {efetuar + 1}° vela às {esperar.strftime('%H:%M')}".center(51))
+            esperar = self.esperar_quadrante(efetuar)
+            self.mostra_mensagem(f"Esperando a {efetuar}° vela às {esperar.strftime('%H:%M')}".center(51))
 
             esperar = esperar.timestamp() - time.time() - 61
             time.sleep(esperar if esperar > 0 else 0)
             resultado, lucro = self.ordem(
-                paridade, direcao, valor = valor_entrada)
+                paridade, direcao, valor = valor_entrada, 
+                tipo = self.config['tipo_par'])
 
             if lucro > 0:
                 self.ganho_total += lucro
                 if self.ganho_total >= self.config['stopwin']:
-                    input(self.mostra_resultados())
+                    self.mostra_mensagem(self.mostra_resultados())
                     sys.exit(0)
                 
-                if fazendo_sorosgale or (
-                    soros and nivel_atual < self.config['niveis']):
-                    print(f"{f'[{nivel_atual + 1} SOROS]'.center(50)}\n{f'R$ {round(valor_entrada, 2)} -> R$ {round(valor_entrada + lucro, 2)}'.center(52)}")
+                if fazendo_sorosgale or (soros and 
+                    nivel_atual < self.config['max_soros']):
+                    self.mostra_mensagem(f"{f'[{nivel_atual + 1} SOROS]'.center(62)}\n{f'R$ {round(valor_entrada, 2)} -> R$ {round(valor_entrada + lucro, 2)}'.center(54)}")
                     valor_entrada += lucro
                     if not fazendo_sorosgale: nivel_atual += 1
                     else: fazendo_sorosgale = False
@@ -88,49 +118,63 @@ class IQ_BOT(IQ_API):
                 self.perda_total += abs(lucro)
                 perda_atual += abs(lucro)
                 if self.perda_total >= self.config['stoploss']:
-                    input(self.mostra_resultados())
+                    self.mostra_mensagem(self.mostra_resultados())
                     sys.exit(0)
                 anterior = valor_entrada
 
                 if soros and nivel_atual > 0:
                     nivel_atual = 0
-                    if not martingale:
-                        print(
+                    if self.config['gale'] == "sorosgale":
+                        self.mostra_mensagem(
                         f"[SOROS] {valor_original} <- {valor_entrada}".center(52))
                         valor_entrada = valor_original
                 
-                for i in range(self.config['niveis']
-                    if martingale else 1):
+                for i in range(self.config['max_gale']
+                    if self.config['gale'] == "martingale" else 1):
                         
-                    if martingale:
+                    if self.config['gale'] == "martingale":
                         valor_entrada *= 2
-                    else:
+                    elif self.config['gale'] == "sorosgale":
                         valor_entrada = perda_atual / 2
                         fazendo_sorosgale = True
                         if valor_entrada < 1:
                             valor_entrada = 1
-                    print(f"[{i + 1} {'MARTINGALE' if martingale else 'SOROSGALE'}]".center(52)) 
-                    print(f"R$ {round(anterior, 2)} -> R$ {round(valor_entrada, 2)}".center(52))
-                    anterior = valor_entrada
+                    
+                    if self.config['gale'] in [
+                        "martingale", "sorosgale"]:
+                        self.mostra_mensagem(f"[{i + 1} {'MARTINGALE' if self.config['gale'] == 'martingale' else 'SOROSGALE'}]".center(60))
+                        self.mostra_mensagem(f"R$ {round(anterior, 2)} -> R$ {round(valor_entrada, 2)}".center(65))
+                        anterior = valor_entrada
 
-                    if martingale:
+                    if self.config['gale'] == "martingale":
                         resultado, lucro = self.ordem(
-                            paridade, direcao, 
-                            valor = valor_entrada)
-                        if resultado != "loose" or i == self.config['niveis'] - 1:
+                            paridade, direcao, valor = valor_entrada,
+                            tipo = self.config['tipo_par'])
+                        if (resultado != "loose" or 
+                            i == self.config['max_gale'] - 1):
+                            if resultado == "win":
+                                self.ganho_total += abs(lucro)
+                                self.perda_total -= abs(lucro)
+                            elif i == self.config['max_gale'] - 1:
+                                self.ganho_total -= abs(lucro)
+                                self.perda_total += abs(lucro)
+                                if self.perda_total >= self.config['stoploss']:
+                                    self.mostra_mensagem(self.mostra_resultados())
+                                    sys.exit(0)
                             valor_entrada = valor_original
                             break
                         else:
                             self.ganho_total -= abs(lucro)
                             self.perda_total += abs(lucro)
                             if self.perda_total >= self.config['stoploss']:
-                                input(self.mostra_resultados())
+                                self.mostra_mensagem(self.mostra_resultados())
                                 sys.exit(0)
+            self.mostra_mensagem(self.mostra_resultados())
                 
     def mostra_resultados(self):
         return f"""
-    Ganho total: {round(self.ganho_total, 2)}|{self.config['stopwin']}
-    Perda total: {round(self.perda_total, 2)}|{self.config['stoploss']}
+    Ganho total: R$ {round(self.ganho_total, 2)} de R$ {self.config['stopwin']}
+    Perda total:  R$ {round(self.perda_total, 2)} de R$ {self.config['stoploss']}
     """.center(5)
 
     def esperar_quadrante(self, quadrante, delay = 0):
@@ -156,33 +200,3 @@ class IQ_BOT(IQ_API):
             0 if x['close'] - x['open'] == 0 else 
             -1 for x in velas
         ] 
-
-def main():
-    print("_" * 85) 
-    config = {
-        "email": input("Digite seu e-mail: "),
-        "senha": SENHA_REMOVIDA"Digite sua senha: "),
-        "tipo_conta": True,
-        "paridade": input("Paridade: ").upper(),
-        "valor_entrada": int(
-            input("Valor de entrada: ").replace(",", ".")),
-        "seguir": input("A favor (sim|nao)? ").lower() == "sim",
-        "observar": int(input(
-            "Qual vela do quadrante ir contra|favor (1-5): "
-            ).strip()),
-        "efetuar": int(
-            input("Entrar em que vela (1-5)? ").strip()),
-        "stopwin": int(
-            input("Valor do stopwin: ").replace(",", ".")),
-        "stoploss": int(
-            input("Valor do stoploss: ").replace(",", ".")),
-        "soros": input(
-            "Ativar soros (sim|nao)? ").lower() == "sim",
-        "gale": input(
-            "Qual gerenciamento (soros|martin)? ").lower(),
-        "niveis": int(input("Máximo de nívels: "))
-    }
-    return IQ_BOT(config)
-
-a = main()
-a.operar()

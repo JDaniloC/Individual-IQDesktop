@@ -4,7 +4,7 @@ import time
 from pprint import pprint
 
 class IQ_API:
-    def __init__(self, login, senha):
+    def __init__(self, login, senha, output = print):
         '''
         Recebe o login, e tenta se conectar
         '''
@@ -12,7 +12,7 @@ class IQ_API:
         if not self.conectar():
             raise ConnectionError(" ❌ Não conseguiu se conectar, reveja a senha ❌ ")
 
-    def conectar(self, tentativas = 5):
+    def conectar(self, tentativas = 3):
         '''
         Método para se conectar a plataforma.
 
