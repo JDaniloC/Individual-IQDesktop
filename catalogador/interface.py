@@ -262,7 +262,7 @@ class App(Frame):
             self.stop_win.set(arquivo.get('GERAL', 'stopwin'))
             self.stop_loss.set(arquivo.get('GERAL', 'stoploss'))
             
-            self.gale.set(arquivo.get('GERAL', 'martingale').lower())
+            self.gale.set(arquivo.get('GERAL', 'gale').lower())
             self.quant_gales.set(arquivo.get('GERAL', 'max_gale'))
             self.quant_soros.set(arquivo.get('GERAL', 'max_soros'))
             self.soros.set(
@@ -286,7 +286,8 @@ class App(Frame):
                 int(arquivo.get('GERAL', 'milhao_comeco')))
             self.milhao_final.set(
                 int(arquivo.get('GERAL', 'milhao_final')))
-        except:
+        except Exception as e:
+            print(e)
             pass
 
     def operar(self):
@@ -385,7 +386,7 @@ if __name__ == "__main__":
 
     if  tempo_restante < 0:
         mensagem = "Compre uma nova licença."
-        tipo = "gratuito"
+        tipo = "pago"
     else:
         restante = data_final - datetime.now()
         horas_minutos = timedelta(seconds = tempo_restante)
@@ -398,7 +399,7 @@ if __name__ == "__main__":
     janela = Tk()
     janela.protocol("WM_DELETE_WINDOW", sys.exit)
     janela.geometry("+500+150")
-    # janela.resizable(False, False)
+    janela.resizable(False, False)
     janela.title(BOTNAME)
     try:
         janela.iconbitmap("./assets/icone.ico")

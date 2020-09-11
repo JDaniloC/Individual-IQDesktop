@@ -58,17 +58,17 @@ class IQ_BOT(IQ_API):
 
             if not self.config['milhao']:
                 if self.config['quadrante']:
-                    esperar = self.esperar_quadrante(observar - 1, 2)
-                    self.mostra_mensagem(f"Capturando a {observar - 1}° vela às {esperar.strftime('%H:%M')}".center(52))
+                    esperar = self.esperar_quadrante(observar, 3)
+                    self.mostra_mensagem(f"Capturando a {observar}° vela às {esperar.strftime('%H:%M')}".center(52))
 
                     esperar = esperar.timestamp() - time.time()
                     time.sleep(esperar if esperar > 0 else 0)
                 
                     vela = self.pegar_cores(paridade, 2)[0]
                 else:
-                    self.mostra_mensagem(f"Capturando a {observar}°".center(60))
+                    self.mostra_mensagem(f"Capturando a {observar}°vela".center(60))
 
-                    vela = self.pegar_cores(paridade, 5 - observar)[0]
+                    vela = self.pegar_cores(paridade, 7 - observar)[0]
             else:
                 velas = self.pegar_cores(paridade, 6)
                 conjunto = velas[self.config['milhao_comeco'] - 1: self.config['milhao_final']]
@@ -169,7 +169,8 @@ class IQ_BOT(IQ_API):
                             if self.perda_total >= self.config['stoploss']:
                                 self.mostra_mensagem(self.mostra_resultados())
                                 sys.exit(0)
-            self.mostra_mensagem(self.mostra_resultados())
+            self.mostra_mensagem(
+                self.mostra_resultados().center(60))
                 
     def mostra_resultados(self):
         return f"""
@@ -195,6 +196,7 @@ class IQ_BOT(IQ_API):
 
     def pegar_cores(self, paridade, quantidade):
         velas = self.pegar_velas(paridade, 60, quantidade)[:-1]
+        pprint(velas)
         return [
             1 if x['close'] - x['open'] > 0 else 
             0 if x['close'] - x['open'] == 0 else 

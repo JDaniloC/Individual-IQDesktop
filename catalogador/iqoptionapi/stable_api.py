@@ -912,7 +912,8 @@ class IQ_Option:
                 pass
             if 35 >= time.time() - start_t >= 30:
                 logging.error('**aviso** a compra demorou mais de 30 segundos!')
-                # return False, None
+            elif 35 <= time.time():
+                return False, None
 
         return self.api.result, self.api.buy_multi_option[req_id]["id"]
 
