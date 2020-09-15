@@ -149,8 +149,11 @@ class App(Frame):
         self.max_gale = IntVar(value = 1)
         self.stopwin = IntVar(value = 2)
         self.stoploss = IntVar(value = 2)
+        self.payout = IntVar(value = 0)
         self.caminho = StringVar()
         self.otc = StringVar(value = "não")
+        self.stop = StringVar(value = "movel")
+        self.vez_gale = StringVar(value = "vela")
         self.tendencia = BooleanVar(value = False)
         self.selectButton = t.Button()
         widgets = [
@@ -165,10 +168,16 @@ class App(Frame):
                 "Quantidade de gales:": self.max_gale},
             "Limites": {
                 "Seu stoploss:": self.stopwin,
-                "Sua meta hoje:": self.stoploss},
+                "Sua meta hoje:": self.stoploss,
+                "payout mínimo": self.payout},
             "MetaTrader": {
                 "Caminho MT4": self.caminho,
                 "": self.selectButton},
+            "Stoploss e gale": {
+                "Stop": 
+                    (self.stop, ["fixo", "móvel"]),
+                "Gale na próxima": 
+                    (self.vez_gale, ["vela", "entrada"])},
             "Ajustes": {
                 "Tendência": self.tendencia, 
                 "Mercado em OTC": 
@@ -226,6 +235,9 @@ class App(Frame):
             self.max_gale.set(arquivo.get('GERAL', 'max_gale'))
             self.caminho.set(arquivo.get('GERAL', 'caminho'))
             self.otc.set("sim" if arquivo.get('GERAL', 'otc').lower() == "true" else "não")
+            self.vez_gale.set(arquivo.get("GERAL", "vez_gale"))
+            self.stop.set(arquivo.get("GERAL", "vez_gale"))
+            self.payout.set(int(arquivo.get("GERAL", "vez_gale")))
         except:
             pass
 
@@ -245,13 +257,17 @@ class App(Frame):
             "stoploss": self.stoploss.get(),
             "caminho": self.caminho.get(),
             "otc": self.otc.get() == "sim",
-            "tendencia": self.tendencia.get()
+            "tendencia": self.tendencia.get(),
+            "payout": self.payout.get(),
+            "stop": self.stop.get(),
+            "vez_gale": self.vez_gale.get()
         }
 
         if (self.numerico(inf['valor']) and
             self.numerico(inf['max_gale']) and
             self.numerico(inf['stopwin']) and
-            self.numerico(inf['stoploss'])
+            self.numerico(inf['stoploss'] and
+            self.numerico(inf['payout']))
             ):
             for widget in self.widget.winfo_children():
                 widget.destroy()
@@ -285,7 +301,7 @@ class App(Frame):
         else:
             messagebox.showinfo(
                 "Aviso", 
-                "Valor, quantidade de gales, stopwin/loss são numéricos!")
+                "Valor, quantidade de gales, payout, stopwin/loss são numéricos!")
 
     def numerico(self, num):
         '''
