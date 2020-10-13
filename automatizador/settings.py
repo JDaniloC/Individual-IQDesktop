@@ -2,8 +2,7 @@ import configparser, threading
 from bot import (
     abrir_arquivo, configuracoes, Operacao, numerico, escreve_erros)
 from tkinter import *
-from tkinter import messagebox
-from tkinter import ttk
+from tkinter import ttk, messagebox
 from tkinter.filedialog import askopenfilename
 from pprint import pprint
 from datetime import datetime

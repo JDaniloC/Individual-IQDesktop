@@ -160,23 +160,22 @@ class Operacao(IQ_API):
         if resultado == "win" and (
             self.config['soros'] or self.perda_atual > 0):
             if self.soros_atual < self.config['max_soros']:
-                with self.cadeado:
-                    # Caso estiver em sorosgale
-                    verificador = True
-                    if self.perda_atual > 0:
-                        self.perda_atual -= lucro
-                        if self.perda_atual < 0: 
-                            # Caso terminou o sorosgale
-                            verificador = False
-                            self.perda_atual = 0
+                # Caso estiver em sorosgale
+                verificador = True
+                if self.perda_atual > 0:
+                    self.perda_atual -= lucro
+                    if self.perda_atual < 0: 
+                        # Caso terminou o sorosgale
+                        verificador = False
+                        self.perda_atual = 0
 
-                    if verificador:
-                        novo = (valor + lucro if self.config["percent_soros"] == 0 
-                            else valor + valor * self.config["percent_soros"] / 100)
-                        self.mostrar_mensagem(
-                            f"\n [SOROS] : {round(valor, 2)} -> {round(novo, 2)}".center(CENTER))
-                        self.valor = novo
-                        self.soros_atual += 1
+                if verificador:
+                    novo = (valor + lucro if self.config["percent_soros"] == 0 
+                        else valor + valor * self.config["percent_soros"] / 100)
+                    self.mostrar_mensagem(
+                        f"\n [SOROS] : {round(valor, 2)} -> {round(novo, 2)}".center(CENTER))
+                    self.valor = novo
+                    self.soros_atual += 1
             else:
                 self.soros_atual = 0
                 self.mostrar_mensagem(
@@ -214,8 +213,8 @@ class Operacao(IQ_API):
                         
                     lucro = (valor * payout if self.config["tipo_martin"] != "porcento" 
                             else self.config["percent_martin"] / 100)
-                    valor = self.martingale(self.config['tipo_martin'], 
-                        payout, perda, valor, lucro)
+                    valor = self.martingale(
+                        self.config['tipo_martin'], payout, perda, valor, lucro)
                     
                     valor = 1 if valor < 1 else valor # Caso der doji
 
@@ -347,7 +346,6 @@ class Operacao(IQ_API):
         
         for thread in self.espera:
             thread.join()
-
         self.mostrar_mensagem(
     f"\nFim da operação resultado final: R$ {round(self.ganho_total, 2)}\n".center(CENTER))
         

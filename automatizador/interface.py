@@ -8,13 +8,12 @@ except:
 from os import listdir, system
 from datetime import datetime, timedelta
 
-import configparser, threading
+import configparser, threading, sys
 from tkinter import *
-from tkinter import messagebox
-from tkinter import ttk
+from tkinter import ttk, messagebox
 from tkinter.filedialog import askopenfilename
 
-from bot import abrir_arquivo, configuracoes, Operacao
+from bot import abrir_arquivo
 from utils.investing import extrair_noticias
 from settings import Taxa, Sinais, carregar_tabela
 

@@ -31,11 +31,11 @@ def pegar_comando(texto):
         hora = [int(x) for x in re.split(r'\W', hora)]
         par = re.search(
         r'[A-Za-z]{6}(-OTC)?', texto.upper().replace("/", ""))[0]
-        ordem = re.search(r'CALL|PUT|call|put', texto)[0].lower()
+        ordem = re.search(r'CALL|PUT', texto.upper())[0].lower()
         timeframe = re.search(
             r'[MH][1-6]?[0-5]', texto.upper())
         if timeframe: 
-            if "M" in timeframe[0]: 
+            if "M" in timeframe[0].upper(): 
                 timeframe = int(timeframe[0].strip("M"))
             else: 
                 timeframe = int(timeframe[0].strip("H")) * 60
