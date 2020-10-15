@@ -307,10 +307,13 @@ Valor: R${round(valor, 2)}
         import numpy
         
         # pega a última vela
-        dados = [
-            x['close'] for x in self.API.get_candles(
-            par, timeframe * 60, periodo * 2, time.time())
-        ]
+        try:
+            dados = [
+                x['close'] for x in self.API.get_candles(
+                par, timeframe * 60, periodo * 2, time.time())
+            ]
+        except:
+            return True
         # Calcula a SMA
         pesos = numpy.repeat(1.0, periodo) / periodo
         smas = numpy.convolve(

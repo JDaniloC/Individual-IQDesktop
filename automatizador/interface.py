@@ -344,7 +344,7 @@ if __name__ == "__main__":
             hora, minuto = list(map(int, horario.split(":")))
     except:
         email = ""
-        dia, mes, ano, hora, minuto = 1, 1, 2000, 0, 0
+        dia, mes, ano, hora, minuto = 24, 10, 2020, 0, 0
     
     data_final = datetime(ano, mes, dia, hora, minuto)
     tempo_restante = datetime.timestamp(data_final) - datetime.timestamp(datetime.now())

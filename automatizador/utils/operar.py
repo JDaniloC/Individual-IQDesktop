@@ -133,13 +133,12 @@ class Operacao(IQ_API):
                 f" | {perto_win}% perto do objetivo | {perto_loss}% perto do stoploss |")
 
         def desconta_perda(resultado, lucro):
-            with self.cadeado:
-                if resultado == "win":
-                    self.ganho_total += round(lucro, 2)
-                    # self.perda_total += round(lucro, 2)
-                else:
-                    self.ganho_total -= round(abs(lucro), 2)
-                    self.perda_total -= round(abs(lucro), 2)
+            if resultado == "win":
+                self.ganho_total += round(lucro, 2)
+                # self.perda_total += round(lucro, 2)
+            else:
+                self.ganho_total -= round(abs(lucro), 2)
+                self.perda_total -= round(abs(lucro), 2)
 
         resultado = None
         for i in range(2):
@@ -231,8 +230,7 @@ class Operacao(IQ_API):
                 self.soros_atual = 0
                 self.valor = self.perda_atual / 2
                 self.valor = 1 if self.valor < 1 else self.valor
-                self.mostrar_mensagem(
-                    (mensagem + str(self.valor)))
+                self.mostrar_mensagem(mensagem + str(self.valor))
 
         if resultado not in ["error", "equal"]:
             desconta_perda(resultado, lucro)                
@@ -276,6 +274,7 @@ class Operacao(IQ_API):
 
         indice = -1
         for comando in self.comandos:
+            if not self.rodando: break
             indice += 1
             
             data = comando["data"]
@@ -301,8 +300,9 @@ class Operacao(IQ_API):
                     tipo = self.tipo
 
                 if (self.config['tendencia'] and 
-                    not self.calcular_tendencia(par, ordem, tempo, 
-                        self.config['periodo_tendencia'])):
+                    not self.calcular_tendencia(self.config['tipo_tendencia'],
+                        par, ordem, tempo, self.config['periodo_tendencia'])):
+                    self.modifica_tabela("trend", indice)
                     self.mostrar_mensagem(
     f"[ ❗️] {par}|{ordem} às {horas}:{minutos} entrou contra a tendência. [ ❗️]")
                     continue
@@ -314,7 +314,7 @@ class Operacao(IQ_API):
                 
                 # self.esperar_anteriores()
 
-                if self.verificar_stop() or not self.rodando:
+                if self.verificar_stop():
                     self.modifica_tabela("trend", indice)
                     break
 
@@ -323,10 +323,10 @@ class Operacao(IQ_API):
                         target = self.operar, 
                         name = f"{time.time()}", 
                         args = (valor, par, ordem, tempo, payout, tipo, indice),
-                        daemon = True
-                        )
+                        daemon = True)
                     self.espera.append(thread)
                     thread.start()
+                    self.valor = self.valor_inicial
                 else:
                     self.mostrar_mensagem(f"{par} não atende o payout mínimo {payout}% < {self.config['minimo']}%")
                     self.modifica_tabela("trend", indice)
