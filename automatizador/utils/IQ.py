@@ -2,8 +2,6 @@ from iqoptionapi.stable_api import IQ_Option
 from datetime import datetime
 import time
 
-CENTER = 70
-
 class IQ_API:
     def __init__(self, login, senha, output):
         '''
@@ -29,10 +27,10 @@ class IQ_API:
         self.API.connect()
         for tentativas in range(tentativas):
             if self.API.check_connect():
-                self.saida("✅ Conectado com sucesso ✅".center(CENTER + 5))
+                self.saida("✅ Conectado com sucesso ✅")
                 return True
             else:
-                self.saida(" ⏱ Tentando se conectar ⏱".center(CENTER + 5))
+                self.saida(" ⏱ Tentando se conectar ⏱")
                 self.API.connect()
                 time.sleep(1)
         return False
@@ -41,14 +39,14 @@ class IQ_API:
         '''
         Muda para a conta treino
         '''
-        self.saida(" - Usando a conta treino -\n".center(CENTER + 15))
+        self.saida(" - Usando a conta treino -\n")
         self.API.change_balance("PRACTICE")
     
     def mudar_real(self):
         '''
         Muda para a conta real
         '''
-        self.saida(" - Usando a conta real -\n".center(CENTER + 15))
+        self.saida(" - Usando a conta real -\n")
         self.API.change_balance("REAL")
 
     def tipo_conta(self):
@@ -140,7 +138,7 @@ Todas as carteiras:\n"""
             }
         }
         '''
-        self.saida(" ⚙️  Buscando paridades abertas ⚙️".center(CENTER + 5))
+        self.saida(" ⚙️  Buscando paridades abertas ⚙️")
         payouts = {"binary":{
             "turbo": {},
             "binary": {}
@@ -158,7 +156,7 @@ Todas as carteiras:\n"""
             self.saida(" ❌❌ Reinicie o bot ❌❌")
             return None
 
-        self.saida(" ⚙️  Buscando payouts ⚙️".center(CENTER + 10))
+        self.saida(" ⚙️  Buscando payouts ⚙️")
         for tipo_binaria in ['turbo', 'binary']:
             for par in abertas[tipo_binaria]:
                 if abertas[tipo_binaria][par]["open"]:
@@ -185,7 +183,7 @@ Todas as carteiras:\n"""
                         True, round(payout_digital / 100, 2)]
                 else:
                     self.saida(
-        f" [ ❗️] Não consegui pegar o payout de {par} [ ❗️]".center(CENTER))
+        f" [ ❗️] Não consegui pegar o payout de {par} [ ❗️]")
                     payouts['digital'][par] = [True, 0.7]
             else:
                 payouts["digital"][par] = [False]
@@ -210,7 +208,7 @@ Todas as carteiras:\n"""
 
         if ranking == []:
             self.saida(
-                " [❗️] Não consegui pegar os top ranking [❗️]".center(CENTER))
+                " [❗️] Não consegui pegar os top ranking [❗️]")
             return []
         else:
             return [ranking['result']['positional'][trader]['user_id']
@@ -256,13 +254,13 @@ Todas as carteiras:\n"""
         if not status:
             if tipo == "digital":
                 identificador = identificador['message']
-            self.saida(str(identificador).center(70))
+            self.saida(str(identificador))
             self.saida(
     f"❌ {par}-{tipo} {direcao} fechada ou máximo de operações ❌")
             return "error", 0
 
         self.saida(
-f"{par}-{tipo} {direcao.upper()} ${round(valor, 2)} M{tempo}".center(CENTER + 10))
+f"{par}-{tipo} {direcao.upper()} ${round(valor, 2)} M{tempo}")
 
         if delay == False:
             # Versão que pega no histórico
@@ -285,17 +283,15 @@ f"{par}-{tipo} {direcao.upper()} ${round(valor, 2)} M{tempo}".center(CENTER + 10
             resultado, lucro = self.API.check_win_v5(identificador, tipo, delay)
 
         self.saida(f'''
+{"- " * 18}
+Paridade: {par}|{tipo}
+Direção: {direcao.upper()}
+tempo: M{tempo}
 
-                            {"- " * 18}
-                            Paridade: {par}|{tipo}
-                            Direção: {direcao.upper()}
-                            tempo: M{tempo}
-                            
-                            Hora: {hora_atual.strftime("%H:%M")}
-                            Valor: R${round(valor, 2)}
-                            {resultado.capitalize()}: R${round(lucro, 2)} 
-                            {"- " * 18}
-        
+Hora: {hora_atual.strftime("%H:%M")}
+Valor: R${round(valor, 2)}
+{resultado.capitalize()}: R${round(lucro, 2)} 
+{"- " * 18}
         ''')
 
         return resultado, lucro

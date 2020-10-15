@@ -175,7 +175,7 @@ class App(Frame):
                 "": self.selectButton},
             "Stoploss e gale": {
                 "Stop": 
-                    (self.stop, ["fixo", "móvel"]),
+                    (self.stop, ["fixo", "movel"]),
                 "Gale na próxima": 
                     (self.vez_gale, ["vela", "entrada"])},
             "Ajustes": {
@@ -284,7 +284,7 @@ class App(Frame):
             
             output = Listbox(principal, width = 80, height = 40)
             scroll = t.Scrollbar(principal, command = output.yview)
-            output.config(yscrollcommand = scroll.set)
+            output.config(yscrollcommand = scroll.set, justify = CENTER)
             output.pack(side = LEFT)
             scroll.pack(side = RIGHT, fill = Y)
             

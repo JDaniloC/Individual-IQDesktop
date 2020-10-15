@@ -5,7 +5,6 @@ from utils.IQ import IQ_API
 from pprint import pprint
 
 LOCALERROR = "config/errors.log"
-CENTER = 70
 
 def escreve_erros(erro):
     linhas = " -> ".join(re.findall(r'line \d+', str(traceback.extract_tb(erro.__traceback__))))
@@ -29,7 +28,7 @@ class Operacao(IQ_API):
         self.rodando = True
 
         self.mostrar_mensagem(
-            f"Entrando na {config['email']}".center(CENTER))
+            f"Entrando na {config['email']}")
         super().__init__(
             config['email'], config['senha'], self.mostrar_mensagem)
 
@@ -80,8 +79,8 @@ class Operacao(IQ_API):
                 minutes = self.config['noticias_minuto']):
                 if info['par'] in paridade.upper():
                     self.mostrar_mensagem(
-                        f"Cancelando entrada devido notícia: {info['par']} {'⭐' * int(info['impacto'])}".center(CENTER))
-                    self.mostrar_mensagem(f"{info['text']}".center(CENTER))
+                        f"Cancelando entrada devido notícia: {info['par']} {'⭐' * int(info['impacto'])}")
+                    self.mostrar_mensagem(f"{info['text']}")
                     return False
         return True
 
@@ -131,7 +130,7 @@ class Operacao(IQ_API):
             perto_loss = round(
                 -self.perda_total/self.config['stoploss'] * 100, 2)
             self.mostrar_mensagem(
-                f" | {perto_win}% perto do objetivo | {perto_loss}% perto do stoploss |".center(CENTER + 5))
+                f" | {perto_win}% perto do objetivo | {perto_loss}% perto do stoploss |")
 
         def desconta_perda(resultado, lucro):
             with self.cadeado:
@@ -151,7 +150,7 @@ class Operacao(IQ_API):
                 break
             except Exception as e:
                 self.mostrar_mensagem(
-                    f"Ocorreu um erro na operação:\n {type(e)}: {e}".center(CENTER))
+                    f"Ocorreu um erro na operação:\n {type(e)}: {e}")
                 self.conectar()
         if resultado == None:
             raise ConnectionAbortedError(
@@ -173,20 +172,20 @@ class Operacao(IQ_API):
                     novo = (valor + lucro if self.config["percent_soros"] == 0 
                         else valor + valor * self.config["percent_soros"] / 100)
                     self.mostrar_mensagem(
-                        f"\n [SOROS] : {round(valor, 2)} -> {round(novo, 2)}".center(CENTER))
+                        f"\n [SOROS] : {round(valor, 2)} -> {round(novo, 2)}")
                     self.valor = novo
                     self.soros_atual += 1
             else:
                 self.soros_atual = 0
                 self.mostrar_mensagem(
-                    f" [SOROS] Preservando capital: R$ {round(valor, 2)} -> R$ {self.valor_inicial}".center(CENTER))
+                    f" [SOROS] Preservando capital: R$ {round(valor, 2)} -> R$ {self.valor_inicial}")
                 self.valor = self.valor_inicial
         
         if resultado == "loose":
             if self.config['soros'] and self.soros_atual > 0:
                 self.soros_atual = 0
                 self.mostrar_mensagem(
-                    f" [SOROS] Preservando capital: R$ {round(valor, 2)} -> R$ {self.valor_inicial}".center(CENTER))
+                    f" [SOROS] Preservando capital: R$ {round(valor, 2)} -> R$ {self.valor_inicial}")
                 self.valor = self.valor_inicial
             
             if self.config['tipo_gale'] == "martin":
@@ -209,7 +208,7 @@ class Operacao(IQ_API):
                     perda += abs(lucro)
 
                     self.mostrar_mensagem(
-                        f"\n [MARTINGALE] do tipo {self.config['tipo_martin']} na operação {par}|{ordem}".center(CENTER))
+                        f"\n [MARTINGALE] do tipo {self.config['tipo_martin']} na operação {par}|{ordem}")
                         
                     lucro = (valor * payout if self.config["tipo_martin"] != "porcento" 
                             else self.config["percent_martin"] / 100)
@@ -233,14 +232,14 @@ class Operacao(IQ_API):
                 self.valor = self.perda_atual / 2
                 self.valor = 1 if self.valor < 1 else self.valor
                 self.mostrar_mensagem(
-                    (mensagem + str(self.valor)).center(CENTER))
+                    (mensagem + str(self.valor)))
 
         if resultado not in ["error", "equal"]:
             desconta_perda(resultado, lucro)                
             mostrar_resultado()
         elif resultado == "error":
             self.mostrar_mensagem(
-    f"\nErro na operação às {str(datetime.utcnow())[:-7]}".center(CENTER))
+    f"\nErro na operação às {str(datetime.utcnow())[:-7]}")
         
         self.modifica_tabela(resultado, indice)
 
@@ -305,7 +304,7 @@ class Operacao(IQ_API):
                     not self.calcular_tendencia(par, ordem, tempo, 
                         self.config['periodo_tendencia'])):
                     self.mostrar_mensagem(
-    f"[ ❗️] {par}|{ordem} às {horas}:{minutos} entrou contra a tendência. [ ❗️]".center(CENTER))
+    f"[ ❗️] {par}|{ordem} às {horas}:{minutos} entrou contra a tendência. [ ❗️]")
                     continue
                 
                 if (self.config['noticias'] and
@@ -342,12 +341,12 @@ class Operacao(IQ_API):
                 self.modifica_tabela("hour", indice)
                 momento = datetime.utcnow().timestamp() - 10800 # -3Horas
                 self.mostrar_mensagem(
-    f" - {datetime.fromtimestamp(momento).strftime('dia %d - %H:%M')} | {comando['par']} - {horas}:{minutos} passou da hora - ".center(CENTER))
+    f" - {datetime.fromtimestamp(momento).strftime('dia %d - %H:%M')} | {comando['par']} - {horas}:{minutos} passou da hora - ")
         
         for thread in self.espera:
             thread.join()
         self.mostrar_mensagem(
-    f"\nFim da operação resultado final: R$ {round(self.ganho_total, 2)}\n".center(CENTER))
+    f"\nFim da operação resultado final: R$ {round(self.ganho_total, 2)}\n")
         
         try:
             if self.tipo == "auto":
@@ -437,7 +436,7 @@ class Operacao(IQ_API):
         "Não estou conseguindo pegar as paridades. Reinicie o bot")
 
         self.mostrar_mensagem(
-    f"\nFim da operação resultado final: R$ {round(self.ganho_total, 2)}\n".center(CENTER))
+    f"\nFim da operação resultado final: R$ {round(self.ganho_total, 2)}\n")
 
     def verificar_ativos(self):
         '''
@@ -505,7 +504,7 @@ class Operacao(IQ_API):
                     if (abs(taxa - fechamento) < 0.00001 and 
                         chegou_perto != abs(taxa - fechamento)):
                         chegou_perto = abs(taxa - fechamento)
-                        self.mostrar_mensagem(f"{par} perto da taxa {taxa}".center(80))
+                        self.mostrar_mensagem(f"{par} perto da taxa {taxa}")
             ultimo = fechamento
             time.sleep(self.config['correcao'])
         self.API.stop_candles_stream(par, 60)
@@ -531,7 +530,7 @@ class Operacao(IQ_API):
                 if anteriores and perto_de_terminar:
                     time.sleep(1)
                     self.mostrar_mensagem(
-    "Esperando as operações anteriores acabar...".center(CENTER))
+    "Esperando as operações anteriores acabar...")
                     esperar_anteriores = True
                     break
 

@@ -141,7 +141,7 @@ class Config(Frame):
             output = Listbox(local_operacao, width = 55, height = 30)
             scroll = ttk.Scrollbar(
                 local_operacao, command = output.yview)
-            output.config(yscrollcommand = scroll.set)
+            output.config(yscrollcommand = scroll.set, justify = CENTER)
             
             local_operacao.pack(
                 side = LEFT if i == 0 else RIGHT, 
