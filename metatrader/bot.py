@@ -241,13 +241,13 @@ class App(Frame):
                     'GERAL', 'martingale').lower() == "true" else "soros")
             self.max_gale.set(arquivo.get('GERAL', 'max_gale'))
             self.caminho.set(arquivo.get('GERAL', 'caminho'))
-            self.otc.set("sim" if arquivo.get('GERAL', 'otc').lower() == "true" else "não")
             self.vez_gale.set(arquivo.get("GERAL", "vez_gale"))
             self.stop.set(arquivo.get("GERAL", "stop"))
             self.payout.set(int(arquivo.get("GERAL", "payout")))
             self.noticias.set(arquivo.get("GERAL", "noticias").lower() == "true")
             self.noticias_hora.set(int(arquivo.get("GERAL", "noticias_hora")))
             self.noticias_minuto.set(int(arquivo.get("GERAL", "noticias_minuto")))
+            self.otc.set("sim" if arquivo.get('GERAL', 'otc').lower() == "true" else "não")
         except:
             pass
 
@@ -305,7 +305,6 @@ class App(Frame):
             "stopwin": self.stopwin.get(),
             "stoploss": self.stoploss.get(),
             "caminho": self.caminho.get(),
-            "otc": self.otc.get() == "sim",
             "tendencia": self.tendencia.get(),
             "payout": self.payout.get(),
             "stop": self.stop.get(),

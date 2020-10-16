@@ -35,9 +35,9 @@ class IQ_BOT(IQ_API):
             self.mudar_real()
 
         self.mostra_mensagem(f'''
-        -----------------------------------
-                        ANALISANDO...
-        -----------------------------------
+-----------------------------------
+      ANALISANDO...
+-----------------------------------
         ''')
         valor_original = self.config['valor_entrada']
         valor_entrada, soros = valor_original, self.config['soros']
@@ -52,21 +52,22 @@ class IQ_BOT(IQ_API):
         while True:
             esperar = self.esperar_quadrante(5, 3)
             self.mostra_mensagem(f"""
-        -----------------------------------
-                  Esperando até às {esperar.strftime('%H:%M')}""")
+-----------------------------------
+    Esperando até às {esperar.strftime('%H:%M')}
+            """)
             time.sleep(esperar.timestamp() - time.time())
 
             if not self.config['milhao']:
                 if self.config['quadrante']:
                     esperar = self.esperar_quadrante(observar, 3)
-                    self.mostra_mensagem(f"Capturando a {observar}° vela às {esperar.strftime('%H:%M')}".center(52))
+                    self.mostra_mensagem(f"Capturando a {observar}° vela às {esperar.strftime('%H:%M')}")
 
                     esperar = esperar.timestamp() - time.time()
                     time.sleep(esperar if esperar > 0 else 0)
                 
                     vela = self.pegar_cores(paridade, 2)[0]
                 else:
-                    self.mostra_mensagem(f"Capturando a {observar}°vela".center(60))
+                    self.mostra_mensagem(f"Capturando a {observar}°vela")
 
                     vela = self.pegar_cores(paridade, 7 - observar)[0]
             else:
@@ -83,13 +84,15 @@ class IQ_BOT(IQ_API):
 
             direcao = "CALL" if (
                 (vela > 0  and seguir) or (not seguir and vela < 0)) else "PUT"
-            self.mostra_mensagem(f"Direção: {direcao}".center(60))
+            self.mostra_mensagem(f"Direção: {direcao}")
 
             esperar = self.esperar_quadrante(efetuar)
-            self.mostra_mensagem(f"Esperando a {efetuar}° vela às {esperar.strftime('%H:%M')}".center(51))
+            self.mostra_mensagem(f"Esperando a {efetuar}° vela às {esperar.strftime('%H:%M')}")
 
             esperar = esperar.timestamp() - time.time() - 61
             time.sleep(esperar if esperar > 0 else 0)
+            self.mostra_mensagem(
+                f"Entrou {paridade} {self.config['tipo_par']} {direcao.upper()} R${valor_entrada}")
             resultado, lucro = self.ordem(
                 paridade, direcao, valor = valor_entrada, 
                 tipo = self.config['tipo_par'])
@@ -102,7 +105,7 @@ class IQ_BOT(IQ_API):
                 
                 if fazendo_sorosgale or (soros and 
                     nivel_atual < self.config['max_soros']):
-                    self.mostra_mensagem(f"{f'[{nivel_atual + 1} SOROS]'.center(62)}\n{f'R$ {round(valor_entrada, 2)} -> R$ {round(valor_entrada + lucro, 2)}'.center(54)}")
+                    self.mostra_mensagem(f"{f'[{nivel_atual + 1} SOROS]'}\n{f'R$ {round(valor_entrada, 2)} -> R$ {round(valor_entrada + lucro, 2)}'}")
                     valor_entrada += lucro
                     if not fazendo_sorosgale: nivel_atual += 1
                     else: fazendo_sorosgale = False
@@ -126,7 +129,7 @@ class IQ_BOT(IQ_API):
                     nivel_atual = 0
                     if self.config['gale'] == "sorosgale":
                         self.mostra_mensagem(
-                        f"[SOROS] {valor_original} <- {valor_entrada}".center(52))
+                        f"[SOROS] {valor_original} <- {valor_entrada}")
                         valor_entrada = valor_original
                 
                 for i in range(self.config['max_gale']
@@ -142,8 +145,8 @@ class IQ_BOT(IQ_API):
                     
                     if self.config['gale'] in [
                         "martingale", "sorosgale"]:
-                        self.mostra_mensagem(f"[{i + 1} {'MARTINGALE' if self.config['gale'] == 'martingale' else 'SOROSGALE'}]".center(60))
-                        self.mostra_mensagem(f"R$ {round(anterior, 2)} -> R$ {round(valor_entrada, 2)}".center(65))
+                        self.mostra_mensagem(f"[{i + 1} {'MARTINGALE' if self.config['gale'] == 'martingale' else 'SOROSGALE'}]")
+                        self.mostra_mensagem(f"R$ {round(anterior, 2)} -> R$ {round(valor_entrada, 2)}")
                         anterior = valor_entrada
 
                     if self.config['gale'] == "martingale":
@@ -169,14 +172,13 @@ class IQ_BOT(IQ_API):
                             if self.perda_total >= self.config['stoploss']:
                                 self.mostra_mensagem(self.mostra_resultados())
                                 sys.exit(0)
-            self.mostra_mensagem(
-                self.mostra_resultados().center(60))
+            self.mostra_mensagem(self.mostra_resultados())
                 
     def mostra_resultados(self):
         return f"""
     Ganho total: R$ {round(self.ganho_total, 2)} de R$ {self.config['stopwin']}
     Perda total:  R$ {round(self.perda_total, 2)} de R$ {self.config['stoploss']}
-    """.center(5)
+    """
 
     def esperar_quadrante(self, quadrante, delay = 0):
         esperar = time.time() + 300 - (

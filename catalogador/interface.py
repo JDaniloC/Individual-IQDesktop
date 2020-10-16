@@ -16,6 +16,7 @@ from tkinter import ttk as t
 
 from bot import conectar
 import threading, configparser
+from pprint import pprint
 
 BOTNAME = "EM trader Bot"
 BACKCOLOR = "white"
@@ -39,6 +40,7 @@ class App(Frame):
         self.widget = t.Label(self)
         self.widget.pack(side = LEFT)
 
+        self.modo_milhao = True
         estilo = t.Style()
         estilo.configure(
             "TLabel", background = BACKCOLOR, 
@@ -190,35 +192,59 @@ class App(Frame):
                 "Ativar maioria/minoria": self.milhao,
                 "Operar pela": 
                     (self.maioria, ["maioria", "minoria"])},
+            "Quadrante análise (operando pela maioria/minoria)": {
+                "Vela inicial": self.milhao_comeco,
+                "Vela final": self.milhao_final},
             "Operar por análise de velas": {
                 "Operar no quadrante": 
                     (self.quadrante, ["atual", "anterior"]),
                 "Operar": 
                     (self.seguir, ["a favor", "contra"])},
-            "Quadrante análise (operando pela maioria/minoria)": {
-                "Vela inicial": self.milhao_comeco,
-                "Vela final": self.milhao_final},
             "Vela análise/operação (vela da entrada)": {
                 "Observar a vela": self.observar,
                 "Operar na vela": self.efetuar}
             }
         ]
         
-        self.widgets_layout(self.estrategias, widgets)
+        self.widget_list = self.widgets_layout(self.estrategias, widgets)
+        mudar_tipo = self.widget_list[
+            "Ativar maioria/minoria"].winfo_children()[1]
+        mudar_tipo["command"] = self.mudar_modo
+        self.mudar_modo()
 
         t.Button(self.widget, text = "Operar", command = self.operar).pack()
         self.carregar_config()
 
+    def mudar_modo(self):
+        def desabilitar_widget(espaco):
+            for widget in espaco.winfo_children():
+                widget['state'] = DISABLED
+
+        for widget in self.widget_list.values():
+            for filho in widget.winfo_children():
+                filho['state'] = NORMAL
+        
+        if not self.modo_milhao:
+            desabilitar_widget(self.widget_list["Observar a vela"])
+            desabilitar_widget(self.widget_list["Operar no quadrante"])
+            self.modo_milhao = True
+        else:
+            desabilitar_widget(self.widget_list["Vela inicial"])
+            desabilitar_widget(self.widget_list["Vela final"])
+            desabilitar_widget(self.widget_list["Operar pela"])
+            self.modo_milhao = False
+
     def widgets_layout(self, local, widgets):
-        botoes = t.Label(local)
+        widget_list = {}
+        parent_placer = t.Label(local)
         for dic in widgets:
-            local = t.Label(botoes)
+            local = t.Label(parent_placer)
             for key, value in dic.items():
-                anterior = LabelFrame(
+                botoes = LabelFrame(
                     local, text = key, bg = BACKCOLOR)
                 for chave, valor in value.items():
-                    espaco = t.Label(anterior)
-                    
+                    espaco = t.Label(botoes)
+                    widget_list[chave] = espaco
                     t.Label(espaco, text = chave).pack(expand = True)
 
                     if type(valor) == tuple:
@@ -227,7 +253,7 @@ class App(Frame):
                                 espaco, text = name, 
                                 variable = valor[0], value = name)
                             if self.tipo != "pago" and name == "real":
-                                botao['state'] = 'disabled'
+                                botao['state'] = DISABLED
                             botao.pack(side = LEFT, pady = 7, padx = 10)
                     elif type(valor) == BooleanVar:
                         t.Checkbutton(espaco, variable = valor
@@ -235,12 +261,13 @@ class App(Frame):
                     else:
                         t.Entry(espaco, textvariable = valor,
                             width = 8).pack(pady = 10)   
-                                
+
                     espaco.pack(
                         side = LEFT, expand = True, padx = 5)
-                anterior.pack(fill = 'both', expand = True)
+                botoes.pack(fill = 'both', expand = True)
             local.pack(side = LEFT, expand = True, fill = 'both')
-        botoes.pack(expand = True, fill = 'both')
+        parent_placer.pack(expand = True, fill = 'both')
+        return widget_list
 
     def inserir(self):
         for novo in self.novo_id.get().replace(" ", "").split(","):
@@ -341,6 +368,7 @@ class App(Frame):
             principal.pack()
             
             inf['output'] = Listbox(principal, width = 37, height = 40)
+            inf['output'].configure(justify = CENTER)
             inf['output'].pack(side = LEFT)
             self.bot.config = inf
             self.bot.output = inf['output']

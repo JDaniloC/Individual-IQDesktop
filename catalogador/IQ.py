@@ -245,6 +245,7 @@ Todas as carteiras:\n"""
         return:
             (resultado, lucro)
         '''
+        direcao = direcao.lower()
         if bloqueador != None:
             with bloqueador:
                 if tipo == "binary":

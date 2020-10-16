@@ -95,7 +95,7 @@ class IQ_BOT(IQ_API): # Checar se é OTC
         if gales == 3:
             return ("❌")
         elif gales > 0:
-            return (f"{gales}G" + "✅")
+            return (f"🐔" * gales + "✅")
         else:
             return ("✅")
 
@@ -163,19 +163,6 @@ class IQ_BOT(IQ_API): # Checar se é OTC
                     return True
 
 a = IQ_BOT("email@exemplo.com", "SENHA_REMOVIDA")
-# horario = datetime(2020, 8, 5, 0, 0).timestamp()
-# entrada = {
-#     "data": [5, 8, 2020],
-#     "hora": [0, 0],
-#     "ordem": "put",
-#     "par": "EURUSD"
-# }
-
-# for i in range(10):
-#     data = datetime.fromtimestamp(horario)
-#     entrada['hora'] = [data.hour, data.minute]
-#     horario += 300
-#     a.ver_resultado(entrada, 5)
 
 entradas = abrir_arquivo("entradas")
 for entrada in entradas:

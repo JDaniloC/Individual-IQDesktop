@@ -230,6 +230,7 @@ Todas as carteiras:\n"""
         return:
             (resultado, lucro)
         '''
+        direcao = direcao.lower()
         hora_atual = datetime.fromtimestamp(
             datetime.utcnow().timestamp() - 10800)
 
