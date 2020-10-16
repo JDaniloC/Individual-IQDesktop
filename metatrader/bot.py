@@ -7,20 +7,21 @@ except:
     from cryptography.fernet import Fernet
 from os import listdir, system
 from datetime import datetime, timedelta
+from pprint import pprint
 
 from tkinter import *
 from tkinter import messagebox
 from tkinter import ttk as t
 from tkinter.filedialog import askdirectory
-import time
 
+from investing import extrair_noticias
 from mt4iq import main, IQ_Option
-import threading, sys, configparser
+import threading, sys, configparser, time
 
 BACKCOLOR = "white"
 FORECOLOR = "black"
 
-def conectar(email, senha, output):
+def conectar(email, senha):
     API = IQ_Option(email, senha)
     API.connect()
 
@@ -50,7 +51,7 @@ class App(Frame):
 
         self.janela['background'] = BACKCOLOR
         self.configure(background = BACKCOLOR)
-        self.pack(padx = 40, pady = 40)
+        self.pack(padx = 20, pady = 10)
 
         self.widget = t.Label(self)
         self.widget.pack()
@@ -117,8 +118,7 @@ class App(Frame):
         if self.email != "" and self.senha != "":
             self.validade['text'] = "Conectando..."
             self.janela.update()
-            if not conectar(
-                self.email, self.senha, None):
+            if not conectar(self.email, self.senha):
                 self.login.configure(
                     foreground = "red")
                 self.password.configure(
@@ -156,6 +156,9 @@ class App(Frame):
         self.vez_gale = StringVar(value = "vela")
         self.tendencia = BooleanVar(value = False)
         self.selectButton = t.Button()
+        self.noticias = BooleanVar(value = False)
+        self.noticias_hora = IntVar(0)
+        self.noticias_minuto = IntVar(0)
         widgets = [
             {
             "Conta:": {
@@ -181,7 +184,11 @@ class App(Frame):
             "Ajustes": {
                 "Tendência": self.tendencia, 
                 "Mercado em OTC": 
-                    (self.otc, ["sim", "não"])}
+                    (self.otc, ["sim", "não"])},
+            "Filtro de notícias (não operar antes/depois de)": {
+                "Ativar": self.noticias,
+                "Horas": self.noticias_hora,
+                "Minutos": self.noticias_minuto}
             }
         ]
         botoes = t.Label(self.widget)
@@ -236,10 +243,52 @@ class App(Frame):
             self.caminho.set(arquivo.get('GERAL', 'caminho'))
             self.otc.set("sim" if arquivo.get('GERAL', 'otc').lower() == "true" else "não")
             self.vez_gale.set(arquivo.get("GERAL", "vez_gale"))
-            self.stop.set(arquivo.get("GERAL", "vez_gale"))
-            self.payout.set(int(arquivo.get("GERAL", "vez_gale")))
+            self.stop.set(arquivo.get("GERAL", "stop"))
+            self.payout.set(int(arquivo.get("GERAL", "payout")))
+            self.noticias.set(arquivo.get("GERAL", "noticias").lower() == "true")
+            self.noticias_hora.set(int(arquivo.get("GERAL", "noticias_hora")))
+            self.noticias_minuto.set(int(arquivo.get("GERAL", "noticias_minuto")))
         except:
             pass
+
+    def carregar_noticias(self, widget):
+        def forma_tabela(local, formacao):
+            tabela = t.Treeview(local, show = 'headings',
+                columns = [x[0] for x in formacao])
+
+            for coluna in formacao:
+                tabela.column(coluna[0], width = coluna[2])    
+                tabela.heading(coluna[0], text = coluna[1])
+
+            vsb = t.Scrollbar(
+                local, orient="vertical", command=tabela.yview)
+            vsb.pack(side='right', fill='y')
+            
+            tabela.configure(yscrollcommand=vsb.set)
+            tabela.pack(side='left', expand = True, fill = 'both')
+
+            return tabela
+
+        local_noticias = t.Label(widget)
+        local_noticias.pack(fill = BOTH, expand = True) # both?
+
+        tabela = forma_tabela(local_noticias, [
+            ("hora", "Hora", 40),
+            ("moeda", "Moeda", 50),
+            ("import", "Import.", 65),
+            ("event", "Evento", 170)
+        ])
+        
+        noticias = extrair_noticias()
+        noticias.reverse()
+        resultado = [x.copy() for x in noticias]
+
+        for news in noticias:
+            news['horario'] = news['horario'].strftime("%H:%M")
+            news['impacto'] = '⭐' * int(news['impacto'])
+            tabela.insert("", 0, text="", values = tuple(news.values()))
+        
+        return resultado
 
     def operar(self):
         '''
@@ -260,7 +309,10 @@ class App(Frame):
             "tendencia": self.tendencia.get(),
             "payout": self.payout.get(),
             "stop": self.stop.get(),
-            "vez_gale": self.vez_gale.get()
+            "vez_gale": self.vez_gale.get(),
+            "noticias": self.noticias.get(),
+            "noticias_hora": self.noticias_hora.get(),
+            "noticias_minuto": self.noticias_minuto.get()
         }
 
         if (self.numerico(inf['valor']) and
@@ -271,7 +323,7 @@ class App(Frame):
             ):
             for widget in self.widget.winfo_children():
                 widget.destroy()
-            
+
             editor = configparser.ConfigParser()
             editor['GERAL'] = inf
             with open('config.ini', 'w') as file:
@@ -280,9 +332,18 @@ class App(Frame):
                 editor.write(file)
 
             principal = Frame(self.widget)
-            principal.pack()
+            principal.pack(side = LEFT if inf['noticias'] else TOP)
+
+            direita = Frame(self.widget)
+            if inf['noticias']:
+                direita.pack(side = LEFT, fill = Y)
+
+                local_noticias = t.Label(direita)
+                local_noticias.pack(fill = Y, expand = True)
+                noticias = self.carregar_noticias(local_noticias)
+            else: noticias = []
             
-            output = Listbox(principal, width = 80, height = 40)
+            output = Listbox(principal, width = 80, height = 35)
             scroll = t.Scrollbar(principal, command = output.yview)
             output.config(yscrollcommand = scroll.set, justify = CENTER)
             output.pack(side = LEFT)
@@ -290,17 +351,16 @@ class App(Frame):
             
             progresso = DoubleVar()
             t.Progressbar(
-                self.widget, variable = progresso, 
+                direita if inf['noticias'] else self.widget, variable = progresso, 
                 maximum = float(inf['stopwin'])
             ).pack(side = BOTTOM, fill = X)
 
-            threading.Thread(
-                target = main, args = (inf, output, progresso), daemon = True
+            threading.Thread(target = main, daemon = True,
+                args = (inf, output, noticias, progresso) 
             ).start()
 
         else:
-            messagebox.showinfo(
-                "Aviso", 
+            messagebox.showinfo("Aviso", 
                 "Valor, quantidade de gales, payout, stopwin/loss são numéricos!")
 
     def numerico(self, num):

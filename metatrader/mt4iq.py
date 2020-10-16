@@ -1,31 +1,63 @@
 from tkinter import END
 from iqoptionapi.stable_api import IQ_Option
+from investing import extrair_noticias
 import csv, time, sys
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from pprint import pprint
 
 def mostra_mensagem(output, mensagem):
     print(mensagem)
     if output != None:
-        output.insert(END, mensagem)
+        for msg in mensagem.split("\n"):
+            output.insert(END, msg)
+        output.yview(END)
+
+def verificar_noticias(output, paridade, noticias, config):
+    '''
+    Verifica se há alguma notícia no período especificado pelo:
+        config['noticia_hora'], config['noticia_minuto']
+    '''    
+    for info in noticias:
+        agora = datetime.now()
+        diferenca = agora - info['horario'] if agora > info['horario'] else info['horario'] - agora
+        if diferenca < timedelta(
+            hours = config['noticias_hora'], 
+            minutes = config['noticias_minuto']):
+            if info['par'] in paridade.upper():
+                mostra_mensagem(output,
+                    f"""
+🚨 Cancelando entrada devido notícia: {info['par']} {'⭐' * int(info['impacto'])}
+    {info['text']}
+                """)
+                return False
+    return True
 
 def fazer_ordem(
-    IQOPT, inf, timestamp, paridade, 
+    IQOPT, info, timestamp, paridade, 
     direcao, timeframe, tipo = "digital", 
     output = None, progresso = None):
-    valor = inf['valor']
+    valor = info['valor']
     if tipo == "digital":
         _, identificador = IQOPT.buy_digital_spot(
-        paridade, inf["valor"], direcao, int(timeframe))
+        paridade, info["valor"], direcao, int(timeframe))
     else:
         _, identificador = IQOPT.buy(valor, paridade, direcao, timeframe)
     horario_entrada = datetime.fromtimestamp(int(timestamp)).strftime("%H:%M")
-    mostra_mensagem(output, 
-        f"{horario_entrada} {paridade} {direcao.upper()} M{timeframe} R${valor}")
+    mostra_mensagem(output, f"""
+------------------------------------------
+
+📈📉 Ativo: {paridade} {tipo}
+💲 Valor: R${valor}
+⏰ Período: M{timeframe}
+🕰 Horário: {horario_entrada}
+{"⬆️" if direcao.lower() == "call" else "⬇️"} Direção: {direcao.upper()}
+
+------------------------------------------
+       """)
 
     if identificador != "error":
-        inf['valor'] = inf["valor_inicial"] # Para que a próxima entrada seja sem gale e tals
+        info['valor'] = info["valor_inicial"] # Para que a próxima entrada seja sem gale e tals
         if tipo == "digital":
             while True:
                 check, lucro = IQOPT.check_win_digital_v2(identificador)
@@ -34,56 +66,68 @@ def fazer_ordem(
         else:
             check, lucro = IQOPT.check_win_v4(identificador)
         if lucro < 0:
-            mensagem = f"Você perdeu R${round(lucro, 2)}"
+            mensagem = f"🤬 Você perdeu R$ {round(lucro, 2)}"
             mostra_mensagem(output, mensagem)
 
-            inf['soros_atual'] = 0
-            inf['ganho_total'] -= abs(lucro)
-            inf["perda_total"] += abs(lucro)
-            if inf["perda_total"] >= inf["stoploss"]:
-                mensagem = f"Bateu no stoploss! Respeite seu gerenciamento!: {round(inf['perda_total'], 2)}."
+            info['soros_atual'] = 0
+            info['ganho_total'] -= abs(lucro)
+            info["perda_total"] += abs(lucro)
+            if info["perda_total"] >= info["stoploss"]:
+                mensagem = f"""
+------------------------------------------------
+👉 Affs! Bateu no STOPLOSS!
+🚫 Mas respeite seu gerenciamento!!
+💰Prejuízo: R$ - {round(info['perda_total'], 2)}
+-------------------------------------------------
+                """
                 mostra_mensagem(output, mensagem)
                 sys.exit(0)
-            elif inf["martingale"] and inf["gale_atual"] < inf["max_gale"]:
-                inf['valor'] = valor * 2 # Fator multiplicativo
-                inf["gale_atual"] += 1
-                if inf['vez_gale'] == "vela":
+            elif info["martingale"] and info["gale_atual"] < info["max_gale"]:
+                info['valor'] = valor * 2 # Fator multiplicativo
+                info["gale_atual"] += 1
+                if info['vez_gale'] == "vela":
                     fazer_ordem(
-                    IQOPT, inf, timestamp, 
+                    IQOPT, info, timestamp, 
                     paridade, direcao, timeframe, 
                     tipo, output, progresso)
-            elif not inf['martingale']:
-                inf['valor'] = round(inf['perda_total'] / 2, 2)
-                inf['fazendo_soros'] = True
+            elif not info['martingale']:
+                info['valor'] = round(info['perda_total'] / 2, 2)
+                info['fazendo_soros'] = True
         else:
-            mensagem = f"Você ganhou R${round(lucro, 2)}"
+            mensagem = f"😜 Você ganhou R$ {round(lucro, 2)}"
             mostra_mensagem(output, mensagem)
 
-            inf['ganho_total'] += lucro
-            if inf['stop'] == "fixo":
-                inf["perda_total"] -= lucro
-                if inf['perda_total'] <= 0:
-                    inf['perda_total'] = 0
-            if inf['ganho_total'] >= inf["stopwin"]:
-                mensagem = f"Meta Batida, trader!!: {round(inf['ganho_total'], 2)}"
+            info['ganho_total'] += lucro
+            if info['stop'] == "fixo":
+                info["perda_total"] -= lucro
+                if info['perda_total'] <= 0:
+                    info['perda_total'] = 0
+            if info['ganho_total'] >= info["stopwin"]:
+                mensagem = f"""
+------------------------------------------------
+👉 Aí simm!!  Meta batida, trader!!
+🚫 Mas respeite seu gerenciamento!!
+💰Lucro de hoje: R$ {round(info['ganho_total'], 2)}
+-------------------------------------------------
+                """
                 mostra_mensagem(output, mensagem)
                 sys.exit(0)
-            elif inf['fazendo_soros'] or (
-                inf["soros"] and inf['soros_atual'] < inf['max_gale']):
-                inf["valor"] += lucro
-                if inf['fazendo_soros']:
-                    inf['perda_total'] -= lucro
-                    if inf['perda_total'] <= 0:
-                        inf['perda_total'] = 0
-                        inf['fazendo_soros'] = False
-                else: inf['soros_atual'] += 1
+            elif info['fazendo_soros'] or (
+                info["soros"] and info['soros_atual'] < info['max_gale']):
+                info["valor"] += lucro
+                if info['fazendo_soros']:
+                    info['perda_total'] -= lucro
+                    if info['perda_total'] <= 0:
+                        info['perda_total'] = 0
+                        info['fazendo_soros'] = False
+                else: info['soros_atual'] += 1
             else:
-                inf['soros_atual'] = 0
-                inf['valor'] = inf["valor_inicial"]
+                info['soros_atual'] = 0
+                info['valor'] = info["valor_inicial"]
 
-            inf["gale_atual"] = 0
+            info["gale_atual"] = 0
         
-        progress = round(inf['ganho_total'], 2)
+        progress = round(info['ganho_total'], 2)
         mensagens = [
             f"Seu lucro/perda atual é de R$ {progress}",
             f"{'_' * 40}"
@@ -95,7 +139,7 @@ def fazer_ordem(
     else:
         mensagem = "Ocorreu um erro na ordem."
         mostra_mensagem(output, mensagem)
-    return inf
+    return info
 
 def devolve_payout(API, par, tipo, timeframe = 1):
     if tipo != 'digital':
@@ -118,23 +162,20 @@ def devolve_payout(API, par, tipo, timeframe = 1):
         API.unsubscribe_strike_list(par, timeframe)
         return d
 
-def atualizar_abertas(IQOPT, inf, paridades, output):
-    mensagem = ">> Verificando se está aberto digital ou binárias <<"
-    mostra_mensagem(output, mensagem)
+def atualizar_abertas(IQOPT, info, paridades, output):
+    mostra_mensagem(output, "⚙️ Estamos mantendo a conexão com a iqoption ⚙️")
     abertas = IQOPT.get_all_open_time()
     for par in paridades:
         par = par[1]
-        inf["abertas"][par] = {
+        info["abertas"][par] = {
             "turbo": False,
             "binary": False,
             "digital": False
         }
-        for key in inf["abertas"][par].keys():
-            inf["abertas"][par][key] = abertas[key][par]['open']
-            if inf['abertas'][par][key] == {}:
-                inf['abertas'][par][key] = False
-    mensagem = "Esperando entradas"
-    mostra_mensagem(output, mensagem)
+        for key in info["abertas"][par].keys():
+            info["abertas"][par][key] = abertas[key][par]['open']
+            if info['abertas'][par][key] == {}:
+                info['abertas'][par][key] = False
 
 def get_humor(API, par):
     '''
@@ -145,7 +186,7 @@ def get_humor(API, par):
     # API.stop_mood_stream(par)
     return resultado
 
-def log_to_csv(IQOPT, MQL_DATA_PATH, inf, output, progresso):
+def log_to_csv(IQOPT, MQL_DATA_PATH, info, output, noticias, progresso):
 
     date = datetime.now()
 
@@ -166,69 +207,65 @@ def log_to_csv(IQOPT, MQL_DATA_PATH, inf, output, progresso):
     for row in csv_reader:
 
         if(delay <= int(row[0])):
-            if inf['otc']:
+            if info['noticias'] and not verificar_noticias(output, row[1], noticias, info):
+                continue
+
+            if info['otc']:
                 row[1] += "-OTC"
             timeframe = int(row[3])
-            aberto = inf['abertas'].get(row[1])
+            aberto = info['abertas'].get(row[1])
             if not aberto or aberto['binary']:
                 payout = not devolve_payout(
                     IQOPT, row[1], "binary", timeframe)
-                if payout * 100 > inf['payout']:
+                if payout * 100 > info['payout']:
                     mostra_mensagem(output, 
-                        f"Payout abaixo de {inf['payout']}%: {payout * 100}")
+                        f"Payout abaixo de {info['payout']}%: {payout * 100}")
                     continue
-                if inf['tendencia']:
+                if info['tendencia']:
                     humor = get_humor(IQOPT, row[1])
                     if ((humor < 50 and row[2].lower() == "call") or 
                         (humor >= 50 and row[2].lower() == "put")):
                         output.insert(END, 'Contra a tendência')
                         continue
-
-                mensagem = "Fazendo operação na binária"
-                mostra_mensagem(output, mensagem)
                 try:
-                    inf = fazer_ordem(
-                        IQOPT, inf, row[0], row[1], 
+                    info = fazer_ordem(
+                        IQOPT, info, row[0], row[1], 
                         row[2], timeframe, "binary", 
                         output, progresso)
                 except Exception as e:
-                    mensagem = "Um problema aconteceu:" + str(e)
-                    mostra_mensagem(output, mensagem)
+                    mostra_mensagem(output, "Um problema aconteceu:" + str(e))
                     
             elif aberto['digital']:
                 payout = not devolve_payout(
                     IQOPT, row[1], "digital", timeframe)
-                if payout * 100 >= inf['payout']:
+                if payout * 100 >= info['payout']:
                     mostra_mensagem(
-                        output, f"Payout abaixo de {inf['payout']}%: {payout * 100}")
+                        output, f"Payout abaixo de {info['payout']}%: {payout * 100}%")
                     continue
-                mensagem = "Fazendo operação na digital"
-                mostra_mensagem(output, mensagem)
                 try:
-                    inf = fazer_ordem(
-                        IQOPT, inf, row[0], row[1], 
+                    info = fazer_ordem(
+                        IQOPT, info, row[0], row[1], 
                         row[2], timeframe, "digital", 
                         output, progresso)
                 except Exception as e:
-                    mensagem = "Um problema aconteceu:" + str(e)
-                    mostra_mensagem(output, mensagem)
+                    mostra_mensagem(output, "Um problema aconteceu:" + str(e))
             else:
-                mensagem = f"{row[1]} não está disponível nem na binária nem na digital"
-                mostra_mensagem(output, mensagem)
+                mostra_mensagem(output, 
+                    f"{row[1]} não está disponível nem na binária nem na digital")
 
-    if time.time() - inf['abertas']['tempo'] > 300:
-        inf['abertas']['tempo'] = time.time()
+    if time.time() - info['abertas']['tempo'] > 300:
+        info['abertas']['tempo'] = time.time()
         try:
             atualizar_abertas(
-                IQOPT, inf, csv_reader, output)
+                IQOPT, info, csv_reader, output)
         except Exception as e:
             print(type(e), e)
   
-def main(inf = None, output = None, progresso = None):
+def main(info = None, output = None, noticias = None, progresso = None):
     ## Informações
-    
-    inf.update({
-        "valor_inicial": inf["valor"],
+
+    info.update({
+        "valor_inicial": info["valor"],
         "soros_atual": 0,
         "gale_atual": 0,
         "ganho_total": 0,
@@ -236,36 +273,36 @@ def main(inf = None, output = None, progresso = None):
         "abertas": {"tempo":0},
         "fazendo_soros": False
     })
+    ultima_atualizacao_noticia = datetime.now()
     
     while True:
-        MQL_DATA_PATH = Path(inf['caminho'])
+        if ultima_atualizacao_noticia.day != datetime.now().day:
+            ultima_atualizacao_noticia = datetime.now()
+            noticias = extrair_noticias()
+        MQL_DATA_PATH = Path(info['caminho'])
         try:
-            print("************************************************************")
-            IQOPT = IQ_Option(inf["email"], inf["senha"])
+            IQOPT = IQ_Option(info["email"], info["senha"])
             IQOPT.connect()
             
-            IQOPT.change_balance(inf['tipo_conta'])  # PRACTICE / REAL
+            IQOPT.change_balance(info['tipo_conta'])  # PRACTICE / REAL
             
             while True:
                 if IQOPT.check_connect() == False:
-                    print('\n>> Erro ao se conectar!\n')
+                    mostra_mensagem(output, "⚙️ Tentando se conectar... ⚙️")
                     IQOPT.connect()
                 else:
-                    print('\n>> CONECTADO COM SUCESSO NA IQOPTION! <<\n')
                     break
             
-            mensagens = [
-                "Robô mt4 em execução!", 
-                ">> Aguardando só o sinal.. <<", 
-            ]
-            for mensagem in mensagens:
-                print(mensagem)
-                if output != None:
-                    output.insert(END, mensagem)
+            mensagem = """
+🤖 ROBÔ MT4 TRADING EM EXECUÇÃO 🤖
+
+    🕘 ESPERANDO SINAIS ⬆️⬇️
+            """
+            mostra_mensagem(output, mensagem)
 
             try:
                 while True:
-                    log_to_csv(IQOPT, MQL_DATA_PATH, inf, output, progresso)
+                    log_to_csv(IQOPT, MQL_DATA_PATH, info, output, noticias, progresso)
                     print(datetime.now().strftime('%d.%m.%Y %H:%M:%S'), end='\r')
                     time.sleep(0.5)
             except KeyboardInterrupt:
@@ -273,10 +310,8 @@ def main(inf = None, output = None, progresso = None):
         except KeyboardInterrupt:
             break
         except FileNotFoundError:
-            mensagem = "Ops, ou você errou o endereço do seu mt4 ou seu mt4 não está ligado"
-            print(mensagem)
-            if output != None:
-                output.insert(END, mensagem)
+            mostra_mensagem(output, 
+                "🚫 Ops, ou você errou o endereço do seu mt4 ou seu mt4 não está ligado!")
         except Exception as e:
             print("Aconteceu esse erro:", type(e), e)
             print("Reiniciando o bot.")
