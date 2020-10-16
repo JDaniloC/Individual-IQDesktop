@@ -151,7 +151,6 @@ class App(Frame):
         self.stoploss = IntVar(value = 2)
         self.payout = IntVar(value = 0)
         self.caminho = StringVar()
-        self.otc = StringVar(value = "não")
         self.stop = StringVar(value = "movel")
         self.vez_gale = StringVar(value = "vela")
         self.tendencia = BooleanVar(value = False)
@@ -159,6 +158,7 @@ class App(Frame):
         self.noticias = BooleanVar(value = False)
         self.noticias_hora = IntVar(0)
         self.noticias_minuto = IntVar(0)
+        self.otc = StringVar(value = "não")
         widgets = [
             {
             "Conta:": {

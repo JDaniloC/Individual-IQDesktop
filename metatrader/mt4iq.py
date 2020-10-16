@@ -40,7 +40,7 @@ def fazer_ordem(
     valor = info['valor']
     if tipo == "digital":
         _, identificador = IQOPT.buy_digital_spot(
-        paridade, info["valor"], direcao, int(timeframe))
+        paridade, info["valor"], direcao.lower(), int(timeframe))
     else:
         _, identificador = IQOPT.buy(valor, paridade, direcao, timeframe)
     horario_entrada = datetime.fromtimestamp(int(timestamp)).strftime("%H:%M")
@@ -210,8 +210,8 @@ def log_to_csv(IQOPT, MQL_DATA_PATH, info, output, noticias, progresso):
             if info['noticias'] and not verificar_noticias(output, row[1], noticias, info):
                 continue
 
-            if info['otc']:
-                row[1] += "-OTC"
+            # if info['otc']:
+            #     row[1] += "-OTC"
             timeframe = int(row[3])
             aberto = info['abertas'].get(row[1])
             if not aberto or aberto['binary']:
