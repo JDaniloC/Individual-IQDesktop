@@ -40,7 +40,7 @@ class App(Frame):
         self.widget = t.Label(self)
         self.widget.pack(side = LEFT)
 
-        self.modo_milhao = True
+        self.modo_milhao = False
         estilo = t.Style()
         estilo.configure(
             "TLabel", background = BACKCOLOR, 

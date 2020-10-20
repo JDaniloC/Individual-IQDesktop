@@ -159,6 +159,9 @@ class App(Frame):
         self.noticias_hora = IntVar(0)
         self.noticias_minuto = IntVar(0)
         self.otc = StringVar(value = "não")
+
+        self.soros = BooleanVar(value = False)
+        self.max_soros = IntVar(value = 0)
         widgets = [
             {
             "Conta:": {
@@ -167,12 +170,14 @@ class App(Frame):
                 "Valor de entrada:": self.valor},
             "Operação": {
                 "Qual gerênciamento você deseja?": 
-                    (self.gerenciamento, ["soros", "martingale"]),
-                "Quantidade de gales:": self.max_gale},
-            "Limites": {
-                "Seu stoploss:": self.stopwin,
-                "Sua meta hoje:": self.stoploss,
+                    (self.gerenciamento, ["sorosgale", "martingale"]),
+                "Ativar soros": self.soros,
                 "payout mínimo": self.payout},
+            "Limites": {
+                "seu stoploss": self.stopwin,
+                "sua meta hoje": self.stoploss,
+                "máximo de gales": self.max_gale,
+                "máximo de soros": self.max_soros},
             "MetaTrader": {
                 "Caminho MT4": self.caminho,
                 "": self.selectButton},
@@ -238,7 +243,7 @@ class App(Frame):
             self.stoploss.set(arquivo.get('GERAL', 'stoploss'))
             self.gerenciamento.set(
                 "martingale" if arquivo.get(
-                    'GERAL', 'martingale').lower() == "true" else "soros")
+                    'GERAL', 'martingale').lower() == "true" else "sorosgale")
             self.max_gale.set(arquivo.get('GERAL', 'max_gale'))
             self.caminho.set(arquivo.get('GERAL', 'caminho'))
             self.vez_gale.set(arquivo.get("GERAL", "vez_gale"))
@@ -248,8 +253,9 @@ class App(Frame):
             self.noticias_hora.set(int(arquivo.get("GERAL", "noticias_hora")))
             self.noticias_minuto.set(int(arquivo.get("GERAL", "noticias_minuto")))
             self.otc.set("sim" if arquivo.get('GERAL', 'otc').lower() == "true" else "não")
-        except:
-            pass
+            self.max_soros.set(arquivo.get('GERAL', 'max_soros'))
+        except Exception as e:
+            print(e)
 
     def carregar_noticias(self, widget):
         def forma_tabela(local, formacao):
@@ -299,9 +305,10 @@ class App(Frame):
             "senha": self.senha,
             "tipo_conta": "PRACTICE" if self.tipo_conta.get() == "demo" else "REAL",
             "valor": self.valor.get(),
-            "soros": True if self.gerenciamento.get() == "soros" else False,
-            "martingale": True if self.gerenciamento.get() != "soros" else False,
+            "soros": self.soros.get(),
+            "martingale": True if self.gerenciamento.get() != "sorosgale" else False,
             "max_gale": self.max_gale.get(),
+            "max_soros": self.max_soros.get(),
             "stopwin": self.stopwin.get(),
             "stoploss": self.stoploss.get(),
             "caminho": self.caminho.get(),
@@ -318,7 +325,8 @@ class App(Frame):
             self.numerico(inf['max_gale']) and
             self.numerico(inf['stopwin']) and
             self.numerico(inf['stoploss'] and
-            self.numerico(inf['payout']))
+            self.numerico(inf['payout']) and
+            self.numerico(inf['max_soros']))
             ):
             for widget in self.widget.winfo_children():
                 widget.destroy()

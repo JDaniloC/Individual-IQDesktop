@@ -83,6 +83,7 @@ def fazer_ordem(
                 mostra_mensagem(output, mensagem)
                 sys.exit(0)
             elif info["martingale"] and info["gale_atual"] < info["max_gale"]:
+                mostra_mensagem(output, f"Martingale: {valor} -> {valor * 2}")
                 info['valor'] = valor * 2 # Fator multiplicativo
                 info["gale_atual"] += 1
                 if info['vez_gale'] == "vela":
@@ -90,12 +91,18 @@ def fazer_ordem(
                     IQOPT, info, timestamp, 
                     paridade, direcao, timeframe, 
                     tipo, output, progresso)
-            elif not info['martingale']:
+            elif not info['martingale'] and info["gale_atual"] < info["max_gale"]:
                 info['valor'] = round(info['perda_total'] / 2, 2)
                 info['fazendo_soros'] = True
+                info["gale_atual"] += 1
+                mostra_mensagem(output, f"Sorogale: {valor} -> {info['valor']}")
+            else: 
+                info['valor'] = info["valor_inicial"]
+                info["fazendo_soros"] = False
+                info["gale_atual"] = 0
+                mostra_mensagem(output, f"Máximo de gales! Voltando: {valor} -> {info['valor']}")
         else:
-            mensagem = f"😜 Você ganhou R$ {round(lucro, 2)}"
-            mostra_mensagem(output, mensagem)
+            mostra_mensagem(output, f"😜 Você ganhou R$ {round(lucro, 2)}")
 
             info['ganho_total'] += lucro
             if info['stop'] == "fixo":
@@ -113,14 +120,19 @@ def fazer_ordem(
                 mostra_mensagem(output, mensagem)
                 sys.exit(0)
             elif info['fazendo_soros'] or (
-                info["soros"] and info['soros_atual'] < info['max_gale']):
+                info["soros"] and info['soros_atual'] < info['max_soros']):
                 info["valor"] += lucro
                 if info['fazendo_soros']:
+                    tipo_soros = "Sorosgale"
                     info['perda_total'] -= lucro
                     if info['perda_total'] <= 0:
                         info['perda_total'] = 0
                         info['fazendo_soros'] = False
-                else: info['soros_atual'] += 1
+                        info["valor"] = info["valor_inicial"]
+                else: 
+                    tipo_soros = "Soros"
+                    info['soros_atual'] += 1
+                mostra_mensagem(output, f"{tipo_soros}: {round(valor, 2)} -> {round(info['valor'], 2)}")
             else:
                 info['soros_atual'] = 0
                 info['valor'] = info["valor_inicial"]
@@ -217,9 +229,9 @@ def log_to_csv(IQOPT, MQL_DATA_PATH, info, output, noticias, progresso):
             if not aberto or aberto['binary']:
                 payout = not devolve_payout(
                     IQOPT, row[1], "binary", timeframe)
-                if payout * 100 > info['payout']:
+                if payout * 100 < info['payout']:
                     mostra_mensagem(output, 
-                        f"Payout abaixo de {info['payout']}%: {payout * 100}")
+                        f"Payout abaixo de {info['payout']}%: {payout * 100}%")
                     continue
                 if info['tendencia']:
                     humor = get_humor(IQOPT, row[1])
@@ -238,7 +250,7 @@ def log_to_csv(IQOPT, MQL_DATA_PATH, info, output, noticias, progresso):
             elif aberto['digital']:
                 payout = not devolve_payout(
                     IQOPT, row[1], "digital", timeframe)
-                if payout * 100 >= info['payout']:
+                if payout * 100 < info['payout']:
                     mostra_mensagem(
                         output, f"Payout abaixo de {info['payout']}%: {payout * 100}%")
                     continue

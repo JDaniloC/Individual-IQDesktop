@@ -49,6 +49,19 @@ class IQ_BOT(IQ_API):
         efetuar = self.config['efetuar']
         seguir = self.config['seguir']
     
+
+        self.mostra_mensagem(f"""
+    Milhão/MHI: {self.config['milhao']}
+    Pela maioria: {self.config['maioria']}
+    Entre {self.config['milhao_comeco']}º vela até a {self.config['milhao_final']}º vela
+    
+    Quadrante atual: {self.config['quadrante']}
+    Observando a {observar}º vela
+    
+    Entrando na {efetuar}º vela
+    Operando a favor: {seguir}
+        """.replace("True", "Sim").replace("False", "Não"))
+
         while True:
             esperar = self.esperar_quadrante(5, 3)
             self.mostra_mensagem(f"""
@@ -198,7 +211,15 @@ class IQ_BOT(IQ_API):
 
     def pegar_cores(self, paridade, quantidade):
         velas = self.pegar_velas(paridade, 60, quantidade)[:-1]
-        pprint(velas)
+        for vela in velas:
+            direcao = vela['close'] - vela['open']
+            infos = {
+                "at": datetime.fromtimestamp(vela["at"] / 1000000000),
+                "from": datetime.fromtimestamp(vela["from"]).strftime("%H:%M"),
+                "to": datetime.fromtimestamp(vela["to"]).strftime("%H:%M"),
+                "dir": "CALL" if direcao > 0 else "PUT" if direcao < 0 else "DOJI"
+            }
+            pprint(infos)
         return [
             1 if x['close'] - x['open'] > 0 else 
             0 if x['close'] - x['open'] == 0 else 
