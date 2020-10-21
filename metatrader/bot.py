@@ -16,10 +16,15 @@ from tkinter.filedialog import askdirectory
 
 from investing import extrair_noticias
 from mt4iq import main, IQ_Option
-import threading, sys, configparser, time
+import threading, sys, configparser, time, traceback, re
 
 BACKCOLOR = "white"
 FORECOLOR = "black"
+
+def escreve_erros(erro):
+    linhas = " -> ".join(re.findall(r'line \d+', str(traceback.extract_tb(erro.__traceback__))))
+    with open("errors.log", "a") as file:
+        file.write(f"{type(erro)} - {erro}:\n{linhas}\n")
 
 def conectar(email, senha):
     API = IQ_Option(email, senha)
@@ -279,7 +284,12 @@ class App(Frame):
             ("event", "Evento", 170)
         ])
         
-        noticias = extrair_noticias()
+        try:
+            noticias = extrair_noticias()
+        except Exception as e:
+            escreve_erros(e)
+            noticias = []
+            
         noticias.reverse()
         resultado = [x.copy() for x in noticias]
 

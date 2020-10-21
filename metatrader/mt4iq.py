@@ -81,6 +81,9 @@ def fazer_ordem(
 -------------------------------------------------
                 """
                 mostra_mensagem(output, mensagem)
+                progress = round(info['ganho_total'], 2)
+                if progresso != None:
+                    progresso.set(progress if progress >= 0 else 0)
                 sys.exit(0)
             elif info["martingale"] and info["gale_atual"] < info["max_gale"]:
                 info['valor'] = valor * 2 # Fator multiplicativo
@@ -111,6 +114,9 @@ def fazer_ordem(
 -------------------------------------------------
                 """
                 mostra_mensagem(output, mensagem)
+                progress = round(info['ganho_total'], 2)
+                if progresso != None:
+                    progresso.set(progress if progress >= 0 else 0)
                 sys.exit(0)
             elif info['fazendo_soros'] or (
                 info["soros"] and info['soros_atual'] < info['max_gale']):
@@ -186,6 +192,8 @@ def get_humor(API, par):
     # API.stop_mood_stream(par)
     return resultado
 
+mostrados = []
+
 def log_to_csv(IQOPT, MQL_DATA_PATH, info, output, noticias, progresso):
 
     date = datetime.now()
@@ -199,7 +207,7 @@ def log_to_csv(IQOPT, MQL_DATA_PATH, info, output, noticias, progresso):
                 csv_reader.__next__()
 
                 csv_reader = list(csv_reader)
-                delay = round(time.time())-1
+                delay = round(time.time()) - 1
             verificador = True
         except PermissionError:
             time.sleep(0.3)
@@ -207,7 +215,9 @@ def log_to_csv(IQOPT, MQL_DATA_PATH, info, output, noticias, progresso):
     for row in csv_reader:
 
         if(delay <= int(row[0])):
-            if info['noticias'] and not verificar_noticias(output, row[1], noticias, info):
+            pprint(row)
+            if info['noticias'] and not verificar_noticias(
+                output, row[1], noticias, info):
                 continue
 
             # if info['otc']:
@@ -215,8 +225,7 @@ def log_to_csv(IQOPT, MQL_DATA_PATH, info, output, noticias, progresso):
             timeframe = int(row[3])
             aberto = info['abertas'].get(row[1])
             if not aberto or aberto['binary']:
-                payout = not devolve_payout(
-                    IQOPT, row[1], "binary", timeframe)
+                payout = devolve_payout(IQOPT, row[1], "binary", timeframe)
                 if payout * 100 > info['payout']:
                     mostra_mensagem(output, 
                         f"Payout abaixo de {info['payout']}%: {payout * 100}")
@@ -236,9 +245,8 @@ def log_to_csv(IQOPT, MQL_DATA_PATH, info, output, noticias, progresso):
                     mostra_mensagem(output, "Um problema aconteceu:" + str(e))
                     
             elif aberto['digital']:
-                payout = not devolve_payout(
-                    IQOPT, row[1], "digital", timeframe)
-                if payout * 100 >= info['payout']:
+                payout = devolve_payout(IQOPT, row[1], "digital", timeframe)
+                if payout * 100 > info['payout']:
                     mostra_mensagem(
                         output, f"Payout abaixo de {info['payout']}%: {payout * 100}%")
                     continue
@@ -252,6 +260,10 @@ def log_to_csv(IQOPT, MQL_DATA_PATH, info, output, noticias, progresso):
             else:
                 mostra_mensagem(output, 
                     f"{row[1]} não está disponível nem na binária nem na digital")
+        else:
+            if int(row[0]) not in mostrados:
+                mostrados.append(int(row[0]))
+                print(datetime.fromtimestamp(int(row[0])))
 
     if time.time() - info['abertas']['tempo'] > 300:
         info['abertas']['tempo'] = time.time()
