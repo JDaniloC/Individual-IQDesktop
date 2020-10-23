@@ -371,6 +371,7 @@ if __name__ == "__main__":
 
     janela.title(BOT_NAME)
     janela.resizable(False, False)
+    janela.protocol("WM_DELETE_WINDOW", sys.exit)
     janela.geometry("+500+150")
     janela['bg'] = BACKCOLOR
 

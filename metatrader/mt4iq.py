@@ -237,10 +237,10 @@ def log_to_csv(IQOPT, MQL_DATA_PATH, info, output, noticias, progresso):
             timeframe = int(row[3])
             aberto = info['abertas'].get(row[1])
             if not aberto or aberto['binary']:
-                payout = devolve_payout(IQOPT, row[1], "binary", timeframe)
-                if payout * 100 > info['payout']:
+                payout = devolve_payout(IQOPT, row[1], "binary", timeframe) * 100
+                if payout < info['payout']:
                     mostra_mensagem(output, 
-                        f"Payout abaixo de {info['payout']}%: {payout * 100}%")
+                        f"Payout abaixo de {info['payout']}%: {payout}%")
                     continue
                 if info['tendencia']:
                     humor = get_humor(IQOPT, row[1])
@@ -257,10 +257,10 @@ def log_to_csv(IQOPT, MQL_DATA_PATH, info, output, noticias, progresso):
                     mostra_mensagem(output, "Um problema aconteceu:" + str(e))
                     
             elif aberto['digital']:
-                payout = devolve_payout(IQOPT, row[1], "digital", timeframe)
-                if payout * 100 > info['payout']:
+                payout = devolve_payout(IQOPT, row[1], "digital", timeframe) * 100
+                if payout < info['payout']:
                     mostra_mensagem(
-                        output, f"Payout abaixo de {info['payout']}%: {payout * 100}%")
+                        output, f"Payout abaixo de {info['payout']}%: {payout}%")
                     continue
                 try:
                     info = fazer_ordem(

@@ -1,8 +1,7 @@
 from tkinter import *
 from cryptography.fernet import Fernet
-from tkinter.filedialog import askopenfilename
 from tkinter import messagebox
-from os import system, remove, path, getenv, environ
+from os import path, environ
 import json
 
 class Gerador(Frame):
