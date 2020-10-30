@@ -3,10 +3,12 @@ from datetime import datetime
 import time
 
 class IQ_API:
-    def __init__(self, login, senha, output):
+    def __init__(self, login, senha, output, informacoes):
         '''
         Recebe o login, e tenta se conectar
         '''
+        self.INFO = informacoes
+
         self.saida = output
         self.API = IQ_Option(login, senha)
         if not self.conectar():
@@ -263,6 +265,7 @@ Todas as carteiras:\n"""
         self.saida(
 f"{par}-{tipo} {direcao.upper()} ${round(valor, 2)} M{tempo}")
 
+        lucro = 0
         if delay == False:
             # Versão que pega no histórico
             if tipo == "binary":
@@ -283,17 +286,13 @@ f"{par}-{tipo} {direcao.upper()} ${round(valor, 2)} M{tempo}")
             # Versão que pega na hora
             resultado, lucro = self.API.check_win_v5(identificador, tipo, delay)
 
-        self.saida(f'''
-{"- " * 18}
-Paridade: {par}|{tipo}
-Direção: {direcao.upper()}
-tempo: M{tempo}
-
-Hora: {hora_atual.strftime("%H:%M")}
-Valor: R${round(valor, 2)}
-{resultado.capitalize()}: R${round(lucro, 2)} 
-{"- " * 18}
-        ''')
+        self.saida(self.INFO["operacao"].format(
+            resultado = resultado.capitalize(), par = par, 
+            tipo = tipo, direcao = direcao.upper(), 
+            tempo = tempo, hora = hora_atual.strftime("%H:%M"),
+            valor = round(valor, 2), lucro = round(lucro, 2),
+            **self.formatar()
+        ))
 
         return resultado, lucro
 

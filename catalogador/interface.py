@@ -227,12 +227,12 @@ class App(Frame):
         if not self.modo_milhao:
             desabilitar_widget(self.widget_list["Observar a vela"])
             desabilitar_widget(self.widget_list["Operar no quadrante"])
-            self.modo_milhao = True
+            self.modo_milhao = (True)
         else:
             desabilitar_widget(self.widget_list["Vela inicial"])
             desabilitar_widget(self.widget_list["Vela final"])
             desabilitar_widget(self.widget_list["Operar pela"])
-            self.modo_milhao = False
+            self.modo_milhao = (False)
 
     def widgets_layout(self, local, widgets):
         widget_list = {}
@@ -295,11 +295,15 @@ class App(Frame):
             self.soros.set(
                 arquivo.get('GERAL', "soros").lower() == "true")
 
+            if arquivo.get('GERAL', "milhao").lower() == "true":
+                self.widget_list["Ativar maioria/minoria"
+                ].winfo_children()[1].state(['selected'])
+            else:
+                self.mudar_modo()
+
             self.maioria.set("maioria" if 
                 arquivo.get('GERAL', 'maioria') == "true" 
                 else "minoria")
-            self.milhao.set(
-                arquivo.get('GERAL', "milhao").lower() == "true")
             self.seguir.set("a favor" if
                 arquivo.get('GERAL', "seguir").lower() == "true" 
                 else "contra")

@@ -8,8 +8,8 @@ from pprint import pprint
 from datetime import datetime
 import sys
 
-BACKCOLOR = "white"
-FORECOLOR = "black"
+BACKCOLOR = 'white'
+FORECOLOR = 'black'
 DEFAULTFILE = "./config/config.ini"
 
 def pegar_configuracoes(tudo, gerais):
@@ -208,8 +208,8 @@ class Taxa(Frame):
     '''
     Objeto para facilitar a configuração
     '''
-    def __init__(
-        self, janela, gerais, tipo, output, tabela, trade_button):
+    def __init__(self, janela, gerais, tipo, 
+        output, tabela, trade_button):
         super().__init__(janela, bg = BACKCOLOR)
         
         self.pago = tipo == "pago"
@@ -337,8 +337,11 @@ class Sinais(Frame):
     '''
     Objeto para facilitar a configuração
     '''
-    def __init__(
-        self, janela, gerais, tipo, output, tabela, trade_button):
+    def __init__(self, janela, gerais, tipo, output, 
+        tabela, trade_button, backcolor, forecolor):
+        global BACKCOLOR, FORECOLOR
+        BACKCOLOR = backcolor
+        FORECOLOR = forecolor
         super().__init__(janela, bg = BACKCOLOR)
         
         self.pago = tipo == "pago"

@@ -8,18 +8,25 @@ except:
 from os import listdir, system
 from datetime import datetime, timedelta
 
-import configparser, threading, sys
+import configparser, threading, sys, json
 from tkinter import *
-from tkinter import ttk, messagebox
+from tkinter import ttk
 from tkinter.filedialog import askopenfilename
 
 from bot import abrir_arquivo
 from utils.investing import extrair_noticias
 from settings import Taxa, Sinais, carregar_tabela
 
-BOT_NAME = "Automatizador"
-BACKCOLOR = "white"
-FORECOLOR = "black"
+with open("config/data.dll", encoding = "utf-8") as infos:
+    chave = Fernet(b'CHAVE_REMOVIDA')
+    arquivo = chave.decrypt("".join(infos.readlines()).encode())
+    informacoes = json.loads(arquivo.decode('utf-8'))
+
+BOT_NAME = informacoes["nome_bot"] 
+TITLE = informacoes["titulo"]
+BACKCOLOR = informacoes["cor_fundo"]
+FORECOLOR = informacoes["cor_texto"]
+
 DEFAULTFILE = "./config/config.ini"
 
 class Config(Frame):
@@ -102,13 +109,12 @@ class Config(Frame):
         }
 
         self.lista_config = Sinais(
-            self.abas, self.gerais, 
-            tipo, self.output[0], results[0], btntradelista)
+            self.abas, self.gerais, tipo, self.output[0], 
+            results[0], btntradelista, BACKCOLOR, FORECOLOR)
 
         self.taxa_config = Taxa(
-            self.abas, self.gerais, 
-            tipo, self.output[1], results[1], btntradetaxa)
-        
+            self.abas, self.gerais, tipo, self.output[1], 
+            results[1], btntradetaxa)
 
         btntradelista['command'] = self.lista_config.operar
         btnstoplista['command'] = self.lista_config.parar_operacao
@@ -240,7 +246,7 @@ class Config(Frame):
         
         ttk.Label(
             entradas_frame, 
-            text = "01/01/2000 EURUSD 13:00 PUT M1"
+            text = "01/01/2000 EURUSD 13:00 PUT M1   |   Taxa: EURUSD 1.12345"
         ).pack()
 
         self.lista_entradas = Text(
@@ -344,7 +350,7 @@ if __name__ == "__main__":
             hora, minuto = list(map(int, horario.split(":")))
     except:
         email = ""
-        dia, mes, ano, hora, minuto = 24, 10, 2020, 0, 0
+        dia, mes, ano, hora, minuto = 30, 10, 2020, 0, 0
     
     data_final = datetime(ano, mes, dia, hora, minuto)
     tempo_restante = datetime.timestamp(data_final) - datetime.timestamp(datetime.now())
@@ -369,8 +375,7 @@ if __name__ == "__main__":
     except:
         pass
 
-    janela.title(BOT_NAME)
-    janela.resizable(False, False)
+    janela.title(TITLE)
     janela.protocol("WM_DELETE_WINDOW", sys.exit)
     janela.geometry("+500+150")
     janela['bg'] = BACKCOLOR

@@ -1,13 +1,20 @@
-import threading, traceback, time, re, sys
+import threading, traceback, time, re, sys, json
 from utils.investing import extrair_noticias
 from datetime import datetime, timedelta
+from cryptography.fernet import Fernet
 from utils.IQ import IQ_API
 from pprint import pprint
 
 LOCALERROR = "config/errors.log"
 
+with open("config/data.dll", encoding = "utf-8") as infos:
+    chave = Fernet(b'CHAVE_REMOVIDA')
+    arquivo = chave.decrypt("".join(infos.readlines()).encode())
+    INFO = json.loads(arquivo.decode('utf-8'))
+
 def escreve_erros(erro):
-    linhas = " -> ".join(re.findall(r'line \d+', str(traceback.extract_tb(erro.__traceback__))))
+    linhas = " -> ".join(re.findall(
+        r'line \d+', str(traceback.extract_tb(erro.__traceback__))))
     with open(LOCALERROR, "a") as file:
         file.write(f"{type(erro)} - {erro}:\n{linhas}\n")
 
@@ -30,7 +37,7 @@ class Operacao(IQ_API):
         self.mostrar_mensagem(
             f"Entrando na {config['email']}")
         super().__init__(
-            config['email'], config['senha'], self.mostrar_mensagem)
+            config['email'], config['senha'], self.mostrar_mensagem, INFO)
 
         if config['tipo_conta'] == "treino":
             self.mudar_treino()
@@ -119,19 +126,22 @@ class Operacao(IQ_API):
             atual['values'][-1] = resultado
             self.tabela.item(nome, values = atual['values'])
 
+    def formatar(self):
+        perto_win = round(
+                self.ganho_total/self.config['goal'] * 100, 2)
+        perto_loss = round(
+            -self.perda_total/self.config['stoploss'] * 100, 2)
+        return {
+            "win_prct": perto_win, "loss_prct": perto_loss, "ganho": round(self.ganho_total, 2), 
+            "perda": round(self.perda_total, 2), "stop_win": self.config['goal'], 
+            "stop_loss": self.config['stoploss']
+        }
+
     def operar(self, valor, par, ordem, tempo, payout, tipo, indice):
         '''
         Faz a operação e a depender da configuração faz:
         Martingale/Sorosgale e calcula o ganhoTotal/perdaTotal
         '''
-        def mostrar_resultado():
-            perto_win = round(
-                self.ganho_total/self.config['goal'] * 100, 2)
-            perto_loss = round(
-                -self.perda_total/self.config['stoploss'] * 100, 2)
-            self.mostrar_mensagem(
-                f" | {perto_win}% perto do objetivo | {perto_loss}% perto do stoploss |")
-
         def desconta_perda(resultado, lucro):
             if resultado == "win":
                 self.ganho_total += round(lucro, 2)
@@ -194,14 +204,13 @@ class Operacao(IQ_API):
                 self.config['goal'] > self.ganho_total and 
                     lucro < 0):
                     desconta_perda(resultado, lucro)
-                    mostrar_resultado()
+                    self.mostrar_mensagem(INFO['resultado_operacao'].format(**self.formatar()))
         
                     # self.esperar_anteriores(threading.currentThread().name)
                     # threading.currentThread().setName(str(time.time()))
 
                     if self.perda_total <= -(self.config['stoploss']):
-                        self.mostrar_mensagem(
-                            f"BATEU NO STOPLOSS: R$ {round(self.perda_total, 2)}!")
+                        self.mostrar_mensagem(INFO["stoploss"].format(**self.formatar()))
                         sys.exit(0)
 
                     perda += abs(lucro)
@@ -234,10 +243,9 @@ class Operacao(IQ_API):
 
         if resultado not in ["error", "equal"]:
             desconta_perda(resultado, lucro)                
-            mostrar_resultado()
+            self.mostrar_mensagem(INFO['resultado_operacao'].format(**self.formatar()))
         elif resultado == "error":
-            self.mostrar_mensagem(
-    f"\nErro na operação às {str(datetime.utcnow())[:-7]}")
+            self.mostrar_mensagem(f"\nErro na operação às {str(datetime.utcnow())[:-7]}")
         
         self.modifica_tabela(resultado, indice)
 
@@ -269,7 +277,7 @@ class Operacao(IQ_API):
                 novo = self.abertas(paridades)
                 if novo == None:
                     raise ConnectionAbortedError(
-                "Não estou conseguindo pegar as paridades. Reinicie o bot")
+                        "Não estou conseguindo pegar as paridades. Reinicie o bot")
                 self.payouts.update(novo)
 
         indice = -1
@@ -304,7 +312,7 @@ class Operacao(IQ_API):
                         par, ordem, tempo, self.config['periodo_tendencia'])):
                     self.modifica_tabela("trend", indice)
                     self.mostrar_mensagem(
-    f"[ ❗️] {par}|{ordem} às {horas}:{minutos} entrou contra a tendência. [ ❗️]")
+    f"[❗️] {par}|{ordem.upper()} às {horas}:{minutos} entrou contra a tendência. [❗️]")
                     continue
                 
                 if (self.config['noticias'] and
@@ -345,8 +353,7 @@ class Operacao(IQ_API):
         
         for thread in self.espera:
             thread.join()
-        self.mostrar_mensagem(
-    f"\nFim da operação resultado final: R$ {round(self.ganho_total, 2)}\n")
+        self.mostrar_mensagem(INFO["resultado_final"].format(**self.formatar()))
         
         try:
             if self.tipo == "auto":
@@ -383,11 +390,7 @@ class Operacao(IQ_API):
         with self.cadeado:
             if (-self.config['stoploss'] >= self.perda_total or 
                 self.ganho_total >= self.config['goal']):
-                self.mostrar_mensagem(f'''{"- " * 20}
-    Stopwin: {self.config['goal']}
-    Total ganho: {round(self.ganho_total, 2)}
-    Stoploss: {-self.config['stoploss']}
-    Total perdido: {round(self.perda_total, 2)}''')
+                self.mostrar_mensagem(INFO["stop"].format(**self.formatar()))
                 return True
         return False
 
@@ -529,8 +532,7 @@ class Operacao(IQ_API):
                                  self.tempo * 60 - 30)
                 if anteriores and perto_de_terminar:
                     time.sleep(1)
-                    self.mostrar_mensagem(
-    "Esperando as operações anteriores acabar...")
+                    self.mostrar_mensagem("Esperando as operações anteriores acabar...")
                     esperar_anteriores = True
                     break
 
