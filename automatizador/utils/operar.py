@@ -20,9 +20,7 @@ def escreve_erros(erro):
 
 class Operacao(IQ_API): 
 
-    def __init__(
-        self, config, comandos, output = False, 
-        tabela = False):
+    def __init__(self, config, comandos, output = False, tabela = False):
         self.cadeado = threading.Lock()
 
         self.config = config
