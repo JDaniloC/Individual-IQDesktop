@@ -1,6 +1,6 @@
+from views.options import Sinais, Taxas, MetaTrader
 from utils.investing import extrair_noticias
 from views.settings import carregar_tabela
-from views.options import Sinais, Taxas
 from views.tools import abrir_arquivo
 
 from tkinter.filedialog import askopenfilename
@@ -34,20 +34,12 @@ class Config(Frame):
         self.pago = tipo == "pago"
 
         self.abas = ttk.Notebook(self)
-        self.abas.pack()
+        self.abas.pack(fill="both", expand = True)
 
         self.conta = ttk.Label(self.abas)
         self.conta.pack(side = TOP)
-
-        self.operacao = ttk.Label(self.abas)
-        self.operacao.pack(side = TOP)
-        
-        self.resultados = ttk.Label(self.abas)
-        self.resultados.pack(side = TOP)
         
         self.abas.add(self.conta, text = "Conta")
-        self.abas.add(self.operacao, text = "Operação")
-        self.abas.add(self.resultados, text = "Resultados")
         
         self.baixo = ttk.Label(self)
         self.baixo.pack(side = BOTTOM)
@@ -75,115 +67,98 @@ class Config(Frame):
             'TLabelframe',  background = 'SystemWindow')
 
         self.widgets_login(email, mensagem)
-        self.widgets_trade()
         self.place_config()
         threading.Thread(
             target = self.carregar_noticias).start()
 
     def place_config(self):
-        
-        results = self.widgets_resultado()
-
-        btntradelista = ttk.Button(
-            self.baixo, text = "Operar com lista")
-        btntradelista.grid(row = 0, column = 0, padx = 10)
-        btnstoplista = ttk.Button(
-            self.baixo, text = "Parar lista")
-        btnstoplista.grid(row = 0, column = 1, padx = 10)
-        btntradetaxa = ttk.Button(
-            self.baixo, text = "Operar com taxa")
-        btntradetaxa.grid(row = 0, column = 2, padx = 10)
-        btnstoptaxa = ttk.Button(
-            self.baixo, text = "Parar taxas")
-        btnstoptaxa.grid(row = 0, column = 3, padx = 10)
-
-        self.gerais = {
-            "email": self.entradas["E-mail"],
-            "senha": self.entradas["Senha"],
-            "lista_entradas": self.lista_entradas
-        }
-
-        self.lista_config = Sinais(
-            self.abas, self.gerais, tipo, self.output[0], 
-            results[0], btntradelista, BACKCOLOR, FORECOLOR)
-
-        self.taxa_config = Taxas(
-            self.abas, self.gerais, tipo, self.output[1], 
-            results[1], btntradetaxa)
-
-        btntradelista['command'] = self.lista_config.operar
-        btnstoplista['command'] = self.lista_config.parar_operacao
-        btntradetaxa['command'] = self.taxa_config.operar
-        btnstoptaxa['command'] = self.taxa_config.parar_operacao
-
-        self.abas.add(self.lista_config, 
-            text = "Configurações de lista")
-        self.abas.add(self.taxa_config, 
-            text = "Configurações de taxa")
-
-    def carregar_gerais(self):
-        arquivo = configparser.RawConfigParser()
-        arquivo.read(DEFAULTFILE)
-    
-        config = {
-            "email": arquivo.get("CONTA", "email"),
-            "senha": arquivo.get("CONTA", "senha"),
-            "tipo_conta": arquivo.get("CONTA", "tipo").lower()}
-        
-        return config
-
-    def widgets_trade(self):
-        
-        outputs = []
-        for i in range(2):
-            local_operacao = LabelFrame(
-                self.operacao, text = "Lista" if i == 0 else "Taxa",
+        def widget_trade(local):
+            local_operacao = LabelFrame(local, text = "Operação", 
                 bg = BACKCOLOR, fg = FORECOLOR)
-            output = Listbox(local_operacao, width = 55, height = 30)
+            output = Listbox(local_operacao, width = 60, height = 30)
             scroll = ttk.Scrollbar(
                 local_operacao, command = output.yview)
             output.config(yscrollcommand = scroll.set, justify = CENTER)
             
             local_operacao.pack(
-                side = LEFT if i == 0 else RIGHT, 
-                padx = 20, fill = Y, expand = True)
-            output.pack(side = LEFT, fill = Y, expand = True)
+                side = LEFT, padx = 20, fill = Y, expand = True)
+            output.pack(side = LEFT, fill = BOTH, expand = True)
             scroll.pack(side = RIGHT, fill = Y, expand = True)
 
-            outputs.append(output)
+            return output
 
-        self.output = outputs
+        def widget_resultado(local, tipo):
+            local_resultados = ttk.Label(local)
+            local_resultados.pack(side = RIGHT, padx = 30, expand = True, fill = Y)
 
-    def widgets_resultado(self):
-        lista_resultados = []
-        for x in range(2):
-            local_resultados = ttk.Label(self.resultados)
-            local_resultados.pack(side = LEFT, padx = 30, expand = True, fill = Y)
-
-            if x == 0:
+            if tipo != "taxa":
                 tabela = self.forma_tabela(local_resultados, [
                     ("data", "Data", 80),
                     ("hora", "Hora", 50),
                     ("moeda", "Moeda", 80),
                     ("ordem", "Ordem", 60),
                     ("timeframe", "Time", 40),
-                    ("resultado", "Result", 45)
+                    ("resultado", "Resultado", 60)
                 ])
             else:
                 tabela = self.forma_tabela(local_resultados, [
                     ("moeda", "Moeda", 80),
                     ("taxa", "Taxa", 50),
-                    ("resultado", "Result", 45)
+                    ("resultado", "Resultado", 60)
                 ])
 
-            lista_resultados.append(tabela)
-        return lista_resultados
+            return tabela
+        
+        gerais = {
+            "email": self.entradas["E-mail"],
+            "senha": self.entradas["Senha"],
+            "lista_entradas": self.lista_entradas
+        }
+        self.configs = []
+        labels = [("lista", Sinais), ("taxa", Taxas), ("indicador", MetaTrader)]
+
+        for i in range(3):
+            novo_local = ttk.Label(self.abas)
+            self.abas.add(novo_local, text = f"Operação {labels[i][0]}")
+            cima = ttk.Label(novo_local)
+            baixo = ttk.Label(novo_local)
+            cima.pack(fill = BOTH, expand = True)
+            baixo.pack()
+
+            output = widget_trade(cima)
+            resultado = widget_resultado(cima, labels[i][0])
+
+            operacao_btn = ttk.Button(baixo if labels[i][0] == "indicador" else self.baixo, 
+                text = f"Operar com {labels[i][0]}")
+            operacao_btn.grid(row = 0, column = i, padx = 10)
+
+            config = labels[i][1](
+                self.abas, gerais, tipo, output, resultado, 
+                operacao_btn, BACKCOLOR, FORECOLOR)
+            self.configs.append(config)
+
+            stop_btn = ttk.Button(baixo if labels[i][0] == "indicador" else self.baixo, 
+                text = f"Parar {labels[i][0]}", command = config.parar_operacao)
+            stop_btn.grid(row = 0, column = i + 3, padx = 10)
+
+            self.abas.add(config, text = f"Configurações de {labels[i][0]}")
 
     def widgets_login(self, email, mensagem):
         '''
         Mostra os widgets de email/senha
         '''
-        config = self.carregar_gerais()
+        def carregar_gerais():
+            arquivo = configparser.RawConfigParser()
+            arquivo.read(DEFAULTFILE)
+        
+            config = {
+                "email": arquivo.get("CONTA", "email"),
+                "senha": arquivo.get("CONTA", "senha"),
+                "tipo_conta": arquivo.get("CONTA", "tipo").lower()}
+            
+            return config
+
+        config = carregar_gerais()
 
         lado_esquerdo = ttk.Label(self.conta)
         lado_direito = ttk.Label(self.conta)
@@ -258,7 +233,7 @@ class Config(Frame):
         ttk.Button(
             opcoes, text = "Verificar lista", 
             command = self.verifica_lista
-        ).pack(side = LEFT)
+        ).pack(side = LEFT, padx = 10)
         ttk.Button(
             opcoes, text = "Limpar lista", 
             command = self.limpar_entradas
@@ -269,7 +244,7 @@ class Config(Frame):
             columns = [x[0] for x in formacao])
 
         for coluna in formacao:
-            tabela.column(coluna[0], width = coluna[2])    
+            tabela.column(coluna[0], width = coluna[2], anchor = N)    
             tabela.heading(coluna[0], text = coluna[1])
 
         vsb = ttk.Scrollbar(
@@ -304,12 +279,12 @@ class Config(Frame):
         entradas = self.lista_entradas.get(1.0, END).split("\n")
         comandos = abrir_arquivo(entradas, False)
         if comandos == []:
-            comandos = abrir_arquivo(entradas, True)
-            obj = self.taxa_config
-        else:
-            obj = self.lista_config
+            comandos, obj = abrir_arquivo(entradas, True), self.configs[1]
+            self.abas.select(3)
+        else: 
+            obj = self.configs[0]
+            self.abas.select(1)
         
-        self.abas.select(2)
         carregar_tabela(obj, comandos)
 
     def limpar_entradas(self):

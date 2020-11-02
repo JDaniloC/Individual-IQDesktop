@@ -6,8 +6,6 @@ from datetime import datetime
 from tkinter import ttk
 from tkinter import *
 
-BACKCOLOR = 'white'
-FORECOLOR = 'black'
 DEFAULTFILE = "./config/config.ini"
 
 def pegar_configuracoes(tudo, gerais):
@@ -73,7 +71,7 @@ def carregar_tabela(obj, comandos):
     lista_comandos = [x.copy() for x in comandos]
     lista_comandos.reverse()
     for indice, entrada in enumerate(lista_comandos):
-        if str(obj) == "Sinais":
+        if obj.tipo_opcao == "SINAIS":
             data = datetime(
                 entrada['data'][2], entrada['data'][1], entrada['data'][0], 
                 entrada['hora'][0], entrada['hora'][1]
@@ -90,12 +88,13 @@ def carregar_tabela(obj, comandos):
 
 class Opcao_operacao(Frame):
     def __init__(self, janela, gerais, tipo, output, tabela, trade_button):
-        super().__init__(janela, bg = BACKCOLOR)
+        super().__init__(janela, bg = self.BACKCOLOR)
         
         self.pago = tipo == "pago"
         self.tabela = tabela
         self.output = output
         self.btntrade = trade_button
+        self.btntrade['command'] = self.operar
 
         self.pack(fill=X, padx=5, pady=5)
         self.janela = janela
@@ -136,7 +135,7 @@ class Opcao_operacao(Frame):
             local = ttk.Label(self)
             for key, value in dic.items():
                 anterior = LabelFrame(
-                    local, text = key, bg = BACKCOLOR, fg = FORECOLOR)
+                    local, text = key, bg = self.BACKCOLOR, fg = self.FORECOLOR)
                 for chave, valor in value.items():
                     espaco = ttk.Label(anterior)
                     
@@ -163,7 +162,7 @@ class Opcao_operacao(Frame):
                             highlightthickness = 0,
                             to = inf[1], orient = HORIZONTAL, 
                             length = 200, resolution = inf[2],
-                            bg = BACKCOLOR, fg = FORECOLOR,
+                            bg = self.BACKCOLOR, fg = self.FORECOLOR,
                             troughcolor='#73B5FA')
                         self.variaveis[valor[0]].pack(
                             pady = 10, fill = X, expand = True)
@@ -180,13 +179,13 @@ class Opcao_operacao(Frame):
             local.pack(side = LEFT, fill = "both", expand = True)
 
     def iniciar_operacao(self, configuracoes, entradas, tentativas = 0):
-        if str(self) == "Sinais":
-            print(str(self))
+        if self.tipo_opcao == "SINAIS":
             comandos = abrir_arquivo(entradas, False)
-            tipo = 0  
-        else:
+            self.janela.select(1)
+        elif self.tipo_opcao == "TAXAS":
             comandos = abrir_arquivo(entradas, True)
-            tipo = 1
+            self.janela.select(3)
+        else: comandos = []
 
         def mostrar_mensagem(mensagem):
             for msg in mensagem.split("\n"):
@@ -194,14 +193,13 @@ class Opcao_operacao(Frame):
             self.output.yview("end")
         carregar_tabela(self, comandos)
 
-        self.janela.select(1)
         self.btntrade["state"] = "disabled"
         
         if tentativas < 3:
             try:
                 self.bot = Operacao(
                     configuracoes, comandos, output = self.output, tabela = self.tabela)
-                if tipo == 0:
+                if self.tipo_opcao == "SINAIS":
                     self.bot.operar_lista()
                 else:
                     self.bot.operar_taxas()

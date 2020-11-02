@@ -20,7 +20,7 @@ def escreve_erros(erro):
 
 class Operacao(IQ_API): 
 
-    def __init__(self, config, comandos, output = False, tabela = False):
+    def __init__(self, config, comandos = [], output = False, tabela = False):
         self.cadeado = threading.Lock()
 
         self.config = config
@@ -148,7 +148,7 @@ class Operacao(IQ_API):
                 self.ganho_total -= round(abs(lucro), 2)
                 self.perda_total -= round(abs(lucro), 2)
 
-        resultado = None
+        resultado, lucro = None, 0
         for i in range(2):
             try:
                 resultado, lucro = self.ordem(
@@ -176,8 +176,7 @@ class Operacao(IQ_API):
                         self.perda_atual = 0
 
                 if verificador:
-                    novo = (valor + lucro if self.config["percent_soros"] == 0 
-                        else valor + valor * self.config["percent_soros"] / 100)
+                    novo = valor + lucro
                     self.mostrar_mensagem(
                         f"\n [SOROS] : {round(valor, 2)} -> {round(novo, 2)}")
                     self.valor = novo
