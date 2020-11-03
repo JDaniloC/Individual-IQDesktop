@@ -1,22 +1,14 @@
-import threading, traceback, time, re, sys, json
 from utils.investing import extrair_noticias
 from datetime import datetime, timedelta
 from cryptography.fernet import Fernet
+import threading, time, sys, json
 from utils.IQ import IQ_API
 from pprint import pprint
-
-LOCALERROR = "config/errors.log"
 
 with open("config/data.dll", encoding = "utf-8") as infos:
     chave = Fernet(b'CHAVE_REMOVIDA')
     arquivo = chave.decrypt("".join(infos.readlines()).encode())
     INFO = json.loads(arquivo.decode('utf-8'))
-
-def escreve_erros(erro):
-    linhas = " -> ".join(re.findall(
-        r'line \d+', str(traceback.extract_tb(erro.__traceback__))))
-    with open(LOCALERROR, "a") as file:
-        file.write(f"{type(erro)} - {erro}:\n{linhas}\n")
 
 class Operacao(IQ_API): 
 
@@ -100,7 +92,7 @@ class Operacao(IQ_API):
                     self.output.insert("end", msg)
                 self.output.yview("end")
 
-    def modifica_tabela(self, resultado, indice = 0):
+    def modifica_tabela(self, resultado, indice = 0, dados = False):
         if self.tabela:
             translate = [
                 ('win', '✅'), ('loose', '❌'), ('error', '🚫'),
@@ -109,20 +101,28 @@ class Operacao(IQ_API):
             ]
             for i in translate:
                 resultado = resultado.replace(*i)
-    
-            filhos = self.tabela.get_children()
-            if type(indice) == int:
-                nome = filhos[indice]
+
+            if dados == False:
+                filhos = self.tabela.get_children()
+                if type(indice) == int:
+                    nome = filhos[indice]
+                else:
+                    nome = ""
+                    for i in filhos:
+                        item = self.tabela.item(i)
+                        if (item['values'][0] == indice[0] and 
+                            float(item['values'][1]) == indice[1]):
+                            nome = i
+                            break
+                atual = self.tabela.item(nome)
+                atual['values'][-1] = resultado
+                self.tabela.item(nome, values = atual['values'])
             else:
-                for i in filhos:
-                    item = self.tabela.item(i)
-                    if (item['values'][0] == indice[0] and 
-                        float(item['values'][1]) == indice[1]):
-                        nome = i
-                        break
-            atual = self.tabela.item(nome)
-            atual['values'][-1] = resultado
-            self.tabela.item(nome, values = atual['values'])
+                data = datetime.fromtimestamp(dados[0]).strftime('%d/%m/%Y')
+                hora = datetime.fromtimestamp(dados[0]).strftime('%H:%M')
+                paridade, ordem, timeframe = dados[1],dados[2],f"M{dados[3]}"
+                self.tabela.insert("", 0, text = "", values = 
+                    (data, hora, paridade, ordem, timeframe, resultado))
 
     def formatar(self):
         perto_win = round(
@@ -143,7 +143,8 @@ class Operacao(IQ_API):
         def desconta_perda(resultado, lucro):
             if resultado == "win":
                 self.ganho_total += round(lucro, 2)
-                # self.perda_total += round(lucro, 2)
+                if self.config['tipo_stop'] == "fixo":
+                    self.perda_total += round(lucro, 2)
             else:
                 self.ganho_total -= round(abs(lucro), 2)
                 self.perda_total -= round(abs(lucro), 2)
@@ -194,7 +195,8 @@ class Operacao(IQ_API):
                     f" [SOROS] Preservando capital: R$ {round(valor, 2)} -> R$ {self.valor_inicial}")
                 self.valor = self.valor_inicial
             
-            if self.config['tipo_gale'] == "martin":
+            if (self.config['tipo_gale'] == "martin" and 
+                self.config['vez_gale'] == "vela"):
                 perda = 0
                 num_gales = 0
                 while (self.max_gale > num_gales and
@@ -230,6 +232,17 @@ class Operacao(IQ_API):
                 if resultado == "win":
                     self.perda_total += perda
 
+            elif self.config['tipo_gale'] == "martin":
+                self.mostrar_mensagem(f"\n [MARTINGALE] do tipo {self.config['tipo_martin']} na operação {par}|{ordem}")
+                self.perda_atual += abs(valor)
+                self.gale_atual += 1
+                lucro = (valor * payout if 
+                        self.config["tipo_martin"] != "porcento" else 
+                        self.config["percent_martin"] / 100)
+                self.valor = self.martingale(self.config['tipo_martin'], 
+                    payout, self.perda_atual, valor, lucro)
+                self.valor = 1 if self.valor < 1 else self.valor
+            
             elif self.config['tipo_gale'] == 'soros':
                 mensagem = f"\n [SOROSGALE] na operação {par}|{ordem} {valor} -> "
                 self.perda_atual += abs(valor)
@@ -253,29 +266,29 @@ class Operacao(IQ_API):
         3 - Calcula o payout da paridade
         4 - Cria uma thread para o método operar
         '''
+        def atualizar_profits(comando):
+            '''
+            Atualiza os payouts do comando em diante.
+            '''
+            paridades = []
+            for par in self.comandos[self.comandos.index(comando):]:
+                paridade = par['par']
+                paridades.append(paridade)
+            novo = self.abertas(paridades)
+            if novo == None:
+                raise ConnectionAbortedError(
+                    "Não estou conseguindo pegar as paridades. Reinicie o bot")
+            self.payouts.update(novo)
+        
         self.espera = []
+        ultima_vez = time.time()
 
         if self.tipo == "auto":
-            ultima_vez = time.time()
             paridades = []
             for par in self.comandos:
                 paridade = par['par']
                 paridades.append(paridade)
             self.payouts = self.abertas(paridades)
-
-            def atualizar_profits(comando):
-                '''
-                Atualiza os payouts do comando em diante.
-                '''
-                paridades = []
-                for par in self.comandos[self.comandos.index(comando):]:
-                    paridade = par['par']
-                    paridades.append(paridade)
-                novo = self.abertas(paridades)
-                if novo == None:
-                    raise ConnectionAbortedError(
-                        "Não estou conseguindo pegar as paridades. Reinicie o bot")
-                self.payouts.update(novo)
 
         indice = -1
         for comando in self.comandos:
@@ -299,17 +312,16 @@ class Operacao(IQ_API):
                     if maior:
                         tipo, payout = maior
                     else:
-                        tipo, payout = "binary", 0.5
+                        tipo, payout = "binary", 0.7
                 else:
                     payout = self.payout_binaria(par) / 100 if self.tipo == "binary" else self.payout_digital(par) / 100
                     tipo = self.tipo
 
-                if (self.config['tendencia'] and 
-                    not self.calcular_tendencia(self.config['tipo_tendencia'],
-                        par, ordem, tempo, self.config['periodo_tendencia'])):
+                if (self.config['tendencia'] and not self.calcular_tendencia(
+                    self.config['tipo_tendencia'], par, ordem, tempo, 
+                    self.config['periodo_tendencia'])):
                     self.modifica_tabela("trend", indice)
-                    self.mostrar_mensagem(
-    f"[❗️] {par}|{ordem.upper()} às {horas}:{minutos} entrou contra a tendência. [❗️]")
+                    self.mostrar_mensagem(f"[❗️] {par}|{ordem.upper()} às {horas}:{minutos} está contra a tendência. [❗️]")
                     continue
                 
                 if (self.config['noticias'] and
@@ -333,7 +345,7 @@ class Operacao(IQ_API):
                     thread.start()
                     self.valor = self.valor_inicial
                 else:
-                    self.mostrar_mensagem(f"{par} não atende o payout mínimo {payout}% < {self.config['minimo']}%")
+                    self.mostrar_mensagem(f"{par} não atende o payout mínimo {payout * 100}% < {self.config['minimo']}%")
                     self.modifica_tabela("trend", indice)
 
                 if self.tipo == "auto":
@@ -350,15 +362,8 @@ class Operacao(IQ_API):
         
         for thread in self.espera:
             thread.join()
-        self.mostrar_mensagem(INFO["resultado_final"].format(**self.formatar()))
-        
-        try:
-            if self.tipo == "auto":
-                for comando in self.comandos:
-                    par = comando["par"]
-                    self.API.unsubscribe_strike_list(par, self.config["tempo"])
-        except:
-            pass
+        self.mostrar_mensagem(
+            INFO["resultado_final"].format(**self.formatar()))
     
     def maior_payout(self, par, tempo):
         '''
@@ -384,11 +389,10 @@ class Operacao(IQ_API):
         return tipo, payout
 
     def verificar_stop(self):
-        with self.cadeado:
-            if (-self.config['stoploss'] >= self.perda_total or 
-                self.ganho_total >= self.config['goal']):
-                self.mostrar_mensagem(INFO["stop"].format(**self.formatar()))
-                return True
+        if (-self.config['stoploss'] >= self.perda_total or 
+            self.ganho_total >= self.config['goal']):
+            self.mostrar_mensagem(INFO["stop"].format(**self.formatar()))
+            return True
         return False
 
     def operar_taxas(self):
@@ -509,6 +513,56 @@ class Operacao(IQ_API):
             time.sleep(self.config['correcao'])
         self.API.stop_candles_stream(par, 60)
 
+    def operar_metatrader(self):
+        '''
+        Espera receber entradas do metatrader
+        Faz a operação e devolve o resultado
+        '''
+        ultima_vez = time.time() - 700
+        while (self.rodando and not self.verificar_stop()):
+            entradas = self.entradas_metatrader()
+            delay = round(time.time()) - 1
+
+            for entrada in entradas:
+                timestamp, paridade, direcao, timeframe = entrada
+
+                if delay <= int(timestamp):
+                    maior = self.maior_payout(paridade, timeframe)
+                    if maior: tipo, payout = maior
+                    else: tipo, payout = "binary", 0.7
+
+                    if (self.config['tendencia'] and not 
+                        self.calcular_tendencia(
+                        self.config['tipo_tendencia'], paridade, direcao, 
+                        timeframe, self.config['periodo_tendencia'])):
+                        self.modifica_tabela("trend", dados = 
+                            (timestamp, paridade, direcao, timeframe))
+                        self.mostrar_mensagem(f"[❗️] {paridade}|{direcao.upper()} está contra a tendência. [❗️]")
+                        continue
+
+                    if (self.config['noticias'] and
+                        not self.verificar_noticias(paridade)):
+                        self.modifica_tabela("trend", dados = 
+                            (timestamp, paridade, direcao, timeframe))
+                        continue
+
+                    if self.config["minimo"] / 100 <= payout:
+                        threading.Thread(
+                            target = self.operar, 
+                            name = f"{time.time()}", 
+                            args = (self.valor, paridade, direcao, timeframe, payout, tipo),
+                            daemon = True)
+                    else:
+                        self.modifica_tabela("trend", dados = 
+                            (timestamp, paridade, direcao, timeframe))
+                        self.mostrar_mensagem(f"{paridade} não atende o payout mínimo {payout * 100}% < {self.config['minimo']}%")
+
+            if time.time() - ultima_vez > 600:
+                ultima_vez = time.time()
+                self.payouts = self.abertas(
+                    [x[1] for x in entradas])
+        self.mostrar_mensagem(
+            INFO["resultado_final"].format(**self.formatar()))
 
     def esperar_anteriores(self, atual = 0):
         '''

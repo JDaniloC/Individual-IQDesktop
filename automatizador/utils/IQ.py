@@ -1,6 +1,7 @@
 from iqoptionapi.stable_api import IQ_Option
+from views.tools import escreve_erros
 from datetime import datetime
-import time
+import time, csv
 
 class IQ_API:
     def __init__(self, login, senha, output, informacoes):
@@ -338,6 +339,28 @@ f"{par}-{tipo} {direcao.upper()} ${round(valor, 2)} M{tempo}")
             and diferenca > 0) or (
             direcao.lower() == "put" 
             and diferenca < 0) else False
+
+    def entradas_metatrader(self):
+        '''
+        Abre o arquivo na pasta do metatrader
+        E devolve a lista de entradas.
+        '''
+        date = datetime.now()
+        log_file = self.config['metatrader'] / 'Files' / f'{date.strftime("%Y%m%d")}_retorno.csv'
+        procurando = False
+        while not procurando:
+            try:
+                with open(log_file) as csv_file:
+                    csv_reader = csv.reader(csv_file, delimiter=',')
+                    csv_reader.__next__()
+                    csv_reader = list(csv_reader)
+                return csv_reader
+            except PermissionError:
+                time.sleep(0.3)
+            except Exception as e:
+                escreve_erros(e)
+                procurando = True
+        return False
 
     def historico(self, quantidade, tipo = "binary-option"):
         '''

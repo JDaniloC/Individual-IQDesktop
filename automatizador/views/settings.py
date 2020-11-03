@@ -1,5 +1,5 @@
-from views.tools import abrir_arquivo, configuracoes, numerico
-from utils.operar import Operacao, escreve_erros
+from views.tools import abrir_arquivo, configuracoes, numerico, escreve_erros
+from utils.operar import Operacao
 
 import configparser, threading, sys
 from datetime import datetime
@@ -130,19 +130,33 @@ class Opcao_operacao(Frame):
             print(type(e), e)
 
     def posicionar_widgets(self, widgets):
-        ao_lado = False
         for dic in widgets:
             local = ttk.Label(self)
             for key, value in dic.items():
-                anterior = LabelFrame(
-                    local, text = key, bg = self.BACKCOLOR, fg = self.FORECOLOR)
+                entradas = 0
+                anterior = LabelFrame(local, text = key, 
+                    bg = self.BACKCOLOR, fg = self.FORECOLOR)
                 for chave, valor in value.items():
                     espaco = ttk.Label(anterior)
                     
-                    ttk.Label(espaco, text = chave).pack(
-                        expand = True, padx = 10,
-                        side = LEFT if type(valor) != tuple else TOP)
-
+                    if type(valor) in [
+                        tuple, BooleanVar, list]:
+                        ttk.Label(espaco, text = chave).pack(
+                        expand = True, padx = 10, side = LEFT 
+                        if type(valor) != tuple else TOP)
+                    else:
+                        if entradas % 2 == 0:
+                            local_entrada = ttk.Label(espaco)
+                            local_entrada.pack(pady = 8, side = LEFT)
+                            espaco.pack(side = RIGHT, expand = True)
+                        ttk.Label(local_entrada, text = chave
+                            ).pack(padx = 10)
+                        ttk.Entry(local_entrada, 
+                            textvariable = valor, width = 10
+                            ).pack(padx = 5) 
+                        entradas += 1 
+                        continue
+                    
                     if type(valor) == tuple:
                         for name in valor[1]:
                             botao = ttk.Radiobutton(
@@ -167,12 +181,6 @@ class Opcao_operacao(Frame):
                         self.variaveis[valor[0]].pack(
                             pady = 10, fill = X, expand = True)
                         espaco.pack(anchor = "w", fill = X, expand = True)
-                    else:
-                        ttk.Entry(espaco, textvariable = valor, width = 10
-                            ).pack(pady = 8, padx = 5)  
-                        espaco.pack(
-                            side = LEFT if not ao_lado else TOP, anchor = "e")
-                        ao_lado = True
                                 
                     espaco.pack(expand = True, padx = 5)
                 anterior.pack(fill = 'both', expand = True, padx = 10)

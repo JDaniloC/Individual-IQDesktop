@@ -1,11 +1,18 @@
 from configparser import RawConfigParser
-import re, logging, datetime
+import re, logging, datetime, traceback
 
 logging.disable(level = (logging.DEBUG))
 
 LOCALCONFIG = "config/config.ini"
+LOCALERROR = "config/errors.log"
 
 print("\n[Comando para parar: Ctrl + C]\n")
+
+def escreve_erros(erro):
+    linhas = " -> ".join(re.findall(
+        r'line \d+', str(traceback.extract_tb(erro.__traceback__))))
+    with open(LOCALERROR, "a") as file:
+        file.write(f"{type(erro)} - {erro}:\n{linhas}\n")
 
 def pegar_comando(texto):
     '''
@@ -115,16 +122,12 @@ def configuracoes(nome = LOCALCONFIG, tipo = "SINAIS"):
             tipo, "soros").capitalize() == "True",
         "max_soros": arquivo.get(
             tipo, "max_soros").capitalize() == "True",
-        "percent_soros": float(arquivo.get(
-            tipo, "percent_soros").replace(",", ".")),
         "stoploss": float(
             arquivo.get(tipo, "stoploss").replace(",", ".")),
         "tipo_gale": arquivo.get(tipo, "tipo_gale").lower(),
         "tipo_martin": arquivo.get(
             tipo, "tipo_martin").lower(),
         "max_gale": int(arquivo.get(tipo, "max_gale")),
-        "percent_martin": float(arquivo.get(
-            tipo, "percent_martin").replace(",", ".")),
         "valor": float(
             arquivo.get(tipo, "valor").replace(",", ".")),
         "tipo_par": arquivo.get(tipo, "tipo_par").lower(),
@@ -145,7 +148,9 @@ def configuracoes(nome = LOCALCONFIG, tipo = "SINAIS"):
         "noticias_hora": int(arquivo.get(
             tipo, "noticias_hora")),
         "noticias_minuto": int(arquivo.get(
-            tipo, "noticias_minuto"))
+            tipo, "noticias_minuto")),
+        "percent_martin": float(arquivo.get(
+            tipo, "percent_martin").replace(",", ".")),
     }
 
     # Caso colocar um float pra multiplicar

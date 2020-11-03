@@ -25,6 +25,7 @@ class Sinais(Opcao_operacao):
             "valor": IntVar(value = 2),
             "goal": IntVar(value = 10),
             "stoploss": IntVar(value = 5),
+            "tipo_stop": StringVar(value = "movel"),
 
             "tipo_conta": StringVar(value = "Treino"), 
             "tipo_par": StringVar(value = "Digital"), 
@@ -38,6 +39,7 @@ class Sinais(Opcao_operacao):
 
             "max_gale": IntVar(value = 0),
             "max_soros": IntVar(value = 1),
+            "vez_gale": StringVar(value = "vela"),
             "minimo": IntVar(value = 0), 
             "correcao": IntVar(value = 1), 
             'delay': IntVar(value = 0),
@@ -58,6 +60,27 @@ class Sinais(Opcao_operacao):
                     "Stop Win:": self.variaveis["goal"],
                     "Stop Loss:": self.variaveis["stoploss"]
                 },
+                "Opções de gerenciamento": {
+                    "Gerenciamento": 
+                        (self.variaveis["tipo_gale"], 
+                        ["Martingale", "Sorosgale", "Nenhum"]),
+                    "Tipo de martingale": (self.variaveis["tipo_martin"], 
+                        ["Seguro", "Simples", "Leve", "Agressivo"]),
+                    "Tipo de stoploss": 
+                        (self.variaveis["tipo_stop"], ["fixo", "movel"]),
+                    "Gale na próxima": 
+                        (self.variaveis["vez_gale"], ["vela", "entrada"]),
+                    "Máximo de gales:": 
+                        ["max_gale", (1, 10, 1)],
+                },
+                "Notícias": {
+                    "Ativar tendência:": self.variaveis["tendencia"],
+                    "Ativar notícias": self.variaveis['noticias'],
+                    "Hora:": self.variaveis['noticias_hora'],
+                    "Minuto:": self.variaveis['noticias_minuto']
+                }
+            },
+            {
                 "Tipo de paridade": {
                     "Operar em:":
                         (self.variaveis["tipo_par"], 
@@ -67,16 +90,6 @@ class Sinais(Opcao_operacao):
                     "Payout mínimo:": 
                         ["minimo", (0, 99, 5)]
                 },
-                "Opções de gerenciamento": {
-                    "Gerenciamento": 
-                        (self.variaveis["tipo_gale"], 
-                        ["Martingale", "Sorosgale", "Nenhum"]),
-                    "Tipo de martingale": (self.variaveis["tipo_martin"], 
-                        ["Seguro", "Simples", "Leve", "Agressivo"]),
-                    "Nível máximo:": 
-                        ["max_gale", (1, 10, 1)]}
-            },
-            {
                 "Soros": {    
                     "Ativar soros:": self.variaveis["soros"],
                     "Nível máximo:": ["max_soros", (1, 10, 1)]
@@ -95,12 +108,6 @@ class Sinais(Opcao_operacao):
                             ["Sma", "Velas"]),
                     "Período/velas da tendência SMA": 
                         ["periodo_tendencia", (1, 21, 1)]
-                },
-                "Notícias": {
-                    "Ativar tendência:": self.variaveis["tendencia"],
-                    "Ativar notícias": self.variaveis['noticias'],
-                    "Hora:": self.variaveis['noticias_hora'],
-                    "Minuto:": self.variaveis['noticias_minuto']
                 }
             }
         ]
@@ -132,6 +139,7 @@ class Taxas(Opcao_operacao):
             "valor": IntVar(value = 2),
             "goal": IntVar(value = 10),
             "stoploss": IntVar(value = 5),
+            "tipo_stop": StringVar(value = "movel"),
 
             "tipo_conta": StringVar(value = "Treino"), 
             "tipo_par": StringVar(value = "Digital"), 
@@ -145,6 +153,7 @@ class Taxas(Opcao_operacao):
 
             "max_gale": IntVar(value = 0),
             "max_soros": IntVar(value = 1),
+            "vez_gale": StringVar(value = "entrada"),
             "minimo": IntVar(value = 0), 
             "correcao": IntVar(value = 1), 
             'delay': IntVar(value = 0),
@@ -173,9 +182,10 @@ class Taxas(Opcao_operacao):
                         (self.variaveis['tempo'], ["1", "5", "15", "30"])
                 },
                 "Opções de gerenciamento": {
-                    "Gerenciamento": 
-                        (self.variaveis["tipo_gale"], 
-                        ["Sorosgale", "Nenhum"]),
+                    "Gerenciamento": (self.variaveis["tipo_gale"], 
+                        ["Martingale", "Sorosgale", "Nenhum"]),
+                    "Tipo de stoploss": 
+                        (self.variaveis["tipo_stop"], ["fixo", "movel"]),
                     "Payout mínimo:": 
                         ["minimo", (0, 99, 5)]
                 },
@@ -228,39 +238,41 @@ class MetaTrader(Opcao_operacao):
             "valor": IntVar(value = 2),
             "goal": IntVar(value = 10),
             "stoploss": IntVar(value = 5),
-            "metatrader": StringVar(),
+            "tipo_stop": StringVar(value = "movel"),
 
             "tipo_conta": StringVar(value = "Treino"), 
             "tipo_par": StringVar(value = "Maior payout"), 
+            "tempo": IntVar(value = 5),
+            "metatrader": StringVar(),
+            
             "tipo_gale": StringVar(value = "Martingale"),
+            "vez_gale": StringVar(value = "vela"),
             "tipo_martin": StringVar(value = "Seguro"),
-            "tipo_tendencia": StringVar(value = "Sma"),
+            "max_gale": IntVar(value = 0),
             
             "soros": BooleanVar(value = False),
-            "tendencia": BooleanVar(value = False),
-            "noticias": BooleanVar(value = False),
-
-            "max_gale": IntVar(value = 0),
             "max_soros": IntVar(value = 1),
+            "tendencia": BooleanVar(value = False),
+            "tipo_tendencia": StringVar(value = "Sma"),
+
             "minimo": IntVar(value = 0), 
             "correcao": IntVar(value = 1), 
             'delay': IntVar(value = 0),
-            "tempo": IntVar(value = 5),
-            "stop": StringVar(value = "movel"),
-            "vez_gale": StringVar(value = "vela"),
 
             "periodo_tendencia": IntVar(value = 21),
-            "percent_martin": IntVar(value = 0),
+            "noticias": BooleanVar(value = False),
             "noticias_hora": IntVar(value = 0),
-            "noticias_minuto": IntVar(value = 0)
+            "noticias_minuto": IntVar(value = 0),
+            
+            "percent_martin": IntVar(value = 0)
         }
 
         widgets = [
             {
                 "Opções de entrada": {
-                    "Caminho MQL": self.variaveis['metatrader'],
                     "Tipo de conta": 
                         (self.variaveis["tipo_conta"], ["Treino", "Real"]),
+                    "Caminho MQL": self.variaveis['metatrader'],
                     "Entrada fixa:": self.variaveis["valor"],
                     "Stop Win:": self.variaveis["goal"],
                     "Stop Loss:": self.variaveis["stoploss"]
@@ -278,10 +290,12 @@ class MetaTrader(Opcao_operacao):
                         ["Martingale", "Sorosgale", "Nenhum"]),
                     "Tipo de martingale": (self.variaveis["tipo_martin"], 
                         ["Seguro", "Simples", "Leve", "Agressivo"]),
-                    "Nível máximo:": 
+                    "Tipo de stoploss": 
+                        (self.variaveis["tipo_stop"], ["fixo", "movel"]),
+                    "Gale na próxima": 
+                        (self.variaveis["vez_gale"], ["vela", "entrada"]),
+                    "Máximo de gales:": 
                         ["max_gale", (1, 10, 1)],
-                    "Tipo de stoploss": (self.variaveis["stop"], ["fixo", "movel"]),
-                    "Gale na próxima": (self.variaveis["vez_gale"], ["vela", "entrada"])
                 }
             },
             {
