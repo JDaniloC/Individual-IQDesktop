@@ -1,6 +1,7 @@
 from iqoptionapi.stable_api import IQ_Option
 from views.tools import escreve_erros
 from datetime import datetime
+from pathlib import Path
 import time, csv
 
 class IQ_API:
@@ -119,7 +120,7 @@ Todas as carteiras:\n"""
             return False
         return valor['binary'] * 100 if valor.get("binary") else valor["turbo"] * 100
 
-    def abertas(self, paridades):
+    def abertas(self, paridades = False):
         '''
         Verifica se a paridade está aberta e devolve o profit
         de forma que seja otimizado, devolvendo ambos os tipos
@@ -149,6 +150,8 @@ Todas as carteiras:\n"""
         abertas, todos_binary = None, None
         for i in range(2):
             abertas = self.API.get_all_open_time()
+            if paridades == False: 
+                paridades = list(abertas["binary"].keys())
             todos_binary = self.API.get_all_profit()
             if abertas == None or todos_binary == None:
                 self.saida(" ❌ Algo deu errado, se conectando novamente. ❌")
@@ -346,7 +349,7 @@ f"{par}-{tipo} {direcao.upper()} ${round(valor, 2)} M{tempo}")
         E devolve a lista de entradas.
         '''
         date = datetime.now()
-        log_file = self.config['metatrader'] / 'Files' / f'{date.strftime("%Y%m%d")}_retorno.csv'
+        log_file = Path(self.config['metatrader']) / 'Files' / f'{date.strftime("%Y%m%d")}_retorno.csv'
         procurando = False
         while not procurando:
             try:

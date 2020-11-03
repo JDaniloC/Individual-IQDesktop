@@ -1,3 +1,4 @@
+from os import times
 from utils.investing import extrair_noticias
 from datetime import datetime, timedelta
 from cryptography.fernet import Fernet
@@ -12,7 +13,8 @@ with open("config/data.dll", encoding = "utf-8") as infos:
 
 class Operacao(IQ_API): 
 
-    def __init__(self, config, comandos = [], output = False, tabela = False):
+    def __init__(self, config, comandos = [], output = False, 
+        tabela = False):
         self.cadeado = threading.Lock()
 
         self.config = config
@@ -42,6 +44,7 @@ class Operacao(IQ_API):
         # Para soros
         self.valor_inicial = config['valor']
         self.soros_atual = 0
+        self.gale_atual = 0
 
         self.valor = config['valor']
         self.tempo = config['tempo']
@@ -135,7 +138,8 @@ class Operacao(IQ_API):
             "stop_loss": self.config['stoploss']
         }
 
-    def operar(self, valor, par, ordem, tempo, payout, tipo, indice):
+    def operar(self, valor, par, ordem, tempo, payout, tipo, 
+        indice = 0, dados = False):
         '''
         Faz a operação e a depender da configuração faz:
         Martingale/Sorosgale e calcula o ganhoTotal/perdaTotal
@@ -257,7 +261,7 @@ class Operacao(IQ_API):
         elif resultado == "error":
             self.mostrar_mensagem(f"\nErro na operação às {str(datetime.utcnow())[:-7]}")
         
-        self.modifica_tabela(resultado, indice)
+        self.modifica_tabela(resultado, indice, dados)
 
     def operar_lista(self):
         '''
@@ -519,48 +523,54 @@ class Operacao(IQ_API):
         Faz a operação e devolve o resultado
         '''
         ultima_vez = time.time() - 700
+        self.mostrar_mensagem("Esperando entradas")
         while (self.rodando and not self.verificar_stop()):
             entradas = self.entradas_metatrader()
-            delay = round(time.time()) - 1
+            delay = round(time.time()) - 2
 
             for entrada in entradas:
                 timestamp, paridade, direcao, timeframe = entrada
+                timestamp, timeframe = int(timestamp), int(timeframe)
+                direcao = direcao.upper()
 
-                if delay <= int(timestamp):
-                    maior = self.maior_payout(paridade, timeframe)
+                if delay <= timestamp:
+                    try: maior = self.maior_payout(paridade, timeframe)
+                    except: 
+                        threading.Thread(target = self.abertas,
+                            args = ([x[1] for x in entradas], )).start()
+                        maior = False
                     if maior: tipo, payout = maior
                     else: tipo, payout = "binary", 0.7
 
+                    dados = (timestamp, paridade, direcao, timeframe)
                     if (self.config['tendencia'] and not 
                         self.calcular_tendencia(
                         self.config['tipo_tendencia'], paridade, direcao, 
                         timeframe, self.config['periodo_tendencia'])):
-                        self.modifica_tabela("trend", dados = 
-                            (timestamp, paridade, direcao, timeframe))
+                        self.modifica_tabela("trend", dados = dados)
                         self.mostrar_mensagem(f"[❗️] {paridade}|{direcao.upper()} está contra a tendência. [❗️]")
                         continue
 
                     if (self.config['noticias'] and
                         not self.verificar_noticias(paridade)):
-                        self.modifica_tabela("trend", dados = 
-                            (timestamp, paridade, direcao, timeframe))
+                        self.modifica_tabela("trend", dados = dados)
                         continue
 
                     if self.config["minimo"] / 100 <= payout:
                         threading.Thread(
                             target = self.operar, 
                             name = f"{time.time()}", 
-                            args = (self.valor, paridade, direcao, timeframe, payout, tipo),
-                            daemon = True)
+                            args = (self.valor, paridade, direcao, timeframe, payout, tipo, 0, dados),
+                            daemon = True).start()
                     else:
                         self.modifica_tabela("trend", dados = 
                             (timestamp, paridade, direcao, timeframe))
                         self.mostrar_mensagem(f"{paridade} não atende o payout mínimo {payout * 100}% < {self.config['minimo']}%")
+            time.sleep(0.5)
 
             if time.time() - ultima_vez > 600:
                 ultima_vez = time.time()
-                self.payouts = self.abertas(
-                    [x[1] for x in entradas])
+                self.payouts = self.abertas()
         self.mostrar_mensagem(
             INFO["resultado_final"].format(**self.formatar()))
 

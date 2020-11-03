@@ -48,23 +48,17 @@ class Config(Frame):
         self.pack(fill=X, padx=5, pady=5)
         
         estilo = ttk.Style()
-        estilo.configure(
-            "TLabel",       background = BACKCOLOR,
-                foreground = FORECOLOR)
-        estilo.configure(
-            "TRadiobutton", background = BACKCOLOR,
-                foreground = FORECOLOR)
-        estilo.configure(
-            "TCheckbutton", background = BACKCOLOR,
-                foreground = FORECOLOR)
-        estilo.configure(
-            "TScale",       background = BACKCOLOR,
-                foreground = FORECOLOR)
-        estilo.configure(
-            "Tbutton",      background = BACKCOLOR,
-                foreground = FORECOLOR)
-        estilo.configure(
-            'TLabelframe',  background = 'SystemWindow')
+        estilo.configure("TLabel",
+            background = BACKCOLOR, foreground = FORECOLOR)
+        estilo.configure("TRadiobutton", 
+            background = BACKCOLOR, foreground = FORECOLOR)
+        estilo.configure("TCheckbutton", 
+            background = BACKCOLOR, foreground = FORECOLOR)
+        estilo.configure("TScale",       
+            background = BACKCOLOR, foreground = FORECOLOR)
+        estilo.configure("Tbutton",      
+            background = BACKCOLOR, foreground = FORECOLOR)
+        estilo.configure('TLabelframe', background = 'SystemWindow')
 
         self.widgets_login(email, mensagem)
         self.place_config()
@@ -75,13 +69,13 @@ class Config(Frame):
         def widget_trade(local):
             local_operacao = LabelFrame(local, text = "Operação", 
                 bg = BACKCOLOR, fg = FORECOLOR)
-            output = Listbox(local_operacao, width = 60, height = 30)
+            output = Listbox(local_operacao, width = 70, height = 30)
             scroll = ttk.Scrollbar(
                 local_operacao, command = output.yview)
             output.config(yscrollcommand = scroll.set, justify = CENTER)
             
             local_operacao.pack(
-                side = LEFT, padx = 20, fill = Y, expand = True)
+                side = LEFT, padx = 10, fill = Y, expand = True)
             output.pack(side = LEFT, fill = BOTH, expand = True)
             scroll.pack(side = RIGHT, fill = Y, expand = True)
 
@@ -89,7 +83,8 @@ class Config(Frame):
 
         def widget_resultado(local, tipo):
             local_resultados = ttk.Label(local)
-            local_resultados.pack(side = RIGHT, padx = 30, expand = True, fill = Y)
+            local_resultados.pack(
+                side = RIGHT, padx = 10, expand = True, fill = Y)
 
             if tipo != "taxa":
                 tabela = self.forma_tabela(local_resultados, [
@@ -103,7 +98,7 @@ class Config(Frame):
             else:
                 tabela = self.forma_tabela(local_resultados, [
                     ("moeda", "Moeda", 80),
-                    ("taxa", "Taxa", 50),
+                    ("taxa", "Taxa", 60),
                     ("resultado", "Resultado", 60)
                 ])
 

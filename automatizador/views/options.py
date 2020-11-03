@@ -1,4 +1,4 @@
-from views.settings import Opcao_operacao, DEFAULTFILE
+from views.settings import Opcao_operacao
 from tkinter import *
  
 class Sinais(Opcao_operacao):
@@ -9,10 +9,9 @@ class Sinais(Opcao_operacao):
         tabela, trade_button, backcolor, forecolor):
         self.BACKCOLOR = backcolor
         self.FORECOLOR = forecolor
-        super().__init__(janela, gerais, tipo, output, tabela, trade_button)
-
         self.tipo_opcao = "SINAIS"
-        self.carregar(DEFAULTFILE, "SINAIS")
+        
+        super().__init__(janela, gerais, tipo, output, tabela, trade_button)
 
     def widgets_settings(self):
         '''
@@ -25,7 +24,7 @@ class Sinais(Opcao_operacao):
             "valor": IntVar(value = 2),
             "goal": IntVar(value = 10),
             "stoploss": IntVar(value = 5),
-            "tipo_stop": StringVar(value = "movel"),
+            "tipo_stop": StringVar(value = "Movel"),
 
             "tipo_conta": StringVar(value = "Treino"), 
             "tipo_par": StringVar(value = "Digital"), 
@@ -39,7 +38,7 @@ class Sinais(Opcao_operacao):
 
             "max_gale": IntVar(value = 0),
             "max_soros": IntVar(value = 1),
-            "vez_gale": StringVar(value = "vela"),
+            "vez_gale": StringVar(value = "Vela"),
             "minimo": IntVar(value = 0), 
             "correcao": IntVar(value = 1), 
             'delay': IntVar(value = 0),
@@ -67,9 +66,9 @@ class Sinais(Opcao_operacao):
                     "Tipo de martingale": (self.variaveis["tipo_martin"], 
                         ["Seguro", "Simples", "Leve", "Agressivo"]),
                     "Tipo de stoploss": 
-                        (self.variaveis["tipo_stop"], ["fixo", "movel"]),
+                        (self.variaveis["tipo_stop"], ["Fixo", "Movel"]),
                     "Gale na próxima": 
-                        (self.variaveis["vez_gale"], ["vela", "entrada"]),
+                        (self.variaveis["vez_gale"], ["Vela", "Entrada"]),
                     "Máximo de gales:": 
                         ["max_gale", (1, 10, 1)],
                 },
@@ -122,10 +121,8 @@ class Taxas(Opcao_operacao):
         tabela, trade_button, backcolor, forecolor):
         self.BACKCOLOR = backcolor
         self.FORECOLOR = forecolor
-        super().__init__(janela, gerais, tipo, output, tabela, trade_button)
-
         self.tipo_opcao = "TAXAS"
-        self.carregar(DEFAULTFILE, "TAXA")
+        super().__init__(janela, gerais, tipo, output, tabela, trade_button)
 
     def widgets_settings(self):
         '''
@@ -139,7 +136,7 @@ class Taxas(Opcao_operacao):
             "valor": IntVar(value = 2),
             "goal": IntVar(value = 10),
             "stoploss": IntVar(value = 5),
-            "tipo_stop": StringVar(value = "movel"),
+            "tipo_stop": StringVar(value = "Movel"),
 
             "tipo_conta": StringVar(value = "Treino"), 
             "tipo_par": StringVar(value = "Digital"), 
@@ -153,7 +150,7 @@ class Taxas(Opcao_operacao):
 
             "max_gale": IntVar(value = 0),
             "max_soros": IntVar(value = 1),
-            "vez_gale": StringVar(value = "entrada"),
+            "vez_gale": StringVar(value = "Entrada"),
             "minimo": IntVar(value = 0), 
             "correcao": IntVar(value = 1), 
             'delay': IntVar(value = 0),
@@ -185,7 +182,7 @@ class Taxas(Opcao_operacao):
                     "Gerenciamento": (self.variaveis["tipo_gale"], 
                         ["Martingale", "Sorosgale", "Nenhum"]),
                     "Tipo de stoploss": 
-                        (self.variaveis["tipo_stop"], ["fixo", "movel"]),
+                        (self.variaveis["tipo_stop"], ["Fixo", "Movel"]),
                     "Payout mínimo:": 
                         ["minimo", (0, 99, 5)]
                 },
@@ -222,10 +219,8 @@ class MetaTrader(Opcao_operacao):
         tabela, trade_button, backcolor, forecolor):
         self.BACKCOLOR = backcolor
         self.FORECOLOR = forecolor
-        super().__init__(janela, gerais, tipo, output, tabela, trade_button)
-
         self.tipo_opcao = "METATRADER"
-        self.carregar(DEFAULTFILE, "METATRADER")
+        super().__init__(janela, gerais, tipo, output, tabela, trade_button)
 
     def widgets_settings(self):
         '''
@@ -238,7 +233,7 @@ class MetaTrader(Opcao_operacao):
             "valor": IntVar(value = 2),
             "goal": IntVar(value = 10),
             "stoploss": IntVar(value = 5),
-            "tipo_stop": StringVar(value = "movel"),
+            "tipo_stop": StringVar(value = "Movel"),
 
             "tipo_conta": StringVar(value = "Treino"), 
             "tipo_par": StringVar(value = "Maior payout"), 
@@ -246,7 +241,7 @@ class MetaTrader(Opcao_operacao):
             "metatrader": StringVar(),
             
             "tipo_gale": StringVar(value = "Martingale"),
-            "vez_gale": StringVar(value = "vela"),
+            "vez_gale": StringVar(value = "Vela"),
             "tipo_martin": StringVar(value = "Seguro"),
             "max_gale": IntVar(value = 0),
             
@@ -291,9 +286,9 @@ class MetaTrader(Opcao_operacao):
                     "Tipo de martingale": (self.variaveis["tipo_martin"], 
                         ["Seguro", "Simples", "Leve", "Agressivo"]),
                     "Tipo de stoploss": 
-                        (self.variaveis["tipo_stop"], ["fixo", "movel"]),
+                        (self.variaveis["tipo_stop"], ["Fixo", "Movel"]),
                     "Gale na próxima": 
-                        (self.variaveis["vez_gale"], ["vela", "entrada"]),
+                        (self.variaveis["vez_gale"], ["Vela", "Entrada"]),
                     "Máximo de gales:": 
                         ["max_gale", (1, 10, 1)],
                 }

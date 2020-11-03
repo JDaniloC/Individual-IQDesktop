@@ -23,6 +23,8 @@ def pegar_configuracoes(tudo, gerais):
             ) else float(dic['tipo_martin'].replace(",", "."))
         dic["tempo"] = int(dic['tempo'])
         dic['tipo_tendencia'] = dic['tipo_tendencia'].lower()
+        dic['tipo_stop'] = dic['tipo_stop'].lower()
+        dic['vez_gale'] = dic['vez_gale'].lower()
         return dic
     '''
     Método que usa as informações da interface para operar
@@ -102,6 +104,7 @@ class Opcao_operacao(Frame):
         self.bot = None
 
         self.widgets_settings()
+        self.carregar(DEFAULTFILE, self.tipo_opcao)
 
     def carregar(self, nome = None, tipo = "SINAIS"):
         '''
@@ -126,8 +129,8 @@ class Opcao_operacao(Frame):
 
             if not self.pago:
                 self.variaveis["tipo_conta"].set("Treino")
-        except Exception as e:
-            print(type(e), e)
+        except:
+            pass
 
     def posicionar_widgets(self, widgets):
         for dic in widgets:
@@ -147,13 +150,14 @@ class Opcao_operacao(Frame):
                     else:
                         if entradas % 2 == 0:
                             local_entrada = ttk.Label(espaco)
-                            local_entrada.pack(pady = 8, side = LEFT)
-                            espaco.pack(side = RIGHT, expand = True)
+                            local_entrada.pack(pady = 8, side = LEFT, 
+                                fill = X, expand = True)
+                            espaco.pack(side = RIGHT, expand = True, fill = X)
                         ttk.Label(local_entrada, text = chave
                             ).pack(padx = 10)
-                        ttk.Entry(local_entrada, 
+                        ttk.Entry(local_entrada, justify = CENTER,
                             textvariable = valor, width = 10
-                            ).pack(padx = 5) 
+                            ).pack(padx = 5, fill = X, expand = True) 
                         entradas += 1 
                         continue
                     
@@ -209,8 +213,10 @@ class Opcao_operacao(Frame):
                     configuracoes, comandos, output = self.output, tabela = self.tabela)
                 if self.tipo_opcao == "SINAIS":
                     self.bot.operar_lista()
-                else:
+                elif self.tipo_opcao == "TAXAS":
                     self.bot.operar_taxas()
+                else:
+                    self.bot.operar_metatrader()
             except KeyboardInterrupt:
                 sys.exit(0)
             except Exception as e:
@@ -239,7 +245,7 @@ class Opcao_operacao(Frame):
         configuracoes, entradas = pegar_configuracoes(
             tudo, self.gerais)
 
-        salvar(configuracoes, self.gerais, "TAXA")
+        salvar(configuracoes, self.gerais, self.tipo_opcao)
         threading.Thread(
             target = self.iniciar_operacao, 
             args = (configuracoes, entradas),

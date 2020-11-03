@@ -151,6 +151,9 @@ def configuracoes(nome = LOCALCONFIG, tipo = "SINAIS"):
             tipo, "noticias_minuto")),
         "percent_martin": float(arquivo.get(
             tipo, "percent_martin").replace(",", ".")),
+        "tipo_stop": arquivo.get(tipo, "tipo_stop"),
+        "vez_gale": arquivo.get(tipo, "vez_gale"),
+        "metatrader": arquivo.get(tipo, "metatrader")
     }
 
     # Caso colocar um float pra multiplicar
