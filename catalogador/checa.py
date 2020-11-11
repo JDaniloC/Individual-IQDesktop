@@ -166,5 +166,5 @@ a = IQ_BOT("email@exemplo.com", "SENHA_REMOVIDA")
 
 entradas = abrir_arquivo("entradas")
 for entrada in entradas:
-    print(a.ver_resultado(entrada, 15))
+    print(a.ver_resultado(entrada, 5))
 

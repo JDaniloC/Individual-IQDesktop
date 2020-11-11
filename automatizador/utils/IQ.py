@@ -209,7 +209,7 @@ Todas as carteiras:\n"""
         ranking = []
         contador = 0
         while contador < 2 and ranking == []:
-            ranking = API.get_leader_board(filtro, 1, quantidade, 0)
+            ranking = self.API.get_leader_board(filtro, 1, quantidade, 0)
             contador += 1
 
         if ranking == []:
