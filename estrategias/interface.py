@@ -17,7 +17,7 @@ from tkinter import ttk as t
 from bot import main, conectar
 import threading, configparser
 
-BOTNAME = "MHI Bot"
+BOTNAME = "Strategy Bot"
 BACKCOLOR = "white"
 FORECOLOR = "black"
 
@@ -73,17 +73,17 @@ class App(Frame):
             self.widget, text = self.mensagem)
         self.validade.pack(pady = 5)
         top = t.Label(self.widget)
-        top.pack()
-        t.Label(top, text = "E-mail IQ:").pack(side = LEFT)
+        top.pack(padx = 10)
+        t.Label(top, text = "E-mail IQ:").pack(side = LEFT, padx = 2)
         self.login = t.Entry(top, width = 30, font = ("Arial", 12))
         if self.email != "":
             self.login.insert(END, self.email)
             self.login['state'] = "disabled"
-        self.login.pack(side = LEFT, padx = 10)
+        self.login.pack(side = RIGHT, padx = 10)
 
         bottom = t.Label(self.widget)
-        bottom.pack(pady = 10)
-        t.Label(bottom, text = "Senha:").pack(
+        bottom.pack(pady = 10, anchor = W)
+        t.Label(bottom, text = "Password:").pack(
             side = LEFT, anchor = "w", padx = 10)
         self.password = t.Entry(
             bottom, show = "*", width = 30, font = ("Arial", 12)
@@ -91,7 +91,7 @@ class App(Frame):
         self.password.pack(side = RIGHT, anchor = "e")
 
         t.Button(
-            self.widget, text = "Entrar", 
+            self.widget, text = "Log In", 
             command = self.entrar).pack()
 
     def entrar(self):
@@ -102,7 +102,7 @@ class App(Frame):
         self.senha = self.password.get()
 
         if self.email != "" and self.senha != "":
-            self.validade['text'] = "Conectando..."
+            self.validade['text'] = "Connecting..."
             self.janela.update()
             if not conectar(
                 self.email, self.senha, None):
@@ -110,14 +110,14 @@ class App(Frame):
                     foreground = "red")
                 self.password.configure(
                     foreground = "red")
-                self.validade['text'] = "Verifique suas credenciais"
+                self.validade['text'] = "Verify your credentials"
             else:
                 for widget in self.widget.winfo_children():
                     widget.destroy()
                 self.place_widgets()
         else:
             messagebox.showinfo(
-                "Aviso", "Preencha todos os campos")
+                "Warning", "Fills all fields")
 
     def place_widgets(self):
         '''
@@ -136,10 +136,10 @@ class App(Frame):
         self.configm15 = t.Label(self.abas)
         self.configm15.pack(side = TOP)
 
-        self.abas.add(self.configuracao, text = "Configurações")
-        self.abas.add(self.configm1, text = "Estratégias M1")
-        self.abas.add(self.configm5, text = "Estratégias M5")
-        self.abas.add(self.configm15, text = "Estratégias M15")
+        self.abas.add(self.configuracao, text = "Configurations")
+        self.abas.add(self.configm1, text = "Strategies M1")
+        self.abas.add(self.configm5, text = "Strategies M5")
+        self.abas.add(self.configm15, text = "Strategies M15")
 
         # Configurações
         self.tipo_conta = StringVar(value = "demo")
@@ -159,25 +159,25 @@ class App(Frame):
 
         widgets = [
             {
-            "Conta": {
-                "Operar na conta": 
+            "Account": {
+                "Trade in": 
                     (self.tipo_conta, ["demo", "real"]),
-                "Valor de entrada": self.valor_entrada},
-            "Paridade": {
-                "Paridade": self.paridade,
-                "Tipo de paridade": 
+                "Amount": self.valor_entrada},
+            "Assets": {
+                "Asset": self.paridade,
+                "Asset type": 
                     (self.tipo_par, ["digital", "binaria"])},
-            "Gerenciamento": {
-                "Tipo de gale":
-                    (self.gale, ["martingale", "sorosgale", "nenhum"])},
-            "Operação": {
-                "Ativar soros": self.soros,
-                "Níveis de soros": self.quant_soros,
+            "Management": {
+                "Gale type":
+                    (self.gale, ["martingale", "sorosgale", "nothing"])},
+            "Operation": {
+                "Turn on soros": self.soros,
+                "Soros levels": self.quant_soros,
                 "Max gales": self.quant_gales},
-            "Objetivos": {
-                "Seguir tendência": self.tendencia,
-                "Sua meta": self.stop_win,
-                "Seu stoploss": self.stop_loss}
+            "Goals": {
+                "Tendency": self.tendencia,
+                "Stopwin": self.stop_win,
+                "Stoploss": self.stop_loss}
             }
         ]
         
@@ -187,17 +187,17 @@ class App(Frame):
         self.estrategia = StringVar(value = "mhi1")
         widgets = [
             {
-            "Estratégia Milhão e preferência": {
+            "Milhão strategy and preference": {
                 "Milhão": (self.estrategia, ["milhao"]),
                 "Operar pela": 
                     (self.tipo_milhao, ["maioria", "minoria"])},
-            "Operações afetadas pela maioria/minoria": {
+            "Operations by maioria/minoria": {
                 "MHI e Vetuxo":
                     (self.estrategia, ["vetuxo", "MHI1", "MHI2", "MHI3"])},
-            "Estratégias com gale seguido": {
+            "Strategies with followed gales": {
                 "3 Vizinhos, DAKA, Padrão 23 e R7": 
                 (self.estrategia, ['vizinhos', "DAKA", "23", "R7"])},
-            "Outras estratégias": {
+            "Other strategies": {
                 "C3 e MSF": 
                 (self.estrategia, ['C3', "MSF"])}
             }
@@ -206,13 +206,13 @@ class App(Frame):
         
         widgets = [
             {
-            "Preferência pela maioria/minoria": {
+            "Preference by maioria/minoria": {
                 "Operar pela": 
                     (self.tipo_milhao, ["maioria", "minoria"])},
-            "Quadrante de 6 velas": {
+            "Quadrante of 6 candles": {
                 "Super 5 e Last of Five":
                     (self.estrategia, ["super 5", "last of five"])},
-            "Quadrante de 3 velas": {
+            "Quadrante of 3 candles": {
                 "Super 3": 
                 (self.estrategia, ["super 3"])},
             }
@@ -221,17 +221,17 @@ class App(Frame):
         
         widgets = [
             {
-            "Quadrante de 2 velas": {
+            "Quadrante of 2 candles": {
                 "Half Hour e Primeiros Trocados": 
                     (self.estrategia, ["half hour", "primeiros trocados"])},
-            "Quadrante de 4 velas": {
+            "Quadrante of 4 candles": {
                 "Hora do equilibrio":
                     (self.estrategia, ["hora do equilibrio"])}
             }
         ]
         self.widgets_layout(self.configm15, widgets)
 
-        t.Button(self.widget, text = "Operar", command = self.operar).pack()
+        t.Button(self.widget, text = "Start", command = self.operar).pack()
         self.carregar_config()
 
     def widgets_layout(self, local, widgets):
@@ -274,7 +274,7 @@ class App(Frame):
     def carregar_config(self):
         arquivo = configparser.RawConfigParser()
         try:
-            arquivo.read('minhaconfig.ini')	
+            arquivo.read('config.ini')	
             
             self.tipo_conta.set(arquivo.get('GERAL', 'tipo_conta'))
             self.valor_entrada.set(
@@ -333,7 +333,7 @@ class App(Frame):
 
             editor = configparser.ConfigParser()
             editor['GERAL'] = inf
-            with open('minhaconfig.ini', 'w') as file:
+            with open('config.ini', 'w') as file:
                 del editor['GERAL']['email']
                 del editor['GERAL']['senha']
                 editor.write(file)
@@ -349,11 +349,11 @@ class App(Frame):
                 target = main, args = (inf, ), daemon = True
             ).start()
         elif self.tipo != "pago":
-            messagebox.showwarning("Aviso", "Compre uma nova licença")
+            messagebox.showwarning("Aviso", "Buy a new license")
         else:
             messagebox.showinfo(
                 "Aviso", 
-                "Há campos com valores que devem ser numéricos!")
+                "There're numeric fields")
 
     def numerico(self, num):
         '''
@@ -379,21 +379,21 @@ if __name__ == "__main__":
             hora, minuto = list(map(int, horario.split(":")))
     except:
         email = ""
-        dia, mes, ano, hora, minuto = 1, 1, 2000, 0, 0
+        dia, mes, ano, hora, minuto = 1, 12, 2020, 0, 0
 
     data_final = datetime(ano, mes, dia, hora, minuto)
     tempo_restante = datetime.timestamp(data_final) - datetime.timestamp(datetime.now())
 
     if  tempo_restante < 0:
-        mensagem = "Compre uma nova licença."
+        mensagem = "Buy a new license."
         tipo = "gratuito"
     else:
         restante = data_final - datetime.now()
         horas_minutos = timedelta(seconds = tempo_restante)
-        duracao = str(horas_minutos)[:-7].replace('days', 'dias')
-        if "dias" not in duracao:
+        duracao = str(horas_minutos)[:-7]
+        if "days" not in duracao:
             duracao += "h"
-        mensagem = f"Sua licença dura {duracao}"
+        mensagem = f"Your license expires in {duracao}"
         tipo = "pago"
 
     janela = Tk()

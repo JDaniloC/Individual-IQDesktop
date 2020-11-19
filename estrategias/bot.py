@@ -6,11 +6,11 @@ import time, sys
 
 def stop(output, lucro, gain, loss):
 	if lucro <= float(abs(loss) * -1):
-		mostra_mensagem(output, 'Stop Loss batido!')
+		mostra_mensagem(output, 'Stop Loss arrived!')
 		sys.exit()
 		
 	if lucro >= float(abs(gain)):
-		mostra_mensagem(output, 'Stop Gain Batido!')
+		mostra_mensagem(output, 'Stop Win arrived!')
 		sys.exit()
 
 def martingale(valor, payout):
@@ -49,11 +49,11 @@ def conectar(email, senha, output):
     cont = 0
     while True:
         if API.check_connect() == False:
-            mostra_mensagem(output, 'Tentando se conectar')
+            mostra_mensagem(output, 'Trying to connect...')
             API.connect()
         else:
             mostra_mensagem(
-                output, 'CONECTADO COM SUCESSO NA IQ OPTION')
+                output, 'CONNECTED ON IQ OPTION')
             break  
         cont += 1
         if cont == 3:
@@ -177,18 +177,18 @@ def main(config):
 	lucro = 0
 	payout = pegar_payout(API, par)
 	mostra_mensagem(output, f"Seguindo {estrategia} pela {tipo_milhao}")
-	mostra_mensagem(output, "Esperando uma oportunidade")
+	mostra_mensagem(output, "Bot started, waiting the opportunity")
 	while True:
 		minutos = datetime.now().minute
 		if timeframe == 1:
 			entrar = entrada_estrategias_m1(estrategia, minutos)
-		if timeframe == 5:
+		elif timeframe == 5:
 			entrar = entrada_estrategias_m5(estrategia, minutos)
 		else:
 			entrar = entrada_estrategias_m15(estrategia, minutos)
 		
 		if entrar:
-			mostra_mensagem(output, 'Verificando cores...')
+			mostra_mensagem(output, 'Verifying the direction...')
 			direcao = False
 			
 			if timeframe == 1:
@@ -212,7 +212,7 @@ def main(config):
 					direcao = velas[0].lower()
 			
 			if direcao:
-				mostra_mensagem(output, f'Direção: {direcao.upper()}')
+				mostra_mensagem(output, f'Direction: {direcao.upper()}')
 				
 				if config['tendencia']:
 					tendencia = pegar_velas(API, par, 20, timeframe, "!")
@@ -221,7 +221,7 @@ def main(config):
 						(tendencia[-1] - tendencia[0] < 0 and 
 						direcao != "put")):
 						print(tendencia[0], tendencia[-1])
-						mostra_mensagem(output, "Contra a tendência.")
+						mostra_mensagem(output, "Against the tendency.")
 						continue
 
 				if not fazendo_soros and not fazendo_sorosgale:
@@ -237,7 +237,7 @@ def main(config):
 				while i < max_gale:
 					if estrategia == "MSF" and i == 1: 
 						esperar_proximo_minuto()
-					mostra_mensagem(output, 'Iniciando operação!')	
+					mostra_mensagem(output, 'Starting trade!')	
 					i += 1
 					status, id = (
 						API.buy_digital_spot(par, valor_entrada, direcao, timeframe) 
@@ -257,7 +257,7 @@ def main(config):
 						if status:
 							lucro += round(valor, 2)
 							
-							mostra_mensagem(output, f"Resultado operação: {'WIN: ' if valor > 0 else 'LOSS: '} R$ {round(valor, 2)} -> R$ {round(lucro, 2)}")
+							mostra_mensagem(output, f"Result: {'WIN: ' if valor > 0 else 'LOSS: '} $ {round(valor, 2)} -> $ {round(lucro, 2)}")
 							if i < max_gale and valor <= 0:
 								mostra_mensagem(output, f"{str(i) + ' GALE' if i > 0 else ''}")
 							
@@ -294,5 +294,5 @@ def main(config):
 							i = max_gale
 						
 					else:
-						mostra_mensagem(output, 'ERRO AO REALIZAR OPERAÇÃO')
+						mostra_mensagem(output, 'ERROR')
 		esperar_proximo_minuto()
