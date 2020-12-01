@@ -1,14 +1,16 @@
-from views.options import Sinais, Taxas, MetaTrader
+from views.options import Sinais, Taxas, MetaTrader, Estrategia
 from utils.investing import extrair_noticias
 from views.settings import carregar_tabela
 from views.tools import abrir_arquivo
 
 from tkinter.filedialog import askopenfilename
+from iqoptionapi.stable_api import IQ_Option
+from tkinter import messagebox
 from tkinter import ttk
 from os import listdir
 from tkinter import *
 
-import configparser, threading, sys, json
+import configparser, threading, sys, json, time
 from datetime import datetime, timedelta
 from cryptography.fernet import Fernet
 
@@ -32,19 +34,8 @@ class Config(Frame):
         super().__init__(janela, bg = BACKCOLOR)
         
         self.pago = tipo == "pago"
-
-        self.abas = ttk.Notebook(self)
-        self.abas.pack(fill="both", expand = True)
-
-        self.conta = ttk.Label(self.abas)
-        self.conta.pack(side = TOP)
-        
-        self.abas.add(self.conta, text = "Conta")
-        
-        self.baixo = ttk.Label(self)
-        self.baixo.pack(side = BOTTOM)
-
         self.janela = janela
+
         self.pack(fill=X, padx=5, pady=5)
         
         estilo = ttk.Style()
@@ -61,9 +52,9 @@ class Config(Frame):
         estilo.configure('TLabelframe', background = 'SystemWindow')
 
         self.widgets_login(email, mensagem)
-        self.place_config()
         threading.Thread(
-            target = self.carregar_noticias).start()
+            target = self.carregar_noticias, args=(self,)
+        ).start()
 
     def place_config(self):
         def widget_trade(local):
@@ -90,14 +81,14 @@ class Config(Frame):
                 tabela = self.forma_tabela(local_resultados, [
                     ("data", "Data", 80),
                     ("hora", "Hora", 50),
-                    ("moeda", "Moeda", 80),
+                    ("moeda", "Moeda", 100),
                     ("ordem", "Ordem", 60),
                     ("timeframe", "Time", 40),
                     ("resultado", "Resultado", 60)
                 ])
             else:
                 tabela = self.forma_tabela(local_resultados, [
-                    ("moeda", "Moeda", 80),
+                    ("moeda", "Moeda", 100),
                     ("taxa", "Taxa", 60),
                     ("resultado", "Resultado", 60)
                 ])
@@ -110,9 +101,10 @@ class Config(Frame):
             "lista_entradas": self.lista_entradas
         }
         self.configs = []
-        labels = [("lista", Sinais), ("taxa", Taxas), ("indicador", MetaTrader)]
+        labels = [("Lista", Sinais), ("Taxas", Taxas), 
+            ("MT4 Trading", MetaTrader), ("Estrategias", Estrategia)]
 
-        for i in range(3):
+        for i in range(len(labels)):
             novo_local = ttk.Label(self.abas)
             self.abas.add(novo_local, text = f"Operação {labels[i][0]}")
             cima = ttk.Label(novo_local)
@@ -123,7 +115,7 @@ class Config(Frame):
             output = widget_trade(cima)
             resultado = widget_resultado(cima, labels[i][0])
 
-            operacao_btn = ttk.Button(baixo if labels[i][0] == "indicador" else self.baixo, 
+            operacao_btn = ttk.Button(baixo if labels[i][0] == "MT4 Trading" else self.baixo, 
                 text = f"Operar com {labels[i][0]}")
             operacao_btn.grid(row = 0, column = i, padx = 10)
 
@@ -132,9 +124,9 @@ class Config(Frame):
                 operacao_btn, BACKCOLOR, FORECOLOR)
             self.configs.append(config)
 
-            stop_btn = ttk.Button(baixo if labels[i][0] == "indicador" else self.baixo, 
+            stop_btn = ttk.Button(baixo if labels[i][0] == "MT4 Trading" else self.baixo, 
                 text = f"Parar {labels[i][0]}", command = config.parar_operacao)
-            stop_btn.grid(row = 0, column = i + 3, padx = 10)
+            stop_btn.grid(row = 0, column = i + 4, padx = 10)
 
             self.abas.add(config, text = f"Configurações de {labels[i][0]}")
 
@@ -155,25 +147,23 @@ class Config(Frame):
 
         config = carregar_gerais()
 
-        lado_esquerdo = ttk.Label(self.conta)
-        lado_direito = ttk.Label(self.conta)
-
-        lado_esquerdo.pack(side = LEFT, padx = 30)
-        lado_direito.pack(side = RIGHT, padx = 20)
+        welcome_view = ttk.Label(self)
+        welcome_view.pack(side = LEFT, padx = 30, pady = 30)
 
         # Lado esquerdo
         imagem = PhotoImage(file = "./assets/fundo.png")
-        imagem = imagem.zoom(2).subsample(5)
-        panel = ttk.Label(lado_esquerdo, image = imagem)
+        imagem = imagem.zoom(2).subsample(3)
+        panel = ttk.Label(welcome_view, image = imagem)
         panel.image = imagem
         panel.pack(pady = 10)
         ttk.Label(
-            lado_esquerdo, text = BOT_NAME, 
+            welcome_view, text = BOT_NAME, 
             font = ("Courier", 24)
         ).pack(pady = 5)
         
-        ttk.Label(lado_esquerdo, text = mensagem).pack(pady = 5)
-        top = ttk.Label(lado_esquerdo)
+        self.validade = ttk.Label(welcome_view, text = mensagem)
+        self.validade.pack(pady = 5)
+        top = ttk.Label(welcome_view)
         top.pack()
         
         self.entradas = {
@@ -191,7 +181,7 @@ class Config(Frame):
             self.entradas['E-mail'].insert(END, config['email'])
         self.entradas['E-mail'].pack(side = LEFT, padx = 10)
 
-        bottom = ttk.Label(lado_esquerdo)
+        bottom = ttk.Label(welcome_view)
         bottom.pack(pady = 10)
         ttk.Label(bottom, text = "Senha:").pack(
             side = LEFT, padx = 10)
@@ -201,9 +191,66 @@ class Config(Frame):
         self.entradas['Senha'].insert(END, config['senha'])
         self.entradas['Senha'].pack(side = LEFT, padx = 20)
 
-        self.lado_esquerdo = lado_esquerdo
+        ttk.Button(welcome_view, text = "Entrar", command = self.entrar).pack()
 
+    def entrar(self):
+        '''
+        Verifica se o email/senha está preenchido e vai para próxima tela
+        '''
+        def conectar(email, senha):
+            API = IQ_Option(email, senha)
+            API.connect()
+
+            cont = 0
+            while True:
+                if API.check_connect() == False:
+                    API.connect()
+                else:
+                    break  
+                cont += 1
+                if cont == 3:
+                    return False
+                time.sleep(0.1)
+            
+            return API
+        self.email = self.entradas['E-mail'].get()
+        self.senha = self.entradas['Senha'].get()
+
+        if self.email != "" and self.senha != "":
+            self.validade['text'] = "Conectando..."
+            self.janela.update()
+            if not conectar(self.email, self.senha):
+                self.entradas['E-mail'].configure(
+                    foreground = "red")
+                self.entradas['Senha'].configure(
+                    foreground = "red")
+                self.validade['text'] = "Ei, você errou a senha!!"
+            else:
+                for widget in self.winfo_children():
+                    widget.forget()
+                self.criar_dashboard()
+        else:
+            messagebox.showinfo(
+                "Aviso", "Preencha todos os campos corretamente!")
+
+    def criar_dashboard(self):
+        self.abas = ttk.Notebook(self)
+        self.abas.pack(fill="both", expand = True)
+
+        self.conta = ttk.Label(self.abas)
+        self.conta.pack(side = TOP)
+        
+        self.abas.add(self.conta, text = "Conta")
+        
+        self.baixo = ttk.Label(self)
+        self.baixo.pack(side = BOTTOM)
+
+        threading.Thread(
+            target = self.carregar_noticias, args=(self.conta,)
+        ).start()
         # Lado direito
+        lado_direito = ttk.Label(self.conta)
+        lado_direito.pack(side = RIGHT, padx = 20)
         entradas_frame = LabelFrame(
             lado_direito, text = "Entradas",
             bg = BACKCOLOR, fg = FORECOLOR)
@@ -233,6 +280,7 @@ class Config(Frame):
             opcoes, text = "Limpar lista", 
             command = self.limpar_entradas
         ).pack(side = LEFT)
+        self.place_config()
 
     def forma_tabela(self, local, formacao):
         tabela = ttk.Treeview(local, show = 'headings',
@@ -251,9 +299,9 @@ class Config(Frame):
 
         return tabela
 
-    def carregar_noticias(self):
-        local_noticias = ttk.Label(self.lado_esquerdo)
-        local_noticias.pack(fill = X)
+    def carregar_noticias(self, local):
+        local_noticias = ttk.Label(local)
+        local_noticias.pack(fill = BOTH, expand = True, padx = 10, pady = 10)
 
         tabela = self.forma_tabela(local_noticias, [
             ("hora", "Hora", 40),

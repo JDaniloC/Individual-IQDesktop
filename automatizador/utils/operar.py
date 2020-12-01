@@ -1,4 +1,3 @@
-from os import times
 from utils.investing import extrair_noticias
 from datetime import datetime, timedelta
 from cryptography.fernet import Fernet
@@ -121,11 +120,12 @@ class Operacao(IQ_API):
                 atual['values'][-1] = resultado
                 self.tabela.item(nome, values = atual['values'])
             else:
-                data = datetime.fromtimestamp(dados[0]).strftime('%d/%m/%Y')
-                hora = datetime.fromtimestamp(dados[0]).strftime('%H:%M')
+                data = datetime.fromtimestamp(dados[0])
+                hora = data.strftime('%H:%M')
+                data = data.strftime('%d/%m/%Y')
                 paridade, ordem, timeframe = dados[1],dados[2],f"M{dados[3]}"
                 self.tabela.insert("", 0, text = "", values = 
-                    (data, hora, paridade, ordem, timeframe, resultado))
+                (data, hora, paridade, ordem.upper(), timeframe, resultado))
 
     def formatar(self):
         perto_win = round(
@@ -139,7 +139,7 @@ class Operacao(IQ_API):
         }
 
     def operar(self, valor, par, ordem, tempo, payout, tipo, 
-        indice = 0, dados = False):
+        indice = 0, dados = False, estrategia = False):
         '''
         Faz a operação e a depender da configuração faz:
         Martingale/Sorosgale e calcula o ganhoTotal/perdaTotal
@@ -207,7 +207,8 @@ class Operacao(IQ_API):
                 self.config['goal'] > self.ganho_total and 
                     lucro < 0):
                     desconta_perda(resultado, lucro)
-                    self.mostrar_mensagem(INFO['resultado_operacao'].format(**self.formatar()))
+                    self.mostrar_mensagem(
+                        INFO['resultado_operacao'].format(**self.formatar()))
         
                     # self.esperar_anteriores(threading.currentThread().name)
                     # threading.currentThread().setName(str(time.time()))
@@ -218,15 +219,17 @@ class Operacao(IQ_API):
 
                     perda += abs(lucro)
 
-                    self.mostrar_mensagem(
-                        f"\n [MARTINGALE] do tipo {self.config['tipo_martin']} na operação {par}|{ordem}")
+                    self.mostrar_mensagem(f"\n [{num_gales + 1}° MARTINGALE] {self.config['tipo_martin']} on {par}|{ordem.upper()}")
                         
-                    lucro = (valor * payout if self.config["tipo_martin"] != "porcento" 
-                            else self.config["percent_martin"] / 100)
-                    valor = self.martingale(
-                        self.config['tipo_martin'], payout, perda, valor, lucro)
-                    
+                    lucro = valor * payout
+                    valor = self.martingale(self.config['tipo_martin'], 
+                        payout, perda, valor, lucro)
                     valor = 1 if valor < 1 else valor # Caso der doji
+
+                    if estrategia == "MSF" and num_gales == 0:
+                        self.esperar_proximo_minuto()
+                    elif type(estrategia) == list:
+                        ordem = estrategia[num_gales]
 
                     resultado, lucro = self.ordem(
                         par, ordem, tempo, valor, tipo, 
@@ -237,12 +240,10 @@ class Operacao(IQ_API):
                     self.perda_total += perda
 
             elif self.config['tipo_gale'] == "martin":
-                self.mostrar_mensagem(f"\n [MARTINGALE] do tipo {self.config['tipo_martin']} na operação {par}|{ordem}")
+                self.mostrar_mensagem(f"\n [{self.gale_atual + 1}° MARTINGALE] {self.config['tipo_martin']} on {par}|{ordem.upper()}")
                 self.perda_atual += abs(valor)
                 self.gale_atual += 1
-                lucro = (valor * payout if 
-                        self.config["tipo_martin"] != "porcento" else 
-                        self.config["percent_martin"] / 100)
+                lucro = valor * payout
                 self.valor = self.martingale(self.config['tipo_martin'], 
                     payout, self.perda_atual, valor, lucro)
                 self.valor = 1 if self.valor < 1 else self.valor
@@ -262,6 +263,54 @@ class Operacao(IQ_API):
             self.mostrar_mensagem(f"\nErro na operação às {str(datetime.utcnow())[:-7]}")
         
         self.modifica_tabela(resultado, indice, dados)
+
+    def recebe_payout(self, par, tempo):
+        '''
+        Caso estiver em automático, verifica qual o maior
+        payout, primeiro vendo se estão abertas.
+        '''
+        if self.tipo == "auto":
+            tipo_binaria = "turbo" if tempo <= 5 else "binary"
+            try:
+                if ((self.payouts["binary"][tipo_binaria][par][0] and 
+                    self.payouts["digital"][par][0])
+                    and 
+                    (self.payouts["binary"][tipo_binaria][par][1] < 
+                    self.payouts["digital"][par][1])):
+                    tipo = "digital"
+                    payout = self.payouts["digital"][par][1]
+                elif self.payouts["binary"][tipo_binaria][par][0]:
+                    tipo = "binary"
+                    payout = self.payouts["binary"][tipo_binaria][par][1]
+                elif self.payouts["digital"][par][0]:
+                    tipo = "digital"
+                    payout = self.payouts["digital"][par][1]
+                else:
+                    tipo, payout = "binary", 0.7
+            except:
+                threading.Thread(target = self.abertas).start()
+                tipo, payout = "binary", 0.7
+        else:
+            payout, tipo = (self.payout_binaria(par) 
+                if self.tipo == "binary" 
+                else self.payout_digital(par)), self.tipo
+        return tipo, payout
+
+    def verificar_stop(self):
+        if (-self.config['stoploss'] >= self.perda_total or 
+            self.ganho_total >= self.config['goal']):
+            self.mostrar_mensagem(INFO["stop"].format(**self.formatar()))
+            return True
+        return False
+
+    def verifica_tendencia(self, paridade, direcao, timeframe, indice, dados):
+        if (self.config['tendencia'] and not self.calcular_tendencia(
+            self.config['tipo_tendencia'], paridade, direcao, 
+            timeframe, self.config['periodo_tendencia'])):
+            self.modifica_tabela("trend", indice, dados)
+            self.mostrar_mensagem(f"[❗️] {paridade}|{direcao.upper()} está contra a tendência. [❗️]")
+            return True
+        return False
 
     def operar_lista(self):
         '''
@@ -310,24 +359,12 @@ class Operacao(IQ_API):
                 par = comando['par']
                 ordem = comando['ordem']
                 valor = self.valor
-
-                if self.tipo == "auto":
-                    maior = self.maior_payout(par, tempo)
-                    if maior:
-                        tipo, payout = maior
-                    else:
-                        tipo, payout = "binary", 0.7
-                else:
-                    payout = self.payout_binaria(par) / 100 if self.tipo == "binary" else self.payout_digital(par) / 100
-                    tipo = self.tipo
-
-                if (self.config['tendencia'] and not self.calcular_tendencia(
-                    self.config['tipo_tendencia'], par, ordem, tempo, 
-                    self.config['periodo_tendencia'])):
-                    self.modifica_tabela("trend", indice)
-                    self.mostrar_mensagem(f"[❗️] {par}|{ordem.upper()} às {horas}:{minutos} está contra a tendência. [❗️]")
-                    continue
+                tipo, payout = self.recebe_payout(par, tempo)
                 
+                if self.verifica_tendencia(
+                    par, ordem, tempo, indice, False):
+                    continue
+
                 if (self.config['noticias'] and
                     not self.verificar_noticias(par)):
                         self.modifica_tabela("trend", indice)
@@ -368,36 +405,6 @@ class Operacao(IQ_API):
             thread.join()
         self.mostrar_mensagem(
             INFO["resultado_final"].format(**self.formatar()))
-    
-    def maior_payout(self, par, tempo):
-        '''
-        Caso estiver em automático, verifica qual o maior
-        payout, primeiro vendo se estão abertas.
-        '''
-        tipo_binaria = "turbo" if tempo <= 5 else "binary"
-        if ((self.payouts["binary"][tipo_binaria][par][0] and 
-            self.payouts["digital"][par][0])
-            and 
-            (self.payouts["binary"][tipo_binaria][par][1] < 
-            self.payouts["digital"][par][1])):
-            tipo = "digital"
-            payout = self.payouts["digital"][par][1]
-        elif self.payouts["binary"][tipo_binaria][par][0]:
-            tipo = "binary"
-            payout = self.payouts["binary"][tipo_binaria][par][1]
-        elif self.payouts["digital"][par][0]:
-            tipo = "digital"
-            payout = self.payouts["digital"][par][1]
-        else:
-            return False
-        return tipo, payout
-
-    def verificar_stop(self):
-        if (-self.config['stoploss'] >= self.perda_total or 
-            self.ganho_total >= self.config['goal']):
-            self.mostrar_mensagem(INFO["stop"].format(**self.formatar()))
-            return True
-        return False
 
     def operar_taxas(self):
         '''
@@ -481,10 +488,7 @@ class Operacao(IQ_API):
                     fechamento <= taxa and ultimo > taxa):
 
                     direcao = "call" if abertura > fechamento else "put"
-
-                    maior = self.maior_payout(par, self.tempo)
-                    if maior: tipo, payout = maior
-                    else: tipo, payout = "binary", 0.5
+                    tipo, payout = self.recebe_payout(par, self.tempo)
 
                     if (self.config['noticias'] and
                         not self.verificar_noticias(par)):
@@ -524,7 +528,7 @@ class Operacao(IQ_API):
         '''
         ultima_vez = time.time() - 700
         self.mostrar_mensagem("Esperando entradas")
-        while (self.rodando and not self.verificar_stop()):
+        while self.rodando and not self.verificar_stop():
             entradas = self.entradas_metatrader()
             delay = round(time.time()) - 2
 
@@ -534,21 +538,11 @@ class Operacao(IQ_API):
                 direcao = direcao.upper()
 
                 if delay <= timestamp:
-                    try: maior = self.maior_payout(paridade, timeframe)
-                    except: 
-                        threading.Thread(target = self.abertas,
-                            args = ([x[1] for x in entradas], )).start()
-                        maior = False
-                    if maior: tipo, payout = maior
-                    else: tipo, payout = "binary", 0.7
+                    tipo, payout = self.recebe_payout(paridade, timeframe)
 
                     dados = (timestamp, paridade, direcao, timeframe)
-                    if (self.config['tendencia'] and not 
-                        self.calcular_tendencia(
-                        self.config['tipo_tendencia'], paridade, direcao, 
-                        timeframe, self.config['periodo_tendencia'])):
-                        self.modifica_tabela("trend", dados = dados)
-                        self.mostrar_mensagem(f"[❗️] {paridade}|{direcao.upper()} está contra a tendência. [❗️]")
+                    if self.verifica_tendencia(
+                        paridade, direcao, timeframe, 0, dados):
                         continue
 
                     if (self.config['noticias'] and
@@ -558,13 +552,11 @@ class Operacao(IQ_API):
 
                     if self.config["minimo"] / 100 <= payout:
                         threading.Thread(
-                            target = self.operar, 
-                            name = f"{time.time()}", 
-                            args = (self.valor, paridade, direcao, timeframe, payout, tipo, 0, dados),
-                            daemon = True).start()
+                            target = self.operar, name = f"{time.time()}", 
+                            args = (self.valor, paridade, direcao, timeframe, 
+                            payout, tipo, 0, dados), daemon = True).start()
                     else:
-                        self.modifica_tabela("trend", dados = 
-                            (timestamp, paridade, direcao, timeframe))
+                        self.modifica_tabela("trend", dados = dados)
                         self.mostrar_mensagem(f"{paridade} não atende o payout mínimo {payout * 100}% < {self.config['minimo']}%")
             time.sleep(0.5)
 
@@ -573,6 +565,168 @@ class Operacao(IQ_API):
                 self.payouts = self.abertas()
         self.mostrar_mensagem(
             INFO["resultado_final"].format(**self.formatar()))
+
+    def operar_estrategia(self):
+        def pegar_velas(par, quantidade, timeframe = 1, modo = "colors"):
+            velas = self.API.get_candles(
+                par, 60 * timeframe, quantidade, time.time())
+            if modo != "colors":
+                return [x['close'] for x in velas]
+
+            resultado = []
+            for i in range(len(velas)):
+                print(datetime.fromtimestamp(velas[i]['from']))
+                resultado.append(('CALL' if velas[i]['open'] 
+                < velas[i]['close'] else 'PUT' if velas[i]['open'] 
+                > velas[i]['close'] else 'DOJI'))
+
+            return resultado
+
+        def entrada_estrategias_m1(estrategia, minutos):
+            if estrategia == "DAKA":
+                entrar = (minutos + 1) % 4 == 0
+            else:
+                if minutos >= 10: minutos = int(str(minutos)[1])
+                if estrategia == "R7":
+                    entrar = minutos == 5 # Quadrante de 10 velas
+                elif estrategia == "MSF":
+                    entrar = minutos == 3 or minutos == 8 # 5° vela
+                elif estrategia == 'Vizinhos':
+                    entrar = minutos == 3 or minutos == 8 # 4° vela
+                elif estrategia == "23":
+                    entrar = minutos == 0 or minutos == 5 # 2° vela
+                else:
+                    entrar = minutos == 4 or minutos == 9 # 1° vela
+            return entrar
+
+        def velas_por_estrategia_m1(par, estrategia):
+            if estrategia in ["MHI1", "MHI2", "MHI3"]:
+                velas = pegar_velas(par, 3)
+            elif estrategia == "Milhao":
+                velas = pegar_velas(par, 5)
+            elif estrategia == "Vetuxo":
+                velas = pegar_velas(par, 5)[:3]
+            elif estrategia == "C3":
+                velas = pegar_velas(par, 5)[::2]
+            elif estrategia in ["MSF", "R7"]:
+                velas = pegar_velas(par, 9)[0]
+            else:
+                velas = pegar_velas(par, 1)
+            return velas
+
+        def entrada_estrategias_m5(estrategia, minutos):
+            if estrategia == "Super 3":
+                entrar = minutos == 14 or minutos == 44
+            else:
+                entrar = minutos == 29 or minutos == 59
+            return entrar
+
+        def velas_por_estrategia_m5(par, estrategia):
+            if estrategia == "Last of five":
+                velas = pegar_velas(par, 5, 5)
+            else:
+                velas = pegar_velas(par, 3, 5)
+            return velas
+
+        def entrada_estrategias_m15(estrategia, minutos):
+            if estrategia == "Hora do equilibrio":
+                entrar = minutos == 59
+            else:
+                entrar = minutos == 29
+            return entrar
+
+        def velas_por_estrategia_m15(par, estrategia):
+            if estrategia == "Half hour":
+                velas = pegar_velas(par, 2, 15)[0]
+            elif estrategia == "Primeiros trocados":
+                velas = pegar_velas(par, 2, 15)[0]
+                velas = "call" if velas == "put" else "put"
+            else:
+                velas = pegar_velas(par, 4, 15)
+            return velas
+        
+        def verifica_entrada(estrategia, timeframe):
+            minutos = datetime.now().minute
+            if timeframe == 1:
+                permitir = entrada_estrategias_m1(estrategia, minutos)
+            elif timeframe == 5:
+                permitir = entrada_estrategias_m5(estrategia, minutos)
+            else:
+                permitir = entrada_estrategias_m15(estrategia, minutos)
+            return permitir
+
+        def recebe_velas(paridade, estrategia, timeframe):
+            self.mostrar_mensagem('Verificando cores...')
+            if timeframe == 1:
+                velas = velas_por_estrategia_m1(paridade, estrategia)
+            elif timeframe == 5:
+                velas = velas_por_estrategia_m5(paridade, estrategia)
+            else:
+                velas = velas_por_estrategia_m15(paridade, estrategia)
+            self.mostrar_mensagem(" ".join(velas))
+            return velas
+
+        ultima_vez = time.time() - 700
+        tipo_milhao = self.config['tipo_milhao']
+        paridade = self.config['paridade']
+        estrategia = self.config['estrategia']
+        timeframe = 5 if estrategia in [
+            "Super 5", "Super 3", "Last of five"
+        ] else 1
+
+        self.mostrar_mensagem(f"Seguindo {estrategia} pela {tipo_milhao}")
+        self.mostrar_mensagem("Esperando uma oportunidade")
+        while self.rodando and not self.verificar_stop():            
+            if verifica_entrada(estrategia, timeframe):
+                velas = recebe_velas(paridade, estrategia, timeframe)
+
+                direcao = False
+                if velas.count("DOJI") == 0:
+                    if estrategia in ["Super 5", "Super 3", "Last of five",
+                        "Milhao", "MHI1", "MHI2", "MHI3", "Vetuxo", 
+                        "Hora do equilibrio"]:	
+                        direcao = velas.count('CALL') > velas.count('PUT')
+                        direcao = "call" if direcao else "put"
+                        if tipo_milhao == "Minoria" or estrategia in [
+                            "MHI1", "MHI2", "MHI3", "Hora do equilibrio"]:
+                            direcao = "put" if direcao == "call" else "call"
+                    else:
+                        direcao = velas[0].lower()
+                
+                if direcao:
+                    self.mostrar_mensagem(f'Direção: {direcao.upper()}')
+                    dados = (time.time(), paridade, direcao, timeframe)
+                    if self.verifica_tendencia(
+                        paridade, direcao, timeframe, 0, dados):
+                        continue
+
+                    espera = time.time() - datetime.now(
+                        ).replace(second = 0).timestamp()
+                    if estrategia == "MHI2":
+                        time.sleep(espera)
+                    elif estrategia in ["MHI3", "vetuxo"]:
+                        time.sleep(espera + 60)
+
+                    tipo, payout = self.recebe_payout(paridade, timeframe)
+                    gale = False
+                    if estrategia == "MSF": gale = "MSF"
+                    elif estrategia == "C3": gale = velas
+
+                    if self.config["minimo"] / 100 <= payout:
+                        threading.Thread(
+                            target = self.operar, name =f"{time.time()}", 
+                            args = (self.valor, paridade, direcao, timeframe, payout, tipo, 0, dados, gale),
+                            daemon = True).start()
+                    else:
+                        self.modifica_tabela("trend", dados = dados)
+                        self.mostrar_mensagem(f"{paridade} não atende o payout mínimo {payout * 100}% < {self.config['minimo']}%")
+                    
+            if time.time() - ultima_vez > 600:
+                ultima_vez, self.payouts = time.time(), self.abertas()
+            self.esperar_proximo_minuto()
+        self.mostrar_mensagem(
+            INFO["resultado_final"].format(**self.formatar()))
+        
 
     def esperar_anteriores(self, atual = 0):
         '''
@@ -596,13 +750,3 @@ class Operacao(IQ_API):
                     self.mostrar_mensagem("Esperando as operações anteriores acabar...")
                     esperar_anteriores = True
                     break
-
-    def istime(self, string):
-        '''
-        Verifica se é numérico (timestamp)
-        '''
-        try:
-            float(string)
-            return True
-        except:
-            return False

@@ -92,9 +92,9 @@ class Opcao_operacao(Frame):
     def __init__(self, janela, gerais, tipo, output, tabela, trade_button):
         super().__init__(janela, bg = self.BACKCOLOR)
         
-        self.pago = tipo == "pago"
         self.tabela = tabela
         self.output = output
+        self.pago   =   tipo == "pago"
         self.btntrade = trade_button
         self.btntrade['command'] = self.operar
 
@@ -120,17 +120,21 @@ class Opcao_operacao(Frame):
                 info['tipo_par'] = "Binária"
 
             for key in self.variaveis:
-                self.variaveis[key].set(
-                    info[key].capitalize() if 
-                    type(info[key]) == str else info[key])
+                self.variaveis[key].set(info[key].capitalize() 
+                    if type(info[key]) == str else info[key])
 
+            self.variaveis['paridade'].set(info['paridade'].upper())
+            if info['estrategia'] in [
+                "MHI1", "MHI2", "MHI3", "MSF", "DAKA"]:
+                self.variaveis['estrategia'].set(
+                    info['estrategia'].upper())
             if info['delay'] == False:
                 self.desativar_delay.set(True)
 
             if not self.pago:
                 self.variaveis["tipo_conta"].set("Treino")
-        except:
-            pass
+        except Exception as e:
+            print(e)
 
     def posicionar_widgets(self, widgets):
         for dic in widgets:
@@ -197,7 +201,12 @@ class Opcao_operacao(Frame):
         elif self.tipo_opcao == "TAXAS":
             comandos = abrir_arquivo(entradas, True)
             self.janela.select(3)
-        else: comandos = []
+        else: 
+            if self.tipo_opcao == "METATRADER":
+                self.janela.select(5)
+            elif self.tipo_opcao == "ESTRATEGIA":
+                self.janela.select(7)
+            comandos = []
 
         def mostrar_mensagem(mensagem):
             for msg in mensagem.split("\n"):
@@ -209,12 +218,14 @@ class Opcao_operacao(Frame):
         
         if tentativas < 3:
             try:
-                self.bot = Operacao(
-                    configuracoes, comandos, output = self.output, tabela = self.tabela)
+                self.bot = Operacao(configuracoes, comandos, 
+                    output = self.output, tabela = self.tabela)
                 if self.tipo_opcao == "SINAIS":
                     self.bot.operar_lista()
                 elif self.tipo_opcao == "TAXAS":
                     self.bot.operar_taxas()
+                elif self.tipo_opcao == "ESTRATEGIA":
+                    self.bot.operar_estrategia()
                 else:
                     self.bot.operar_metatrader()
             except KeyboardInterrupt:

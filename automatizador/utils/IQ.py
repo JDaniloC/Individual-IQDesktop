@@ -1,6 +1,6 @@
 from iqoptionapi.stable_api import IQ_Option
 from views.tools import escreve_erros
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 import time, csv
 
@@ -105,7 +105,7 @@ Todas as carteiras:\n"""
                 if contador == 60:
                     return False
             self.API.unsubscribe_strike_list(par, timeframe)
-            return resultado
+            return resultado / 100
         except:
             return False
 
@@ -118,7 +118,7 @@ Todas as carteiras:\n"""
         valor = payouts.get(par)
         if valor == None:
             return False
-        return valor['binary'] * 100 if valor.get("binary") else valor["turbo"] * 100
+        return valor['binary'] if valor.get("binary") else valor["turbo"]
 
     def abertas(self, paridades = False):
         '''
@@ -220,8 +220,7 @@ Todas as carteiras:\n"""
             return [ranking['result']['positional'][trader]['user_id']
                 for trader in ranking['result']['positional']]
    
-    def ordem(
-        self, par, direcao = "call", tempo = 1, valor = 1, 
+    def ordem(self, par, direcao = "call", tempo = 1, valor = 1, 
         tipo = "binary", bloqueador = None, delay = False):
         '''
         Faz uma ordem e devolve o resultado.
@@ -301,8 +300,7 @@ f"{par}-{tipo} {direcao.upper()} ${round(valor, 2)} M{tempo}")
         return resultado, lucro
 
     def calcular_tendencia(
-        self, tipo, par, direcao, timeframe, 
-        periodo = 21):
+        self, tipo, par, direcao, timeframe, periodo = 21):
         '''
         Devolve se a decisão está de acordo com a estratégia M.M_007
         tipo: velas|SMA|bollinger
@@ -397,7 +395,7 @@ f"{par}-{tipo} {direcao.upper()} ${round(valor, 2)} M{tempo}")
         if fim == None:
             fim = time.time()
         return [
-            x['close'] for x in self.api.API.get_candles(
+            x['close'] for x in self.API.get_candles(
             par, timeframe, quantidade, fim)
         ]
 
@@ -464,3 +462,19 @@ f"{par}-{tipo} {direcao.upper()} ${round(valor, 2)} M{tempo}")
             return round(abs(perca)/payout, 2)
         else:
             return round((abs(perca) + abs(perca) * lucro)/payout, 2)
+
+    @staticmethod
+    def esperar_proximo_minuto():
+        time.sleep(
+            (datetime.now() + timedelta(seconds = 50)
+        ).replace(second = 58).timestamp() - time.time())
+
+    def istime(self, string):
+        '''
+        Verifica se é numérico (timestamp)
+        '''
+        try:
+            float(string)
+            return True
+        except:
+            return False

@@ -20,7 +20,6 @@ def martingale(valor, payout):
 	while True:
 		if round(valor * payout, 2) > round(abs(perca) + lucro_esperado, 2):
 			return round(valor, 2)
-			break
 		valor += 0.01
 
 def pegar_payout(API, par):
@@ -176,7 +175,7 @@ def main(config):
 
 	lucro = 0
 	payout = pegar_payout(API, par)
-	mostra_mensagem(output, f"Seguindo {estrategia} pela {tipo_milhao}")
+	mostra_mensagem(output, f"Following {estrategia} by {tipo_milhao}")
 	mostra_mensagem(output, "Bot started, waiting the opportunity")
 	while True:
 		minutos = datetime.now().minute
@@ -243,17 +242,19 @@ def main(config):
 						API.buy_digital_spot(par, valor_entrada, direcao, timeframe) 
 						if operacao == "digital" else 
 						API.buy(valor_entrada, par, direcao, timeframe))
-					
 					if status:
 						try:
-							status,valor = (
-								API.check_win_digital_v2(id) 
-								if operacao == "digital" else 
-								API.check_win_v3(id))
-						except:
-							status = True
-							valor = 0
-						
+							if operacao == "digital":
+								status = False
+								while not status:
+									status, valor = API.check_win_digital_v2(id)
+									time.sleep(0.5)
+									print("esperando")
+							else:
+								status, valor = API.check_win_v4(id)
+						except Exception as e:
+							print(e)
+							status, valor = True, 0
 						if status:
 							lucro += round(valor, 2)
 							
@@ -290,9 +291,10 @@ def main(config):
 							
 							
 							if estrategia == "C3": direcao = velas[min(i, len(velas) - 1)]
-						if valor > 0: 
+						if valor == None or valor > 0: 
 							i = max_gale
 						
 					else:
 						mostra_mensagem(output, 'ERROR')
+				mostra_mensagem(output, "Waiting next...\n")
 		esperar_proximo_minuto()
