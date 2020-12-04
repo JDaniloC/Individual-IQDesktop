@@ -206,8 +206,7 @@ def main(config):
 					"hora do equilibrio"]:	
 					direcao = velas.count('CALL') > velas.count('PUT')
 					direcao = "call" if direcao else "put"
-					if tipo_milhao == "minoria" or estrategia in [
-						"mhi1", "mhi2", "mhi3", "hora do equilibrio"]:
+					if tipo_milhao == "Minoria" or estrategia == "Hora do equilibrio":
 						direcao = "put" if direcao == "call" else "call"
 				else:
 					if estrategia != "HOPE" or velas[0] == velas[1]:

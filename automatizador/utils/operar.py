@@ -692,8 +692,7 @@ class Operacao(IQ_API):
                         "Vetuxo", "Hora do equilibrio"]:	
                         direcao = velas.count('CALL') > velas.count('PUT')
                         direcao = "call" if direcao else "put"
-                        if tipo_milhao == "Minoria" or estrategia in [
-                            "MHI1", "MHI2", "MHI3", "Hora do equilibrio"]:
+                        if tipo_milhao == "Minoria" or estrategia == "Hora do equilibrio":
                             direcao = "put" if direcao == "call" else "call"
                     else:
                         if (estrategia != "HOPE" or 
