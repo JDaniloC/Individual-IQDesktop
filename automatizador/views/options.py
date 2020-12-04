@@ -448,7 +448,7 @@ class Estrategia(Opcao_operacao):
                         (self.variaveis['estrategia'], [
                             'Vizinhos', "DAKA", "23", "R7"]),
                     "Outras estratégias": 
-                       (self.variaveis['estrategia'], ['C3', "MSF"])
+                       (self.variaveis['estrategia'], ['C3', "MSF", "HOPE"])
                 },
                 "Estratégias M5": {"": (self.variaveis['estrategia'], 
                     ["Super 5", "Super 3", "Last of five"])

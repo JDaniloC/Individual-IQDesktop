@@ -47,7 +47,7 @@ infos = json.dumps({
     "titulo": "AutoBot",
     
     "resultado_operacao": """
-    \tR$ {ganho} R$ {stop_win}    \tR$ {perda} R$ {stop_loss}
+    R$ {ganho} - R$ {stop_win}     R$ {perda} - R$ {stop_loss}
     | {win_prct}% perto do objetivo | {loss_prct}% perto do stoploss |""",
     
     "stoploss": """BATEU NO STOPLOSS: R$ {perda}!""",

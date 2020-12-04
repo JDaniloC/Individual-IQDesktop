@@ -87,7 +87,7 @@ def entrada_estrategias_m1(estrategia, minutos):
 		if minutos >= 10: minutos = int(str(minutos)[1])
 		if estrategia == "R7":
 			entrar = minutos == 5 # Quadrante de 10 velas
-		elif estrategia == "MSF":
+		elif estrategia == "MSF" or estrategia == "HOPE":
 			entrar = minutos == 3 or minutos == 8 # 5° vela
 		elif estrategia == 'vizinhos':
 			entrar = minutos == 3 or minutos == 8 # 4° vela
@@ -100,6 +100,8 @@ def entrada_estrategias_m1(estrategia, minutos):
 def velas_por_estrategia_m1(API, par, estrategia):
 	if estrategia in ["MHI1", "MHI2", "MHI3"]:
 		velas = pegar_velas(API, par, 3)
+	elif estrategia == "HOPE":
+		velas = pegar_velas(API, par, 4)[::2]
 	elif estrategia == "milhao":
 		velas = pegar_velas(API, par, 5)
 	elif estrategia == "vetuxo":
@@ -107,7 +109,7 @@ def velas_por_estrategia_m1(API, par, estrategia):
 	elif estrategia == "C3":
 		velas = pegar_velas(API, par, 5)[::2]
 	elif estrategia in ["MSF", "R7"]:
-		velas = pegar_velas(API, par, 9)[0]
+		velas = [pegar_velas(API, par, 9)[0]]
 	else:
 		velas = pegar_velas(API, par, 1)
 	return velas
@@ -208,7 +210,8 @@ def main(config):
 						"mhi1", "mhi2", "mhi3", "hora do equilibrio"]:
 						direcao = "put" if direcao == "call" else "call"
 				else:
-					direcao = velas[0].lower()
+					if estrategia != "HOPE" or velas[0] == velas[1]:
+						direcao = velas[0].lower()
 			
 			if direcao:
 				mostra_mensagem(output, f'Direction: {direcao.upper()}')
@@ -229,7 +232,7 @@ def main(config):
 				hora_atual = datetime.now().replace(second = 0)
 				if estrategia == "MHI2":
 					time.sleep(time.time() - hora_atual.timestamp())
-				elif estrategia in ["MHI3", "vetuxo"]:
+				elif estrategia in ["MHI3", "Vetuxo"]:
 					time.sleep(time.time() - hora_atual.timestamp() + 60)
 
 				i = 0
@@ -249,7 +252,6 @@ def main(config):
 								while not status:
 									status, valor = API.check_win_digital_v2(id)
 									time.sleep(0.5)
-									print("esperando")
 							else:
 								status, valor = API.check_win_v4(id)
 						except Exception as e:

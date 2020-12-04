@@ -134,7 +134,7 @@ class Operacao(IQ_API):
             -self.perda_total/self.config['stoploss'] * 100, 2)
         return {
             "win_prct": perto_win, "loss_prct": perto_loss, "ganho": round(self.ganho_total, 2), 
-            "perda": round(self.perda_total, 2), "stop_win": self.config['goal'], 
+            "perda": -round(self.perda_total, 2), "stop_win": self.config['goal'], 
             "stop_loss": self.config['stoploss']
         }
 
@@ -300,7 +300,9 @@ class Operacao(IQ_API):
         if (-self.config['stoploss'] >= self.perda_total or 
             self.ganho_total >= self.config['goal']):
             self.mostrar_mensagem(INFO["stop"].format(**self.formatar()))
+            self.rodando = False
             return True
+        elif not self.rodando: return True
         return False
 
     def verifica_tendencia(self, paridade, direcao, timeframe, indice, dados):
@@ -439,8 +441,7 @@ class Operacao(IQ_API):
             self.espera.append(thread)
             thread.start()
 
-        while (self.rodando and
-            self.verificar_ativos() and
+        while (self.verificar_ativos() and
             not self.verificar_stop()):
             time.sleep(10)
             if time.time() - ultima_vez > 600:
@@ -478,7 +479,7 @@ class Operacao(IQ_API):
         self.mostrar_mensagem(f"{par.upper()} esperando bater nas taxas:")
         self.mostrar_mensagem('\n'.join(list(map(str, taxas))))
         chegou_perto = 0
-        while not self.verificar_stop() and taxas != [] and self.rodando:
+        while not self.verificar_stop() and taxas != []:
             velas = self.API.get_realtime_candles(par, 60)
             abertura = velas[list(velas.keys())[0]]['open']
             fechamento = velas[list(velas.keys())[0]]['close']
@@ -528,7 +529,7 @@ class Operacao(IQ_API):
         '''
         ultima_vez = time.time() - 700
         self.mostrar_mensagem("Esperando entradas")
-        while self.rodando and not self.verificar_stop():
+        while not self.verificar_stop():
             entradas = self.entradas_metatrader()
             delay = round(time.time()) - 2
 
@@ -589,7 +590,7 @@ class Operacao(IQ_API):
                 if minutos >= 10: minutos = int(str(minutos)[1])
                 if estrategia == "R7":
                     entrar = minutos == 5 # Quadrante de 10 velas
-                elif estrategia == "MSF":
+                elif estrategia in ["MSF", "HOPE"]:
                     entrar = minutos == 3 or minutos == 8 # 5° vela
                 elif estrategia == 'Vizinhos':
                     entrar = minutos == 3 or minutos == 8 # 4° vela
@@ -602,6 +603,8 @@ class Operacao(IQ_API):
         def velas_por_estrategia_m1(par, estrategia):
             if estrategia in ["MHI1", "MHI2", "MHI3"]:
                 velas = pegar_velas(par, 3)
+            elif estrategia == "HOPE":
+                velas = pegar_velas(par, 4)[::2]
             elif estrategia == "Milhao":
                 velas = pegar_velas(par, 5)
             elif estrategia == "Vetuxo":
@@ -609,7 +612,7 @@ class Operacao(IQ_API):
             elif estrategia == "C3":
                 velas = pegar_velas(par, 5)[::2]
             elif estrategia in ["MSF", "R7"]:
-                velas = pegar_velas(par, 9)[0]
+                velas = [pegar_velas(par, 9)[0]]
             else:
                 velas = pegar_velas(par, 1)
             return velas
@@ -637,9 +640,9 @@ class Operacao(IQ_API):
 
         def velas_por_estrategia_m15(par, estrategia):
             if estrategia == "Half hour":
-                velas = pegar_velas(par, 2, 15)[0]
+                velas = [pegar_velas(par, 2, 15)[0]]
             elif estrategia == "Primeiros trocados":
-                velas = pegar_velas(par, 2, 15)[0]
+                velas = [pegar_velas(par, 2, 15)[0]]
                 velas = "call" if velas == "put" else "put"
             else:
                 velas = pegar_velas(par, 4, 15)
@@ -672,26 +675,30 @@ class Operacao(IQ_API):
         estrategia = self.config['estrategia']
         timeframe = 5 if estrategia in [
             "Super 5", "Super 3", "Last of five"
-        ] else 1
+        ] else 15 if estrategia in ["Half hour", 
+        "Primeiros trocados", "Hora do equilibrio"] else 1
 
         self.mostrar_mensagem(f"Seguindo {estrategia} pela {tipo_milhao}")
         self.mostrar_mensagem("Esperando uma oportunidade")
-        while self.rodando and not self.verificar_stop():            
+        while not self.verificar_stop():            
             if verifica_entrada(estrategia, timeframe):
                 velas = recebe_velas(paridade, estrategia, timeframe)
 
                 direcao = False
                 if velas.count("DOJI") == 0:
-                    if estrategia in ["Super 5", "Super 3", "Last of five",
-                        "Milhao", "MHI1", "MHI2", "MHI3", "Vetuxo", 
-                        "Hora do equilibrio"]:	
+                    if estrategia in [
+                        "Super 5", "Super 3", "Last of five",
+                        "Milhao", "MHI1", "MHI2", "MHI3",
+                        "Vetuxo", "Hora do equilibrio"]:	
                         direcao = velas.count('CALL') > velas.count('PUT')
                         direcao = "call" if direcao else "put"
                         if tipo_milhao == "Minoria" or estrategia in [
                             "MHI1", "MHI2", "MHI3", "Hora do equilibrio"]:
                             direcao = "put" if direcao == "call" else "call"
                     else:
-                        direcao = velas[0].lower()
+                        if (estrategia != "HOPE" or 
+                            velas[0] == velas[1]):
+                            direcao = velas[0].lower()
                 
                 if direcao:
                     self.mostrar_mensagem(f'Direção: {direcao.upper()}')
@@ -704,7 +711,7 @@ class Operacao(IQ_API):
                         ).replace(second = 0).timestamp()
                     if estrategia == "MHI2":
                         time.sleep(espera)
-                    elif estrategia in ["MHI3", "vetuxo"]:
+                    elif estrategia in ["MHI3", "Vetuxo"]:
                         time.sleep(espera + 60)
 
                     tipo, payout = self.recebe_payout(paridade, timeframe)
