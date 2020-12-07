@@ -168,8 +168,8 @@ class Operacao(IQ_API):
             raise ConnectionAbortedError(
                 "Não estou conseguindo fazer as operações.")
         
-        if resultado == "win" and (
-            self.config['soros'] or self.perda_atual > 0):
+        if resultado == "win" and (self.config['soros'] or 
+            (self.config["tipo_gale"] == "soros" and self.perda_atual > 0)):
             if self.soros_atual < self.config['max_soros']:
                 # Caso estiver em sorosgale
                 verificador = True
@@ -240,13 +240,17 @@ class Operacao(IQ_API):
                     self.perda_total += perda
 
             elif self.config['tipo_gale'] == "martin":
-                self.mostrar_mensagem(f"\n [{self.gale_atual + 1}° MARTINGALE] {self.config['tipo_martin']} on {par}|{ordem.upper()}")
-                self.perda_atual += abs(valor)
-                self.gale_atual += 1
-                lucro = valor * payout
-                self.valor = self.martingale(self.config['tipo_martin'], 
-                    payout, self.perda_atual, valor, lucro)
-                self.valor = 1 if self.valor < 1 else self.valor
+                if self.gale_atual < self.max_gale:
+                    self.mostrar_mensagem(f"\n [{self.gale_atual + 1}° MARTINGALE] {self.config['tipo_martin']} on {par}|{ordem.upper()}")
+                    self.perda_atual += abs(valor)
+                    self.gale_atual += 1
+                    lucro = valor * payout
+                    self.valor = self.martingale(self.config['tipo_martin'], 
+                        payout, self.perda_atual, valor, lucro)
+                    self.valor = 1 if self.valor < 1 else self.valor
+                else:
+                    self.valor = self.valor_inicial
+                    self.gale_atual = 0
             
             elif self.config['tipo_gale'] == 'soros':
                 mensagem = f"\n [SOROSGALE] na operação {par}|{ordem} {valor} -> "
