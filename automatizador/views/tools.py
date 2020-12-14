@@ -110,7 +110,7 @@ def configuracoes(nome = LOCALCONFIG, tipo = "SINAIS"):
     Carrega o arquivo de configuração e devolve um dicionário
     '''
     arquivo = RawConfigParser()
-    arquivo.read(nome)
+    arquivo.read(nome, encoding='utf-8')
  
     config = {
         "email": arquivo.get("CONTA", "email"),

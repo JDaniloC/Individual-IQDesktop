@@ -65,7 +65,7 @@ def salvar(tudo, gerais, tipo = "SINAIS"):
         if info in gerais:
             del editor[tipo][info]
 
-    with open(DEFAULTFILE, "w") as arquivo:
+    with open(DEFAULTFILE, "w", encoding="utf-8") as arquivo:
         editor.write(arquivo)
 
 def carregar_tabela(obj, comandos):
@@ -148,9 +148,10 @@ class Opcao_operacao(Frame):
                     
                     if type(valor) in [
                         tuple, BooleanVar, list]:
-                        ttk.Label(espaco, text = chave).pack(
-                        expand = True, padx = 10, side = LEFT 
-                        if type(valor) != tuple else TOP)
+                        if type(chave) != int:
+                            ttk.Label(espaco, text = chave).pack(
+                            expand = True, padx = 10, side = LEFT 
+                            if type(valor) != tuple else TOP)
                     else:
                         if entradas % 2 == 0:
                             local_entrada = ttk.Label(espaco)

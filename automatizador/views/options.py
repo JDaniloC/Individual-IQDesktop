@@ -444,14 +444,20 @@ class Estrategia(Opcao_operacao):
                     "Estratégias maioria/minoria": 
                         (self.variaveis['estrategia'], [
                             "Milhao", "Vetuxo", "MHI1", "MHI2", "MHI3"]),
-                    "Estratégias com gale seguido": 
-                        (self.variaveis['estrategia'], [
-                            'Vizinhos', "DAKA", "23", "R7"]),
-                    "Outras estratégias": 
-                       (self.variaveis['estrategia'], ['C3', "MSF", "HOPE"])
+                    1: (self.variaveis['estrategia'], 
+                        ['C3', "MSF", "HOPE", "Padrão impar"]),
+                    2: (self.variaveis['estrategia'], 
+                        ['Três vizinhos', "DAKA", "Padrão 23", "R7"]),
+                    3: (self.variaveis['estrategia'], 
+                        ['Torres gêmeas', "Três mosqueteiros", "Melhor de 3"]),
                 },
-                "Estratégias M5": {"": (self.variaveis['estrategia'], 
-                    ["Super 5", "Super 3", "Last of five"])
+                "Estratégias M5": {
+                    1: (self.variaveis['estrategia'], 
+                        ["Super 5", "Super 3", "Last of five", "Five flip"]),
+                    2: (self.variaveis['estrategia'],
+                        ["M5: Três mosqueteiros", "M5: Torres gêmeas", "M5: Milhão"]),
+                    3: (self.variaveis['estrategia'],
+                        ["M5: MHI1", "M5: MHI2", "M5: MHI3"])
                 },
                 "Estratégias M15": {"": (self.variaveis['estrategia'], 
                     ["Half hour", "Primeiros trocados", "Hora do equilibrio"])
