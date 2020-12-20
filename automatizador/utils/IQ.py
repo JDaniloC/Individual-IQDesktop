@@ -2,7 +2,7 @@ from iqoptionapi.stable_api import IQ_Option
 from views.tools import escreve_erros
 from datetime import datetime, timedelta
 from pathlib import Path
-import time, csv
+import time, csv, numpy
 
 class IQ_API:
     def __init__(self, login, senha, output, informacoes):
@@ -305,10 +305,7 @@ f"{par}-{tipo} {direcao.upper()} ${round(valor, 2)} M{tempo}")
         Devolve se a decisão está de acordo com a estratégia M.M_007
         tipo: velas|SMA|bollinger
         '''
-        # from talib import BBANDS
-        import numpy
-        
-        # pega a última vela
+        # from talib import BBANDS        
         try:
             dados = [
                 x['close'] for x in self.API.get_candles(

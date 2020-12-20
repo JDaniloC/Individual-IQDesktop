@@ -1,6 +1,8 @@
-from views.settings import Opcao_operacao
+from .settings import Opcao_operacao, salvar, carregar_catalogador
+from utils.extra import Extras
 from tkinter import *
- 
+import threading
+
 class Sinais(Opcao_operacao):
     '''
     Objeto para facilitar a configuração
@@ -11,7 +13,8 @@ class Sinais(Opcao_operacao):
         self.FORECOLOR = forecolor
         self.tipo_opcao = "SINAIS"
         
-        super().__init__(janela, gerais, tipo, output, tabela, trade_button)
+        super().__init__(
+            janela, gerais, tipo, output, tabela, trade_button)
 
     def widgets_settings(self):
         '''
@@ -415,9 +418,11 @@ class Estrategia(Opcao_operacao):
                 }
             },
             {
-                "Soros": {    
+                "Máximo de gales e soros": {    
                     "Ativar soros:": self.variaveis["soros"],
-                    "Nível máximo:": 
+                    "Gale máximo:": 
+                        ["max_gale", (0, 2, 1)],
+                    "Soros máximo:": 
                         ["max_soros", (1, 10, 1)]
                 },
                 "Controle de Delay e Tendência": {
@@ -466,3 +471,80 @@ class Estrategia(Opcao_operacao):
         ]
 
         self.posicionar_widgets(widgets)
+
+class Catalogador(Opcao_operacao):
+    '''
+    Objeto para facilitar a configuração
+    '''
+    def __init__(self, janela, gerais, tipo, output, 
+        startbtn, backcolor, forecolor):
+        self.BACKCOLOR = backcolor
+        self.FORECOLOR = forecolor
+        self.tipo_opcao = "CATALOGADOR"
+
+        super().__init__(janela, gerais, tipo, 
+            output, None, startbtn)
+
+    def widgets_settings(self):
+        '''
+        Coloca os widgets no Frame, e no fim
+        roda o método carregar.
+        '''
+        self.variaveis = {
+            "timeframe":  IntVar(value = 1),
+            "days":       IntVar(value = 7),
+            "percent":    IntVar(value = 70),
+            "gales":      IntVar(value = 2),
+
+            "tipo_conta": StringVar(value = "Treino")
+        }
+        
+        widgets = [
+            {
+            "Catalogação:": {
+                "Timeframe (minutos)": 
+                    (self.variaveis["timeframe"], 
+                    ["1", "5", "15", "30", "60"]),
+                "Dias:": ["days", (1, 30, 1)],
+            },
+            "Filtro": {
+                "Porcentagem": ["percent", (50, 100, 1)],
+                "Martingales": ["gales", (0, 2, 1)]
+                }
+            }
+        ]
+        self.posicionar_widgets(widgets)
+    
+    def carregar(self, a = None, b = None):
+        carregar_catalogador(self)
+    
+    def iniciar_operacao(self, configuracoes):
+        self.btntrade["state"] = "disabled"
+        self.bot = Extras(configuracoes, output = self.output)
+        self.bot.catalogar()
+        self.btntrade["state"] = "!disabled"
+
+    def operar(self):
+        def pegar_configuracoes(tudo, gerais):
+            '''
+            Método que usa as informações da interface para operar
+            '''
+            resultado = {}
+            for key, value in tudo.items():
+                resultado[key] = value.get()
+            
+            # Adiciona as configurações gerais
+            for key, value in gerais.items():
+                if key != "lista_entradas":
+                    resultado[key] = value.get()
+
+            return resultado
+
+        self.output.delete(0, END)
+        tudo = self.variaveis
+
+        configuracoes = pegar_configuracoes(tudo, self.gerais)
+        salvar(configuracoes, self.gerais, self.tipo_opcao)
+
+        threading.Thread(target = self.iniciar_operacao,
+            args = (configuracoes, ), daemon = True).start()

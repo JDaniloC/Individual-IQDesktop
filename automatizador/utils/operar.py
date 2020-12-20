@@ -3,7 +3,6 @@ from datetime import datetime, timedelta
 from cryptography.fernet import Fernet
 import threading, time, sys, json
 from utils.IQ import IQ_API
-from pprint import pprint
 
 with open("config/data.dll", encoding = "utf-8") as infos:
     chave = Fernet(b'CHAVE_REMOVIDA')
@@ -24,11 +23,20 @@ class Operacao(IQ_API):
         self.output = output
         self.tabela = tabela
         self.rodando = True
+        self.bottoken = config["token"]
+        self.chat_id = config["chat_id"]
+
+        if self.bottoken != "" and self.chat_id != "":
+            import amanobot
+            self.telegram = amanobot.Bot(self.bottoken)
+            mensagem = self.telegram.sendMessage(self.chat_id, "Bot iniciado")
+            self.message_id = (self.chat_id, mensagem["message_id"])
 
         self.mostrar_mensagem(
             f"Entrando na {config['email']}")
         super().__init__(
-            config['email'], config['senha'], self.mostrar_mensagem, INFO)
+            config['email'], config['senha'], 
+            self.mostrar_mensagem, INFO)
 
         if config['tipo_conta'] == "treino":
             self.mudar_treino()
@@ -93,6 +101,10 @@ class Operacao(IQ_API):
                 for msg in mensagem.split("\n"):
                     self.output.insert("end", msg)
                 self.output.yview("end")
+        if self.bottoken != "" and self.chat_id != "":
+            try: self.telegram.editMessageText(
+                    self.message_id, mensagem)
+            except: pass
 
     def modifica_tabela(self, resultado, indice = 0, dados = False):
         if self.tabela:
@@ -219,7 +231,7 @@ class Operacao(IQ_API):
 
                     perda += abs(lucro)
 
-                    self.mostrar_mensagem(f"\n [{num_gales + 1}° MARTINGALE] {self.config['tipo_martin']} on {par}|{ordem.upper()}")
+                    self.mostrar_mensagem(f"\n [{num_gales + 1}° MARTINGALE] {self.config['tipo_martin']} na {par}|{ordem.upper()}")
                         
                     lucro = valor * payout
                     valor = self.martingale(self.config['tipo_martin'], 
@@ -236,7 +248,7 @@ class Operacao(IQ_API):
                         self.cadeado, self.config['delay'])
                 
                     num_gales += 1
-                if resultado == "win":
+                if resultado == "win" and self.config['tipo_stop'] != "fixo":
                     self.perda_total += perda
 
             elif self.config['tipo_gale'] == "martin":
@@ -325,6 +337,10 @@ class Operacao(IQ_API):
         3 - Calcula o payout da paridade
         4 - Cria uma thread para o método operar
         '''
+        def formatHour(number):
+            if len(str(number)) == 1: return "0" + str(number)
+            return number
+        
         def atualizar_profits(comando):
             '''
             Atualiza os payouts do comando em diante.
@@ -405,7 +421,7 @@ class Operacao(IQ_API):
                 self.modifica_tabela("hour", indice)
                 momento = datetime.utcnow().timestamp() - 10800 # -3Horas
                 self.mostrar_mensagem(
-    f" - {datetime.fromtimestamp(momento).strftime('dia %d - %H:%M')} | {comando['par']} - {horas}:{minutos} passou da hora - ")
+    f" - {datetime.fromtimestamp(momento).strftime('dia %d - %H:%M')} | {comando['par']} - {formatHour(horas)}:{formatHour(minutos)} passou da hora - ")
         
         for thread in self.espera:
             thread.join()
@@ -533,6 +549,7 @@ class Operacao(IQ_API):
         '''
         ultima_vez = time.time() - 700
         self.mostrar_mensagem("Esperando entradas")
+        ultimo = None
         while not self.verificar_stop():
             entradas = self.entradas_metatrader()
             delay = round(time.time()) - 2
@@ -542,7 +559,8 @@ class Operacao(IQ_API):
                 timestamp, timeframe = int(timestamp), int(timeframe)
                 direcao = direcao.upper()
 
-                if delay <= timestamp:
+                if delay <= timestamp and entrada != ultimo:
+                    ultimo = entrada
                     tipo, payout = self.recebe_payout(paridade, timeframe)
 
                     dados = (timestamp, paridade, direcao, timeframe)
@@ -688,7 +706,7 @@ class Operacao(IQ_API):
             return permitir
 
         def recebe_velas(paridade, estrategia, timeframe):
-            self.mostrar_mensagem('Verifying the colors...')
+            self.mostrar_mensagem('Verificando cores...')
             if timeframe == 1:
                 velas = velas_por_estrategia_m1(paridade, estrategia)
             elif timeframe == 5:
@@ -709,8 +727,8 @@ class Operacao(IQ_API):
         ] else 1
         estrategia = estrategia.replace("M5: ", "")
 
-        self.mostrar_mensagem(f"Following {estrategia} by {tipo_milhao}")
-        self.mostrar_mensagem("Waiting the oportunity")
+        self.mostrar_mensagem(f"Seguindo {estrategia} pela {tipo_milhao}")
+        self.mostrar_mensagem("Esperando uma oportunidade")
         while self.rodando and not self.verificar_stop():            
             if verifica_entrada(estrategia, timeframe):
                 velas = recebe_velas(paridade, estrategia, timeframe)
@@ -739,7 +757,7 @@ class Operacao(IQ_API):
                             direcao = "put" if direcao == "call" else "call"
 
                 if direcao:
-                    self.mostrar_mensagem(f'Direction: {direcao.upper()}')
+                    self.mostrar_mensagem(f'Direção: {direcao.upper()}')
                     dados = (time.time(), paridade, direcao, timeframe)
                     if self.verifica_tendencia(
                         paridade, direcao, timeframe, 0, dados):
@@ -752,7 +770,8 @@ class Operacao(IQ_API):
                     elif estrategia in ["MHI3", "Vituxo"]:
                         time.sleep(espera + 60)
 
-                    tipo, payout = self.recebe_payout(paridade, timeframe)
+                    tipo, payout = self.recebe_payout(
+                        paridade, timeframe)
                     gale = False
                     if estrategia == "MSF": gale = "MSF"
                     elif estrategia == "C3": gale = velas
@@ -762,14 +781,13 @@ class Operacao(IQ_API):
                             payout, tipo, 0, dados, gale)
                     else:
                         self.modifica_tabela("trend", dados = dados)
-                        self.mostrar_mensagem(f"{paridade} below of min payout {payout * 100}% < {self.config['minimo']}%")
+                        self.mostrar_mensagem(f"{paridade} não atende o payout mínimo {payout * 100}% < {self.config['minimo']}%")
                     
             if time.time() - ultima_vez > 300:
                 ultima_vez, self.payouts = time.time(), self.abertas()
             self.esperar_proximo_minuto()
         self.mostrar_mensagem(
             INFO["resultado_final"].format(**self.formatar()))
-        
 
     def esperar_anteriores(self, atual = 0):
         '''

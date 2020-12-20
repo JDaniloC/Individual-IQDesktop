@@ -1,4 +1,4 @@
-from views.tools import abrir_arquivo, configuracoes, numerico, escreve_erros
+from .tools import abrir_arquivo, configuracoes, numerico, escreve_erros
 from utils.operar import Operacao
 
 import configparser, threading, sys
@@ -7,6 +7,26 @@ from tkinter import ttk
 from tkinter import *
 
 DEFAULTFILE = "./config/config.ini"
+
+def carregar_catalogador(obj):
+    '''
+    Carrega as informações anteriormente salvas
+    '''
+    try:
+        arquivo = configparser.RawConfigParser()
+        arquivo.read(DEFAULTFILE)
+
+        config = {
+            "timeframe": arquivo.get("CATALOGADOR", "timeframe"),
+            "days":      arquivo.get("CATALOGADOR", "days"),
+            "percent":   arquivo.get("CATALOGADOR", "percent"),
+            "gales":     arquivo.get("CATALOGADOR", "gales")
+        }
+
+        for key in obj.variaveis:
+            obj.variaveis[key].set(config[key])
+        
+    except: pass
 
 def pegar_configuracoes(tudo, gerais):
     def parsear(dic):
@@ -32,7 +52,7 @@ def pegar_configuracoes(tudo, gerais):
     resultado = {}
     for key, value in tudo.items():
         resultado[key] = value.get()
-    
+
     # Adiciona as configurações gerais
     for key, value in gerais.items():
         if key != "lista_entradas":
@@ -58,7 +78,9 @@ def salvar(tudo, gerais, tipo = "SINAIS"):
     editor["CONTA"] = {
         "email": tudo["email"],
         "senha": tudo["senha"],
-        "tipo": tudo["tipo_conta"]
+        "tipo": tudo["tipo_conta"],
+        "token": tudo["token"],
+        "chat_id": tudo["chat_id"]
     }
     editor[tipo] = tudo.copy()
     for info in editor[tipo]:
@@ -213,7 +235,8 @@ class Opcao_operacao(Frame):
             for msg in mensagem.split("\n"):
                 self.output.insert("end", msg)
             self.output.yview("end")
-        carregar_tabela(self, comandos)
+        threading.Thread(target = carregar_tabela, 
+            args = (self, comandos), daemon = True).start()
 
         self.btntrade["state"] = "disabled"
         

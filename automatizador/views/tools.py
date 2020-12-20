@@ -26,6 +26,10 @@ def pegar_comando(texto):
     }
     No qual o conteúdo das listas são inteiros
     '''
+    def timestamp(data, hora):
+        return datetime.datetime(
+            data[2], data[1], data[0], hora[0], hora[1]
+        ).timestamp()
     try:
         data = re.search(r'\d{2}\W\d{2}\W\d{4}', texto)
         if data:
@@ -56,7 +60,8 @@ def pegar_comando(texto):
         "hora": hora,
         "par": par,
         "ordem": ordem,
-        "timeframe": timeframe
+        "timeframe": timeframe,
+        "timestamp": timestamp(data, hora)
     }
 
     return comando
@@ -93,6 +98,10 @@ def abrir_arquivo(entradas, taxa = False):
             else: comando = pegar_comando_taxa(entrada)
             if comando != {}:
                 comandos.append(comando)
+    if not taxa: 
+        comandos.sort(key = lambda x: x["timestamp"])
+        for entrada in comandos:
+            del entrada["timestamp"]
     return comandos
 
 def numerico(x):
@@ -102,8 +111,7 @@ def numerico(x):
     try:
         float(x)
         return True
-    except:
-        return False
+    except: return False
 
 def configuracoes(nome = LOCALCONFIG, tipo = "SINAIS"):
     '''

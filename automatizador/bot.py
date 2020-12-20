@@ -1,4 +1,5 @@
-from views.options import Sinais, Taxas, MetaTrader, Estrategia
+from views.options import (
+    Sinais, Taxas, MetaTrader, Estrategia, Catalogador)
 from utils.investing import extrair_noticias
 from views.settings import carregar_tabela
 from views.tools import abrir_arquivo
@@ -25,6 +26,8 @@ BACKCOLOR = informacoes["cor_fundo"]
 FORECOLOR = informacoes["cor_texto"]
 
 DEFAULTFILE = "./config/config.ini"
+SIGNALSFILE = "./config/sinais.txt"
+BGIMGFILE = "./assets/fundo.png"
 
 class Config(Frame):
     '''
@@ -35,6 +38,11 @@ class Config(Frame):
         
         self.pago = tipo == "pago"
         self.janela = janela
+        self.gerais = {}
+        self.entradas = {
+            "E-mail": None, 
+            "Senha": None
+        }
 
         self.pack(fill=X, padx=5, pady=5)
         
@@ -56,80 +64,6 @@ class Config(Frame):
             target = self.carregar_noticias, args=(self,)
         ).start()
 
-    def place_config(self):
-        def widget_trade(local):
-            local_operacao = LabelFrame(local, text = "Operação", 
-                bg = BACKCOLOR, fg = FORECOLOR)
-            output = Listbox(local_operacao, width = 70, height = 30)
-            scroll = ttk.Scrollbar(
-                local_operacao, command = output.yview)
-            output.config(yscrollcommand = scroll.set, justify = CENTER)
-            
-            local_operacao.pack(
-                side = LEFT, padx = 10, fill = Y, expand = True)
-            output.pack(side = LEFT, fill = BOTH, expand = True)
-            scroll.pack(side = RIGHT, fill = Y, expand = True)
-
-            return output
-
-        def widget_resultado(local, tipo):
-            local_resultados = ttk.Label(local)
-            local_resultados.pack(
-                side = RIGHT, padx = 10, expand = True, fill = Y)
-
-            if tipo != "taxa":
-                tabela = self.forma_tabela(local_resultados, [
-                    ("data", "Data", 80),
-                    ("hora", "Hora", 50),
-                    ("moeda", "Moeda", 100),
-                    ("ordem", "Ordem", 60),
-                    ("timeframe", "Time", 40),
-                    ("resultado", "Resultado", 60)
-                ])
-            else:
-                tabela = self.forma_tabela(local_resultados, [
-                    ("moeda", "Moeda", 100),
-                    ("taxa", "Taxa", 60),
-                    ("resultado", "Resultado", 60)
-                ])
-
-            return tabela
-        
-        gerais = {
-            "email": self.entradas["E-mail"],
-            "senha": self.entradas["Senha"],
-            "lista_entradas": self.lista_entradas
-        }
-        self.configs = []
-        labels = [("Lista", Sinais), ("Taxas", Taxas), 
-            ("MT4 Trading", MetaTrader), ("Estrategias", Estrategia)]
-
-        for i in range(len(labels)):
-            novo_local = ttk.Label(self.abas)
-            self.abas.add(novo_local, text = f"Operação {labels[i][0]}")
-            cima = ttk.Label(novo_local)
-            baixo = ttk.Label(novo_local)
-            cima.pack(fill = BOTH, expand = True)
-            baixo.pack()
-
-            output = widget_trade(cima)
-            resultado = widget_resultado(cima, labels[i][0])
-
-            operacao_btn = ttk.Button(baixo if labels[i][0] == "MT4 Trading" else self.baixo, 
-                text = f"Operar com {labels[i][0]}")
-            operacao_btn.grid(row = 0, column = i, padx = 10)
-
-            config = labels[i][1](
-                self.abas, gerais, tipo, output, resultado, 
-                operacao_btn, BACKCOLOR, FORECOLOR)
-            self.configs.append(config)
-
-            stop_btn = ttk.Button(baixo if labels[i][0] == "MT4 Trading" else self.baixo, 
-                text = f"Parar {labels[i][0]}", command = config.parar_operacao)
-            stop_btn.grid(row = 0, column = i + 4, padx = 10)
-
-            self.abas.add(config, text = f"Configurações de {labels[i][0]}")
-
     def widgets_login(self, email, mensagem):
         '''
         Mostra os widgets de email/senha
@@ -137,21 +71,29 @@ class Config(Frame):
         def carregar_gerais():
             arquivo = configparser.RawConfigParser()
             arquivo.read(DEFAULTFILE)
-        
-            config = {
+            try:
+                config = {
                 "email": arquivo.get("CONTA", "email"),
                 "senha": arquivo.get("CONTA", "senha"),
-                "tipo_conta": arquivo.get("CONTA", "tipo").lower()}
-            
+                "token":   StringVar(value = arquivo.get("CONTA", "token")),
+                "chat_id": StringVar(value = arquivo.get("CONTA", "chat_id")),
+                "tipo_conta": StringVar(value = arquivo.get("CONTA", "tipo").lower())}
+            except:
+                config = {
+                    "email": "", "senha": "",
+                    "token": StringVar(value = ""), 
+                    "chat_id": StringVar(value = ""),
+                    "tipo_conta": StringVar(value = "treino")
+                }
             return config
 
-        config = carregar_gerais()
+        self.gerais = carregar_gerais()
 
         welcome_view = ttk.Label(self)
         welcome_view.pack(side = LEFT, padx = 30, pady = 30)
 
         # Lado esquerdo
-        imagem = PhotoImage(file = "./assets/fundo.png")
+        imagem = PhotoImage(file = BGIMGFILE)
         imagem = imagem.zoom(2).subsample(3)
         panel = ttk.Label(welcome_view, image = imagem)
         panel.image = imagem
@@ -178,7 +120,7 @@ class Config(Frame):
             self.entradas['E-mail'].insert(END, email)
             self.entradas['E-mail']['state'] = "disabled"
         else:
-            self.entradas['E-mail'].insert(END, config['email'])
+            self.entradas['E-mail'].insert(END, self.gerais['email'])
         self.entradas['E-mail'].pack(side = LEFT, padx = 10)
 
         bottom = ttk.Label(welcome_view)
@@ -188,7 +130,7 @@ class Config(Frame):
         self.entradas['Senha'] = ttk.Entry(
             bottom, show = "*", width = 30, font = ("Arial", 12)
         )
-        self.entradas['Senha'].insert(END, config['senha'])
+        self.entradas['Senha'].insert(END, self.gerais['senha'])
         self.entradas['Senha'].pack(side = LEFT, padx = 20)
 
         ttk.Button(welcome_view, text = "Entrar", command = self.entrar).pack()
@@ -248,6 +190,8 @@ class Config(Frame):
         threading.Thread(
             target = self.carregar_noticias, args=(self.conta,)
         ).start()
+        self.telegram_container(self.conta)
+
         # Lado direito
         lado_direito = ttk.Label(self.conta)
         lado_direito.pack(side = RIGHT, padx = 20)
@@ -256,15 +200,15 @@ class Config(Frame):
             bg = BACKCOLOR, fg = FORECOLOR)
         entradas_frame.pack()
         
-        ttk.Label(
-            entradas_frame, 
+        ttk.Label(entradas_frame, 
             text = "01/01/2000 EURUSD 13:00 PUT M1   |   Taxa: EURUSD 1.12345"
         ).pack()
 
         self.lista_entradas = Text(
             entradas_frame, width = 45, height = 33)
         self.lista_entradas.pack(expand = True, fill = 'both')
-
+        self.adicionar_entradas(SIGNALSFILE)
+        
         opcoes = ttk.Label(lado_direito)
         opcoes.pack()
 
@@ -280,7 +224,151 @@ class Config(Frame):
             opcoes, text = "Limpar lista", 
             command = self.limpar_entradas
         ).pack(side = LEFT)
+
         self.place_config()
+
+    def telegram_container(self, local):
+        def get_chat():
+            import amanobot
+            telegram = amanobot.Bot(self.token_field.get())
+            self.chat_field.delete(0, END)
+            try:
+                self.chat_field.insert(0, 
+                telegram.getUpdates()[1]["message"]["chat"]["id"])
+            except: pass
+        container =  LabelFrame(
+            local, text = "Telegram",
+            bg = BACKCOLOR, fg = FORECOLOR)
+        token_container = ttk.Label(container)
+        chat_container = ttk.Label(container)
+        container.pack(side = RIGHT, fill = Y)
+        token_container.pack()
+        chat_container.pack()
+
+        ttk.Label(token_container, 
+            text = "Token do Telegram").pack()
+        self.token_field = ttk.Entry(token_container, 
+            textvariable = self.gerais["token"], width = 30)
+        self.token_field.pack()
+
+        ttk.Label(chat_container, 
+            text = "Id do chat/usuário").pack()
+        self.chat_field = ttk.Entry(chat_container, 
+            textvariable = self.gerais["chat_id"])
+        self.chat_field.pack()
+        ttk.Button(container, text = "Capturar ID", 
+            command = get_chat).pack()
+        ttk.Label(container, 
+            text = """
+Enviador de mensagens para o telegram, 
+receba as mensagens do bot diretamente no
+telegram, primeiramente criando um bot de
+telegram pelo @BotFather, e preenchendo o
+campo de Token (que será dado na criação),
+e o campo de ID é o seu ID do telegram que
+irá receber as mensagens.
+
+Para capturar o seu ID do telegram e assim
+receber as mensagens direto no telegram, 
+basta preencher o token do bot criado no 
+@BotFather, falar com ele e clicar no botão.
+
+Se você já tem, não esqueça de falar com o 
+bot no telegram antes de iniciar o bot.
+            """
+        ).pack()
+
+    def place_config(self):
+        def widget_trade(local):
+            local_operacao = LabelFrame(local, text = "Operação", 
+                bg = BACKCOLOR, fg = FORECOLOR)
+            output = Listbox(local_operacao, width = 70, height = 30)
+            scroll = ttk.Scrollbar(
+                local_operacao, command = output.yview)
+            output.config(yscrollcommand = scroll.set, justify = CENTER)
+            
+            local_operacao.pack(
+                side = LEFT, padx = 10, fill = Y, expand = True)
+            output.pack(side = LEFT, fill = BOTH, expand = True)
+            scroll.pack(side = RIGHT, fill = Y, expand = True)
+
+            return output
+
+        def widget_resultado(local, tipo):
+            local_resultados = ttk.Label(local)
+            local_resultados.pack(
+                side = RIGHT, padx = 10, expand = True, fill = Y)
+
+            if tipo != "Taxas":
+                tabela = self.forma_tabela(local_resultados, [
+                    ("data", "Data", 80),
+                    ("hora", "Hora", 50),
+                    ("moeda", "Moeda", 100),
+                    ("ordem", "Ordem", 60),
+                    ("timeframe", "Time", 40),
+                    ("resultado", "Resultado", 60)
+                ])
+            else:
+                tabela = self.forma_tabela(local_resultados, [
+                    ("moeda", "Moeda", 100),
+                    ("taxa", "Taxa", 60),
+                    ("resultado", "Resultado", 60)
+                ])
+
+            return tabela
+        
+        self.gerais.update({
+            "email": self.entradas["E-mail"],
+            "senha": self.entradas["Senha"],
+            "lista_entradas": self.lista_entradas
+        })
+        self.configs = []
+        labels = [("Lista", Sinais), ("Taxas", Taxas), 
+            ("MT4 Trading", MetaTrader), ("Estrategias", Estrategia)]
+
+        for i in range(len(labels)):
+            novo_local = ttk.Label(self.abas)
+            self.abas.add(novo_local, text = f"Operação {labels[i][0]}")
+            cima = ttk.Label(novo_local)
+            baixo = ttk.Label(novo_local)
+            cima.pack(fill = BOTH, expand = True)
+            baixo.pack()
+
+            output = widget_trade(cima)
+            resultado = widget_resultado(cima, labels[i][0])
+
+            operacao_btn = ttk.Button(baixo if labels[i][0] == "MT4 Trading" else self.baixo, 
+                text = f"Operar com {labels[i][0]}")
+            operacao_btn.grid(row = 0, column = i, padx = 10)
+            
+            config = labels[i][1](
+                self.abas, self.gerais, tipo, output, resultado, 
+                operacao_btn, BACKCOLOR, FORECOLOR)
+            self.configs.append(config)
+
+            stop_btn = ttk.Button(baixo if labels[i][0] == "MT4 Trading" else self.baixo, 
+                text = f"Parar {labels[i][0]}", command = config.parar_operacao)
+            stop_btn.grid(row = 0, column = i + 4, padx = 10)
+
+            self.abas.add(config, text = f"Configurações de {labels[i][0]}")
+        # Catalogador
+        novo_local = ttk.Label(self.abas)
+        self.abas.add(novo_local, text = "Catalogação")
+        cima = ttk.Label(novo_local)
+        cima.pack(fill = Y, expand = True)
+
+        output = widget_trade(cima)
+        operacao_btn = ttk.Button(
+            cima, text = f"Iniciar catalogação")
+        operacao_btn.pack(side = BOTTOM, pady = 20)
+        
+        if not self.pago:
+            operacao_btn["state"] = "disabled"
+
+        config = Catalogador(cima, self.gerais, tipo, output,
+            operacao_btn, BACKCOLOR, FORECOLOR)
+        del self.gerais['tipo_conta']
+
 
     def forma_tabela(self, local, formacao):
         tabela = ttk.Treeview(local, show = 'headings',
@@ -363,7 +451,7 @@ if __name__ == "__main__":
             hora, minuto = list(map(int, horario.split(":")))
     except:
         email = ""
-        dia, mes, ano, hora, minuto = 30, 10, 2020, 0, 0
+        dia, mes, ano, hora, minuto = 1, 1, 2021, 0, 0
     
     data_final = datetime(ano, mes, dia, hora, minuto)
     tempo_restante = datetime.timestamp(data_final) - datetime.timestamp(datetime.now())
