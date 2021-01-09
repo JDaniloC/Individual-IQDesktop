@@ -162,7 +162,8 @@ def configuracoes(nome = LOCALCONFIG, tipo = "SINAIS"):
         "metatrader": arquivo.get(tipo, "metatrader"),
         "estrategia": arquivo.get(tipo, "estrategia"),
         "tipo_milhao": arquivo.get(tipo, "tipo_milhao"),
-        "paridade": arquivo.get(tipo, "paridade")
+        "paridade": arquivo.get(tipo, "paridade"),
+        "max_par": int(arquivo.get(tipo, "max_par"))
     }
 
     # Caso colocar um float pra multiplicar

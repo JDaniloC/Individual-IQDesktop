@@ -2,7 +2,7 @@ from .settings import Opcao_operacao, salvar, carregar_catalogador
 from utils.extra import Extras
 from tkinter import *
 import threading
-
+ 
 class Sinais(Opcao_operacao):
     '''
     Objeto para facilitar a configuração
@@ -274,7 +274,8 @@ class MetaTrader(Opcao_operacao):
             "periodo_tendencia": IntVar(value = 21),
             "noticias":          BooleanVar(value = False),
             "noticias_hora":     IntVar(value = 0),
-            "noticias_minuto":   IntVar(value = 0)
+            "noticias_minuto":   IntVar(value = 0),
+            "max_par":           IntVar(value = 10)
         }
 
         widgets = [
@@ -291,6 +292,8 @@ class MetaTrader(Opcao_operacao):
                     "Operar em:":
                         (self.variaveis["tipo_par"], 
                         ["Binária", "Digital", "Maior payout"]),
+                    "Máximo de trades com mesma paridade": 
+                        ["max_par", (1, 10, 1)],
                     "Payout mínimo:": 
                         ["minimo", (0, 99, 5)]
                 },
@@ -304,15 +307,15 @@ class MetaTrader(Opcao_operacao):
                         (self.variaveis["tipo_stop"], ["Fixo", "Movel"]),
                     "Gale na próxima": 
                         (self.variaveis["vez_gale"], ["Vela", "Entrada"]),
-                    "Máximo de gales:": 
-                        ["max_gale", (1, 10, 1)],
                 }
             },
             {
-                "Soros": {    
+                "Soros e gales": {    
                     "Ativar soros:": self.variaveis["soros"],
-                    "Nível máximo:": 
-                        ["max_soros", (1, 10, 1)]
+                    "Nível máximo de soros:": 
+                        ["max_soros", (1, 10, 1)],
+                    "Máximo de gales:": 
+                        ["max_gale", (1, 10, 1)],
                 },
                 "Controle de Delay": {
                     "Quantos segundos entrar antes:": 
@@ -387,7 +390,11 @@ class Estrategia(Opcao_operacao):
             "periodo_tendencia": IntVar(value = 21),
             "noticias":          BooleanVar(value = False),
             "noticias_hora":     IntVar(value = 0),
-            "noticias_minuto":   IntVar(value = 0)
+            "noticias_minuto":   IntVar(value = 0),
+
+            "auto":     BooleanVar(value = False),
+            "autotime": StringVar(value = "M1"),
+            "autogale": StringVar(value = "2")
         }
 
         widgets = [
@@ -400,72 +407,61 @@ class Estrategia(Opcao_operacao):
                     "Stop Win:": self.variaveis["goal"],
                     "Stop Loss:": self.variaveis["stoploss"]
                 },
-                "Tipo de paridade": {
-                    "Operar em:":
-                        (self.variaveis["tipo_par"], 
-                        ["Binária", "Digital", "Maior payout"]),
+                "Soros and filtro de payout": {    
+                    "Ativar soros:": self.variaveis["soros"],
                     "Payout mínimo:": 
-                        ["minimo", (0, 99, 5)]
+                        ["minimo", (0, 99, 5)],
+                    "Máximo de soros:": 
+                        ["max_soros", (1, 10, 1)],
+                    "Gale máximo":
+                        ["max_gale", (0, 10, 1)]
                 },
                 "Opções de gerenciamento": {
-                    "Gerenciamento": 
+                    "Tipo de paridade:":
+                        (self.variaveis["tipo_par"], 
+                        ["Binária", "Digital", "Maior payout"]),
+                    "Tipo de gale": 
                         (self.variaveis["tipo_gale"], 
                         ["Martingale", "Sorosgale", "Nenhum"]),
-                    "Tipo de martingale": (self.variaveis["tipo_martin"], 
+                    "Martingale": (self.variaveis["tipo_martin"], 
                         ["Seguro", "Simples", "Leve", "Agressivo"]),
-                    "Tipo de stoploss": 
+                    "Tipo de Stop Loss": 
                         (self.variaveis["tipo_stop"], ["Fixo", "Movel"]),
                 }
             },
             {
-                "Máximo de gales e soros": {    
-                    "Ativar soros:": self.variaveis["soros"],
-                    "Gale máximo:": 
-                        ["max_gale", (0, 2, 1)],
-                    "Soros máximo:": 
-                        ["max_soros", (1, 10, 1)]
+                "Auto trade": {
+                    "Ativar": self.variaveis["auto"],
+                    "Timeframe": (self.variaveis['autotime'], 
+                        ["M1", "M5", "M15"]),
+                    "Gales": (self.variaveis['autogale'], ["0", "1", "2"])
                 },
-                "Controle de Delay e Tendência": {
-                    "Quantos segundos entrar antes:": 
-                        ["correcao", (0, 60, 1)],
-                    "Pegar o resultado antes/depois:": 
-                        ["delay", (-1, 3, 0.1)],
-                    "Ativar tendência:": self.variaveis["tendencia"],
-                    "Pegar resultado no histórico:":
-                        self.desativar_delay
-                },
-                "Tendência": {
-                    "Tipo de tendência": 
-                        (self.variaveis['tipo_tendencia'], 
-                            ["Sma", "Velas"]),
-                    "Período/velas da tendência SMA": 
-                        ["periodo_tendencia", (1, 21, 1)]
-                }
-            },
-            {
                 "Estratégias M1": {
-                    "Operar pela": (self.variaveis["tipo_milhao"], 
+                    "Maioria/Minoria": (self.variaveis["tipo_milhao"], 
                         ["Maioria", "Minoria"]),
-                    "Estratégias maioria/minoria": 
-                        (self.variaveis['estrategia'], [
-                            "Milhao", "Vetuxo", "MHI1", "MHI2", "MHI3"]),
+                    "Estratégias": 
+                        (self.variaveis['estrategia'], 
+                        ["Milhão", "Vituxo", "MHI", "MHI2", "MHI3"]),
                     1: (self.variaveis['estrategia'], 
-                        ['C3', "MSF", "HOPE", "Padrão impar"]),
+                        ['C3', "MSF", "HOPE", "Padrão Impar"]),
                     2: (self.variaveis['estrategia'], 
-                        ['Três vizinhos', "DAKA", "Padrão 23", "R7"]),
+                        ['Três Vizinhos', "DAKA", "Padrão 23", "R7"]),
                     3: (self.variaveis['estrategia'], 
-                        ['Torres gêmeas', "Três mosqueteiros", "Melhor de 3"]),
+                        ['Torres Gêmeas', "Três Mosqueteiros", "Melhor de 3"]),
                 },
                 "Estratégias M5": {
                     1: (self.variaveis['estrategia'], 
-                        ["Super 5", "Super 3", "Last of five", "Five flip"]),
+                        ["Super 5", "Super 3", 
+                        "Last of five", "Five Flip"]),
                     2: (self.variaveis['estrategia'],
-                        ["M5: Três mosqueteiros", "M5: Torres gêmeas", "M5: Milhão"]),
+                        ["M5: Três Mosqueteiros", "M5: Torres Gêmeas", "M5: Milhão"]),
                     3: (self.variaveis['estrategia'],
-                        ["M5: MHI1", "M5: MHI2", "M5: MHI3"])
+                        ["M5: MHI", "M5: MHI2", "M5: MHI3"])
                 },
-                "Estratégias M15": {"": (self.variaveis['estrategia'], 
-                    ["Half hour", "Primeiros trocados", "Hora do equilibrio"])
+                "Estratégias M15": {
+                    1: (self.variaveis['estrategia'], 
+                    ["Half hour", "Primeiros trocados", 
+                    "Hora do equilibrio", "Turn Over"])
                 }
             }
         ]

@@ -4,6 +4,8 @@ from tkinter import messagebox
 from os import path, environ
 import json
 
+KEY = b'CHAVE_REMOVIDA'
+
 class Gerador(Frame):
     def __init__(self, janela, timestamp, atual, total):
         super().__init__(janela)        
@@ -101,7 +103,7 @@ class Gerador(Frame):
         Criptografa uma mensagem com todos os dados (email e data)
         E escreve em um arquivo.
         '''
-        f = Fernet(b'CHAVE_REMOVIDA')
+        f = Fernet(KEY)
         with open(email + ".key", "wb") as file:
             message = f"{email}|{dia}/{mes}/{ano}|{hora}:{minuto}"
             result = f.encrypt(message.encode())
@@ -127,7 +129,7 @@ class Gerador(Frame):
 
 path.expanduser('~user')
 if __name__ == "__main__":
-    key = b'CHAVE_REMOVIDA'
+    key = KEY
     f = Fernet(key)
     try:
         with open("license", 'rb') as file:

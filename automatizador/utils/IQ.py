@@ -1,8 +1,8 @@
 from iqoptionapi.stable_api import IQ_Option
-from views.tools import escreve_erros
 from datetime import datetime, timedelta
+import time, csv, numpy, requests, json
+from views.tools import escreve_erros
 from pathlib import Path
-import time, csv, numpy
 
 class IQ_API:
     def __init__(self, login, senha, output, informacoes):
@@ -88,28 +88,16 @@ Todas as carteiras:\n"""
         self.saida(f"{par}: {resultado}")
         return resultado
 
-    def payout_digital(self, par, timeframe = 1):
+    def payout_digital(self, paridade):
         '''
         Devolve o payout de uma paridade digital
         '''
         try:
-            contador = 0
-            self.API.subscribe_strike_list(par, timeframe)
-            while True:
-                resultado = self.API.get_digital_current_profit(par, timeframe)
-                if resultado:
-                    resultado = int(resultado)
-                    break
-                time.sleep(0.5)
-                contador += 1
-                if contador == 60:
-                    return False
-            self.API.unsubscribe_strike_list(par, timeframe)
-            return resultado / 100
+            return self.API.get_digital_payout(paridade) / 100
         except:
             return False
 
-    def payout_binaria(self, par):
+    def payout_binaria(self, par, tempo = 1):
         '''
         Devolve o payout de uma paridade binária
         caso não tem esse par, então devolve False
@@ -118,7 +106,14 @@ Todas as carteiras:\n"""
         valor = payouts.get(par)
         if valor == None:
             return False
-        return valor['binary'] if valor.get("binary") else valor["turbo"]
+        if tempo > 5:
+            return valor['binary'] if valor.get(
+                "binary"
+            ) else False
+        else:
+            return valor['turbo'] if valor.get(
+                "turbo"
+            ) else False
 
     def abertas(self, paridades = False):
         '''
@@ -142,7 +137,6 @@ Todas as carteiras:\n"""
             }
         }
         '''
-        self.saida(" ⚙️  Buscando paridades abertas ⚙️")
         payouts = {"binary":{
             "turbo": {},
             "binary": {}
@@ -162,7 +156,6 @@ Todas as carteiras:\n"""
             self.saida(" ❌❌ Reinicie o bot ❌❌")
             return None
 
-        self.saida(" ⚙️  Buscando payouts ⚙️")
         for tipo_binaria in ['turbo', 'binary']:
             for par in abertas[tipo_binaria]:
                 if abertas[tipo_binaria][par]["open"]:
@@ -306,6 +299,7 @@ f"{par}-{tipo} {direcao.upper()} ${round(valor, 2)} M{tempo}")
         tipo: velas|SMA|bollinger
         '''
         # from talib import BBANDS        
+        # pega a última vela
         try:
             dados = [
                 x['close'] for x in self.API.get_candles(
@@ -395,6 +389,28 @@ f"{par}-{tipo} {direcao.upper()} ${round(valor, 2)} M{tempo}")
             x['close'] for x in self.API.get_candles(
             par, timeframe, quantidade, fim)
         ]
+    
+    @staticmethod
+    def catalogar(timeframe, gale):
+        def traduzir(estrategia):
+            maioria = "Minoria"
+            pedaco = estrategia.capitalize().split()
+            if len(pedaco) == 2 and pedaco[1] == "maioria":
+                estrategia = pedaco[0]
+                maioria = "Maioria"
+            if pedaco[0] == "Milhão":
+                estrategia = "Milhão"
+            elif "Mhi" == estrategia[:3]:
+                estrategia = estrategia.upper()
+            return estrategia, maioria
+
+        if   gale == "2": gale = "porcentagemGale2"
+        elif gale == "1": gale = "porcentagemGale1"
+        else:             gale = "porcentagemWinDePrimeira"
+        data = requests.get(f"https://catalogador.ml/api/{gale}/{timeframe}")
+        resultado = json.loads(data.text)['Todos']
+        for estrategia in resultado:
+            return estrategia[1].upper(), traduzir(estrategia[2])
 
     @staticmethod
     def esperarAte(horas, minutos, segundos = 0, data = (), tolerancia = 0, output = False):
@@ -461,9 +477,9 @@ f"{par}-{tipo} {direcao.upper()} ${round(valor, 2)} M{tempo}")
             return round((abs(perca) + abs(perca) * lucro)/payout, 2)
 
     @staticmethod
-    def esperar_proximo_minuto():
-        time.sleep(
-            (datetime.now() + timedelta(seconds = 50)
+    def esperar_proximo_minuto(minutos = 1):
+        time.sleep((datetime.now() + timedelta(
+            seconds = 50 * minutos)
         ).replace(second = 58).timestamp() - time.time())
 
     def istime(self, string):

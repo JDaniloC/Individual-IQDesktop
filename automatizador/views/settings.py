@@ -159,6 +159,7 @@ class Opcao_operacao(Frame):
             print(e)
 
     def posicionar_widgets(self, widgets):
+        local_entrada = None
         for dic in widgets:
             local = ttk.Label(self)
             for key, value in dic.items():

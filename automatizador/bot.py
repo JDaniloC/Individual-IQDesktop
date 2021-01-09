@@ -340,6 +340,8 @@ bot no telegram antes de iniciar o bot.
             operacao_btn = ttk.Button(baixo if labels[i][0] == "MT4 Trading" else self.baixo, 
                 text = f"Operar com {labels[i][0]}")
             operacao_btn.grid(row = 0, column = i, padx = 10)
+            if not self.pago:
+                operacao_btn["state"] = "disabled"
             
             config = labels[i][1](
                 self.abas, self.gerais, tipo, output, resultado, 
@@ -368,7 +370,6 @@ bot no telegram antes de iniciar o bot.
         config = Catalogador(cima, self.gerais, tipo, output,
             operacao_btn, BACKCOLOR, FORECOLOR)
         del self.gerais['tipo_conta']
-
 
     def forma_tabela(self, local, formacao):
         tabela = ttk.Treeview(local, show = 'headings',
@@ -451,7 +452,7 @@ if __name__ == "__main__":
             hora, minuto = list(map(int, horario.split(":")))
     except:
         email = ""
-        dia, mes, ano, hora, minuto = 1, 1, 2021, 0, 0
+        dia, mes, ano, hora, minuto = 12, 1, 2021, 0, 0
     
     data_final = datetime(ano, mes, dia, hora, minuto)
     tempo_restante = datetime.timestamp(data_final) - datetime.timestamp(datetime.now())
