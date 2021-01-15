@@ -1,8 +1,9 @@
 from views.options import (
-    Sinais, Taxas, MetaTrader, Estrategia, Catalogador)
+    Sinais, Taxas, MetaTrader, Estrategia, 
+    Catalogador, Gerenciamento)
 from utils.investing import extrair_noticias
 from views.settings import carregar_tabela
-from views.tools import abrir_arquivo
+from views.tools import abrir_arquivo, carregar_gerais
 
 from tkinter.filedialog import askopenfilename
 from iqoptionapi.stable_api import IQ_Option
@@ -11,7 +12,7 @@ from tkinter import ttk
 from os import listdir
 from tkinter import *
 
-import configparser, threading, sys, json, time
+import threading, sys, json, time
 from datetime import datetime, timedelta
 from cryptography.fernet import Fernet
 
@@ -68,25 +69,6 @@ class Config(Frame):
         '''
         Mostra os widgets de email/senha
         '''
-        def carregar_gerais():
-            arquivo = configparser.RawConfigParser()
-            arquivo.read(DEFAULTFILE)
-            try:
-                config = {
-                "email": arquivo.get("CONTA", "email"),
-                "senha": arquivo.get("CONTA", "senha"),
-                "token":   StringVar(value = arquivo.get("CONTA", "token")),
-                "chat_id": StringVar(value = arquivo.get("CONTA", "chat_id")),
-                "tipo_conta": StringVar(value = arquivo.get("CONTA", "tipo").lower())}
-            except:
-                config = {
-                    "email": "", "senha": "",
-                    "token": StringVar(value = ""), 
-                    "chat_id": StringVar(value = ""),
-                    "tipo_conta": StringVar(value = "treino")
-                }
-            return config
-
         self.gerais = carregar_gerais()
 
         welcome_view = ttk.Label(self)
@@ -257,9 +239,8 @@ class Config(Frame):
             textvariable = self.gerais["chat_id"])
         self.chat_field.pack()
         ttk.Button(container, text = "Capturar ID", 
-            command = get_chat).pack()
-        ttk.Label(container, 
-            text = """
+            command = get_chat).pack(pady = 5)
+        ttk.Label(container, text = """
 Enviador de mensagens para o telegram, 
 receba as mensagens do bot diretamente no
 telegram, primeiramente criando um bot de
@@ -275,8 +256,7 @@ basta preencher o token do bot criado no
 
 Se você já tem, não esqueça de falar com o 
 bot no telegram antes de iniciar o bot.
-            """
-        ).pack()
+        """).pack()
 
     def place_config(self):
         def widget_trade(local):
@@ -324,7 +304,12 @@ bot no telegram antes de iniciar o bot.
         })
         self.configs = []
         labels = [("Lista", Sinais), ("Taxas", Taxas), 
-            ("MT4 Trading", MetaTrader), ("Estrategias", Estrategia)]
+            ("Metatrader", MetaTrader), 
+            ("Estrategias", Estrategia)]
+        
+        novo_local = ttk.Label(self.abas)
+        self.abas.add(novo_local, text = f"Gerenciamento")
+        Gerenciamento(novo_local, self.gerais, BACKCOLOR, FORECOLOR)
 
         for i in range(len(labels)):
             novo_local = ttk.Label(self.abas)
@@ -337,22 +322,22 @@ bot no telegram antes de iniciar o bot.
             output = widget_trade(cima)
             resultado = widget_resultado(cima, labels[i][0])
 
-            operacao_btn = ttk.Button(baixo if labels[i][0] == "MT4 Trading" else self.baixo, 
+            operacao_btn = ttk.Button(baixo if labels[i][0] == "Metatrader" else self.baixo, 
                 text = f"Operar com {labels[i][0]}")
             operacao_btn.grid(row = 0, column = i, padx = 10)
             if not self.pago:
                 operacao_btn["state"] = "disabled"
             
             config = labels[i][1](
-                self.abas, self.gerais, tipo, output, resultado, 
+                self.abas, self.gerais, self.pago, output, resultado, 
                 operacao_btn, BACKCOLOR, FORECOLOR)
             self.configs.append(config)
 
-            stop_btn = ttk.Button(baixo if labels[i][0] == "MT4 Trading" else self.baixo, 
+            stop_btn = ttk.Button(baixo if labels[i][0] == "Metatrader" else self.baixo, 
                 text = f"Parar {labels[i][0]}", command = config.parar_operacao)
             stop_btn.grid(row = 0, column = i + 4, padx = 10)
 
-            self.abas.add(config, text = f"Configurações de {labels[i][0]}")
+            self.abas.add(config, text = f"Config de {labels[i][0]}")
         # Catalogador
         novo_local = ttk.Label(self.abas)
         self.abas.add(novo_local, text = "Catalogação")
@@ -452,8 +437,14 @@ if __name__ == "__main__":
             hora, minuto = list(map(int, horario.split(":")))
     except:
         email = ""
-        dia, mes, ano, hora, minuto = 12, 1, 2021, 0, 0
-    
+        dia, mes, ano = 20, 12, 2020 
+        hora, minuto = 0, 0
+        try:
+            with open("license.key", "rb") as file:
+                message = f.decrypt(file.readline()).decode()
+                dia, mes, ano = list(map(int, message.split("/")))
+        except Exception as e: print(e)
+
     data_final = datetime(ano, mes, dia, hora, minuto)
     tempo_restante = datetime.timestamp(data_final) - datetime.timestamp(datetime.now())
 

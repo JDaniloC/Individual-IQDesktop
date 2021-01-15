@@ -14,15 +14,17 @@ class Operacao(IQ_API):
     def __init__(self, config, comandos = [], output = False, 
         tabela = False):
         self.cadeado = threading.Lock()
-
         self.config = config
         self.comandos = comandos
+        
         self.ganho_total = 0
         self.perda_total = 0
         self.perda_atual = 0 # Para sorosgale
+        
         self.output = output
         self.tabela = tabela
         self.rodando = True
+        
         self.bottoken = config["token"]
         self.chat_id = config["chat_id"]
 
@@ -32,21 +34,21 @@ class Operacao(IQ_API):
             mensagem = self.telegram.sendMessage(self.chat_id, "Bot iniciado")
             self.message_id = (self.chat_id, mensagem["message_id"])
 
-        self.mostrar_mensagem(
-            f"Entrando na {config['email']}")
+        self.mostrar_mensagem(f"Entrando na {config['email']}")
         super().__init__(
             config['email'], config['senha'], 
             self.mostrar_mensagem, INFO)
 
         if config['tipo_conta'] == "treino":
             self.mudar_treino()
-        else:
-            self.mudar_real()
+        else: self.mudar_real()
 
         if config['tipo_par'] == "auto":
             self.tipo = config['tipo_par']
         else:
-            self.tipo = "digital" if config['tipo_par'] == 'digital' else "binary"
+            self.tipo = "digital" if (
+                config['tipo_par'] == 'digital'
+            ) else "binary"
 
         # Para soros
         self.valor_inicial = config['valor']
@@ -55,7 +57,22 @@ class Operacao(IQ_API):
 
         self.valor = config['valor']
         self.tempo = config['tempo']
+        self.stopwin = config["stopwin"]
+        self.stoploss = config["stoploss"]
         self.max_gale = config["max_gale"]
+        self.ciclos_gale = config["ciclos_gale"]
+        self.ciclos_soros = config["ciclos_soros"]
+        self.stopwin = 0.1 if self.stopwin == 0 else self.stopwin
+        self.stoploss = 0.1 if self.stoploss == 0 else self.stoploss
+        
+        self.config['scalper'] = {
+            "win": self.config['scalper_win'],
+            "loss": self.config['scalper_loss']
+        } if (self.config['scalper_win'] != 0 and 
+            self.config['scalper_loss'] != 0) else False
+        self.config["ciclos"] = {
+            "gales": 0, "soros": 0
+        }
         self.current_trades = {}
         
         if config['tendencia']:
@@ -85,7 +102,8 @@ class Operacao(IQ_API):
             if diferenca < timedelta(
                 hours = self.config['noticias_hora'], 
                 minutes = self.config['noticias_minuto']):
-                if info['par'] in paridade.upper():
+                if info['par'] in paridade.upper() and (
+                    int(info['impacto']) >= self.config["toros"]):
                     self.mostrar_mensagem(
                         f"Cancelando entrada devido notícia: {info['par']} {'⭐' * int(info['impacto'])}")
                     self.mostrar_mensagem(f"{info['text']}")
@@ -142,13 +160,14 @@ class Operacao(IQ_API):
 
     def formatar(self):
         perto_win = round(
-                self.ganho_total/self.config['goal'] * 100, 2)
+                self.ganho_total/self.stopwin * 100, 2)
         perto_loss = round(
-            -self.perda_total/self.config['stoploss'] * 100, 2)
+            -self.perda_total/self.stoploss * 100, 2)
         return {
-            "win_prct": perto_win, "loss_prct": perto_loss, "ganho": round(self.ganho_total, 2), 
-            "perda": -round(self.perda_total, 2), "stop_win": self.config['goal'], 
-            "stop_loss": self.config['stoploss']
+            "win_prct": perto_win, "loss_prct": perto_loss, 
+            "ganho": round(self.ganho_total, 2), 
+            "perda": -round(self.perda_total, 2), 
+            "stop_win": self.stopwin, "stop_loss": self.stoploss
         }
 
     def operar(self, valor, paridade, ordem, tempo, payout, 
@@ -167,11 +186,13 @@ class Operacao(IQ_API):
                 self.perda_total -= round(abs(lucro), 2)
 
         resultado, lucro = None, 0
+        fazendo_soros = self.soros_atual > 0
         for i in range(2):
             try:
                 resultado, lucro = self.ordem(
                     paridade, ordem, tempo, valor, tipo, 
-                    self.cadeado, self.config['delay'])
+                    self.cadeado, self.config['delay'], 
+                    self.config["scalper"])
                 break
             except Exception as e:
                 self.mostrar_mensagem(
@@ -181,9 +202,30 @@ class Operacao(IQ_API):
             raise ConnectionAbortedError(
                 "Não estou conseguindo fazer as operações.")
         
-        if resultado == "win" and (self.config['soros'] or 
-            (self.config["tipo_gale"] == "soros" and self.perda_atual > 0)):
-            if self.soros_atual < self.config['max_soros']:
+        if resultado == "win" and (self.config['max_soros'] > 0 or 
+            (self.config["tipo_gale"] == "sorosgale" and 
+            self.perda_atual > 0) or self.config["on_ciclos_soros"]):
+            if self.config["on_ciclos_soros"]:
+                ciclo_atual = self.config["ciclos"]["soros"]
+                if ciclo_atual < len(self.ciclos_soros):
+                    if self.soros_atual < len(self.ciclos_soros[ciclo_atual]):
+                        self.valor = self.ciclos_soros[ciclo_atual][self.soros_atual]
+                        self.mostrar_mensagem(
+                            f"[SOROS] ciclo {ciclo_atual+1} R$ {valor} -> R$ {self.valor}")
+                        self.soros_atual += 1
+                    else:
+                        self.mostrar_mensagem(
+                            f"[SOROS] {ciclo_atual+1}° ciclo completo.")
+                        self.config["ciclos"]["soros"] += 1
+                        self.soros_atual = 0
+                        self.valor = self.valor_inicial
+                else:
+                    self.mostrar_mensagem(
+                        "[SOROS] Voltando ao primeiro ciclo")
+                    self.config["ciclos"]["soros"] = 0
+                    self.soros_atual = 0
+                    self.valor = self.valor_inicial
+            elif self.soros_atual < self.config['max_soros']:
                 # Caso estiver em sorosgale
                 verificador = True
                 if self.perda_atual > 0:
@@ -196,29 +238,37 @@ class Operacao(IQ_API):
                 if verificador:
                     novo = valor + lucro
                     self.mostrar_mensagem(
-                        f"\n [SOROS] : {round(valor, 2)} -> {round(novo, 2)}")
+                        f"\n [SOROS] : R$ {round(valor, 2)} -> R$ {round(novo, 2)}")
                     self.valor = novo
                     self.soros_atual += 1
-            else:
+            elif fazendo_soros:
                 self.soros_atual = 0
                 self.mostrar_mensagem(
                     f" [SOROS] Preservando capital: R$ {round(valor, 2)} -> R$ {self.valor_inicial}")
                 self.valor = self.valor_inicial
         
         if resultado == "loose":
-            if self.config['soros'] and self.soros_atual > 0:
+            if ((self.config['max_soros'] > 0 and fazendo_soros)
+                or self.config['on_ciclos_soros']) and self.soros_atual > 0:
                 self.soros_atual = 0
                 self.mostrar_mensagem(
                     f" [SOROS] Preservando capital: R$ {round(valor, 2)} -> R$ {self.valor_inicial}")
                 self.valor = self.valor_inicial
             
-            if (self.config['tipo_gale'] == "martin" and 
-                self.config['vez_gale'] == "vela"):
+            if (self.config['tipo_gale'] in "martingale" and 
+                self.config['vez_gale'] == "vela") or (
+                self.config['tipo_gale'] == 'ciclos'):
                 perda = 0
                 num_gales = 0
-                while (self.max_gale > num_gales and
-                self.config['goal'] > self.ganho_total and 
-                    lucro < 0):
+                ciclo_atual = 0
+                if self.config['tipo_gale'] == 'ciclos':
+                    ciclo_atual = self.config["ciclos"]['gales']
+                    max_gale = len(self.ciclos_gale[ciclo_atual])
+                    self.config['tipo_martin'] = f"ciclo {ciclo_atual+1}"
+                else:
+                    max_gale = self.max_gale
+                while (max_gale > num_gales and lucro < 0
+                    and self.stopwin > self.ganho_total):
                     desconta_perda(resultado, lucro)
                     self.mostrar_mensagem(
                         INFO['resultado_operacao'].format(**self.formatar()))
@@ -226,18 +276,21 @@ class Operacao(IQ_API):
                     # self.esperar_anteriores(threading.currentThread().name)
                     # threading.currentThread().setName(str(time.time()))
 
-                    if self.perda_total <= -(self.config['stoploss']):
-                        self.mostrar_mensagem(INFO["stoploss"].format(**self.formatar()))
+                    if self.perda_total <= -(self.stoploss):
+                        self.mostrar_mensagem(
+                            INFO["stoploss"].format(**self.formatar()))
                         sys.exit(0)
 
                     perda += abs(lucro)
-
                     self.mostrar_mensagem(f"\n [{num_gales + 1}° MARTINGALE] {self.config['tipo_martin']} na {paridade}|{ordem.upper()}")
                         
                     lucro = valor * payout
-                    valor = self.martingale(self.config['tipo_martin'], 
-                        payout, perda, valor, lucro)
-                    valor = 1 if valor < 1 else valor # Caso der doji
+                    if self.config['tipo_gale'] == 'ciclos':
+                        valor = self.ciclos_gale[ciclo_atual][num_gales]
+                    else:
+                        valor = self.martingale(self.config['tipo_martin'], 
+                            payout, perda, valor, lucro)
+                        valor = 1 if valor < 1 else valor # Caso der doji
 
                     if estrategia == "MSF" and num_gales == 0:
                         self.esperar_proximo_minuto()
@@ -251,8 +304,17 @@ class Operacao(IQ_API):
                     num_gales += 1
                 if resultado == "win" and self.config['tipo_stop'] != "fixo":
                     self.perda_total += perda
-
-            elif self.config['tipo_gale'] == "martin":
+                if self.config['tipo_gale'] == 'ciclos':
+                    if ciclo_atual == len(self.ciclos_gale) - 1:
+                        self.mostrar_mensagem(
+                            "[GALE] Voltando ao primeiro ciclo")
+                        self.config["ciclos"]['gales'] = 0
+                    else:
+                        self.config['ciclos']['gales'] += 1
+                        self.mostrar_mensagem(
+                            f"[GALE] Avançando para o {ciclo_atual+1}° ciclo")
+                
+            elif self.config['tipo_gale'] == "martingale":
                 if self.gale_atual < self.max_gale:
                     self.mostrar_mensagem(f"\n [{self.gale_atual + 1}° MARTINGALE] {self.config['tipo_martin']} on {paridade}|{ordem.upper()}")
                     self.perda_atual += abs(valor)
@@ -265,7 +327,7 @@ class Operacao(IQ_API):
                     self.valor = self.valor_inicial
                     self.gale_atual = 0
 
-            elif self.config['tipo_gale'] == 'soros':
+            elif self.config['tipo_gale'] == 'sorosgale':
                 mensagem = f"\n [SOROSGALE] na operação {paridade}|{ordem} {valor} -> "
                 self.perda_atual += abs(valor)
                 self.soros_atual = 0
@@ -273,13 +335,34 @@ class Operacao(IQ_API):
                 self.valor = 1 if self.valor < 1 else self.valor
                 self.mostrar_mensagem(mensagem + str(self.valor))
 
+            elif self.config['tipo_gale'] == 'ciclos':
+                ciclo_atual = self.config["ciclos"]['gales']
+                if ciclo_atual < len(self.ciclos_gale):
+                    if self.gale_atual < len(self.ciclos_gale[ciclo_atual]):
+                        self.valor = self.ciclos_gale[ciclo_atual][self.gale_atual]
+                        self.gale_atual += 1
+                    else:
+                        self.mostrar_mensagem(
+                            f"[GALE] {ciclo_atual}° ciclo completo.")
+                        self.config["ciclos"]["gales"] += 1
+                        self.gale_atual = 0
+                        self.valor = self.valor_inicial
+                else:
+                    self.mostrar_mensagem(
+                        "[GALE] Voltando ao primeiro ciclo")
+                    self.config["ciclos"]["gales"] = 0
+                    self.gale_atual = 0
+                    self.valor = self.valor_inicial
+
         if resultado not in ["error", "equal"]:
             desconta_perda(resultado, lucro)                
-            self.mostrar_mensagem(INFO['resultado_operacao'].format(**self.formatar()))
+            self.mostrar_mensagem(
+                INFO['resultado_operacao'].format(**self.formatar()))
         elif resultado == "error":
             self.mostrar_mensagem(f"\nErro na operação às {str(datetime.utcnow())[:-7]}")
-        
-        self.current_trades[paridade] -= 1
+
+        if paridade in self.current_trades:        
+            self.current_trades[paridade] -= 1
         self.modifica_tabela(resultado, indice, dados)
         return resultado
 
@@ -312,8 +395,8 @@ class Operacao(IQ_API):
         return tipo, payout
 
     def verificar_stop(self):
-        if (-self.config['stoploss'] >= self.perda_total or 
-            self.ganho_total >= self.config['goal']):
+        if (-self.stoploss >= self.perda_total or 
+            self.ganho_total >= self.stopwin):
             self.mostrar_mensagem(INFO["stop"].format(**self.formatar()))
             self.rodando = False
             return True
@@ -616,6 +699,8 @@ class Operacao(IQ_API):
                 entrar = minutos == 59
             elif estrategia in ["Five Flip"]:
                 entrar = minutos == 54
+            elif estrategia == "Power": 
+                entrar = minutos in [59, 14, 29, 44]
             else:
                 entrar = minutos == 29 or minutos == 59
             return entrar
@@ -694,7 +779,8 @@ class Operacao(IQ_API):
             paridade = self.config['paridade']
             estrategia = self.config['estrategia']
             timeframe = 5 if (estrategia in [
-                "Super 5", "Super 3", "Last of five", "Five Flip"
+                "Super 5", "Super 3", "Power",
+                "Last of five", "Five Flip"
             ] or "M5" in estrategia) else 15 if estrategia in [
             "Half hour", "Primeiros trocados", "Hora do equilibrio"
             ] else 1
@@ -708,15 +794,18 @@ class Operacao(IQ_API):
 
                 direcao = False
                 if velas.count("DOJI") == 0 and not (estrategia == "Milhão" and timeframe == 5):
-                    if estrategia in ["MSF",
+                    if estrategia in ["MSF", "Power",
                         "Super 5", "Super 3", "Last of five",
                         "Milhão", "MHI", "MHI2", "MHI3",
                         "Vituxo", "Hora do equilibrio"]:	
                         direcao = velas.count('CALL') > velas.count('PUT')
                         direcao = "call" if direcao else "put"
                         if tipo_milhao == "Minoria" or estrategia in [
-                            "Hora do equilibrio", "MSF"]:
+                            "Hora do equilibrio", "MSF", "Power"]:
                             direcao = "put" if direcao == "call" else "call"
+                            if (estrategia == "Power" and 
+                                direcao.upper() != velas[1]):
+                                direcao = False
                     elif timeframe == 5 and estrategia == "Três Mosqueteiros":
                         if velas[0] != velas[1]: direcao = velas[0].lower()
                     else:

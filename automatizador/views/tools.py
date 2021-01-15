@@ -1,5 +1,6 @@
+import re, logging, datetime, traceback, json
 from configparser import RawConfigParser
-import re, logging, datetime, traceback
+from tkinter import StringVar
 
 logging.disable(level = (logging.DEBUG))
 
@@ -113,6 +114,14 @@ def numerico(x):
         return True
     except: return False
 
+def atualizar(config, arquivo, tipo, label, func = str, error = ""):
+    try:
+        valor = arquivo.get(tipo, label)
+        if func == float: valor = valor.replace(",", ".")
+        config[label] = func(valor)
+    except Exception as e: 
+        config[label] = error
+
 def configuracoes(nome = LOCALCONFIG, tipo = "SINAIS"):
     '''
     Carrega o arquivo de configuração e devolve um dicionário
@@ -120,59 +129,49 @@ def configuracoes(nome = LOCALCONFIG, tipo = "SINAIS"):
     arquivo = RawConfigParser()
     arquivo.read(nome, encoding='utf-8')
  
-    config = {
-        "email": arquivo.get("CONTA", "email"),
-        "senha": arquivo.get("CONTA", "senha"),
-        "tipo_conta": arquivo.get("CONTA", "tipo").lower(),
-        "goal": float(
-            arquivo.get(tipo, "goal").replace(",", ".")),
-        "soros": arquivo.get(
-            tipo, "soros").capitalize() == "True",
-        "max_soros": arquivo.get(
-            tipo, "max_soros").capitalize() == "True",
-        "stoploss": float(
-            arquivo.get(tipo, "stoploss").replace(",", ".")),
-        "tipo_gale": arquivo.get(tipo, "tipo_gale").lower(),
-        "tipo_martin": arquivo.get(
-            tipo, "tipo_martin").lower(),
-        "max_gale": int(arquivo.get(tipo, "max_gale")),
-        "valor": float(
-            arquivo.get(tipo, "valor").replace(",", ".")),
-        "tipo_par": arquivo.get(tipo, "tipo_par").lower(),
-        "tempo": int(arquivo.get(tipo, "tempo")),
-        "minimo": int(arquivo.get(tipo, "minimo")),
-        "correcao": int(
-            arquivo.get(tipo, "correcao")),
-        "delay": arquivo.get(
-            tipo, "delay").replace(",", "."),
-        "tendencia": arquivo.get(
-            tipo, "tendencia").capitalize() == "True",
-        "tipo_tendencia": arquivo.get(
-            tipo, "tipo_tendencia"),
-        "periodo_tendencia": int(arquivo.get(
-            tipo, "periodo_tendencia")),
-        "noticias": arquivo.get(
-            tipo, "noticias").capitalize() == "True",
-        "noticias_hora": int(arquivo.get(
-            tipo, "noticias_hora")),
-        "noticias_minuto": int(arquivo.get(
-            tipo, "noticias_minuto")),
-        "tipo_stop": arquivo.get(tipo, "tipo_stop"),
-        "vez_gale": arquivo.get(tipo, "vez_gale"),
-        "metatrader": arquivo.get(tipo, "metatrader"),
-        "estrategia": arquivo.get(tipo, "estrategia"),
-        "tipo_milhao": arquivo.get(tipo, "tipo_milhao"),
-        "paridade": arquivo.get(tipo, "paridade"),
-        "max_par": int(arquivo.get(tipo, "max_par"))
-    }
-
-    # Caso colocar um float pra multiplicar
-    config["tipo_martin"] = config["tipo_martin"] if not numerico(
-        config['tipo_martin'].replace(",", ".")
-    ) else float(config['tipo_martin'].replace(",", "."))
+    config = {}
+    boolean = lambda x: x.capitalize() == "True"
+    booleans = ["tendencia", "tendencia", "noticias", "auto"]
+    ints = ["tempo", "minimo", "correcao", "toros", "max_par", 
+        "noticias_minuto", "periodo_tendencia", "noticias_hora", 
+        "scalper_win", "scalper_loss"]
+    floats = ["stopwin", "stoploss", "valor"]
+    strings = ["tipo_par", "delay", "autotime", "autogale",
+        "tipo_tendencia", "vez_gale", "metatrader", 
+        "estrategia", "tipo_milhao", "paridade"]
+    for opcao in booleans:
+        atualizar(config, arquivo, tipo, opcao, boolean, False)
+    for opcao in floats:
+        atualizar(config, arquivo, tipo, opcao, float, 0)
+    for opcao in ints:
+        atualizar(config, arquivo, tipo, opcao, int, 0)
+    for opcao in strings:
+        atualizar(config, arquivo, tipo, opcao)
 
     # No caso queira pegar o resultado no histórico
     config['delay'] = float(config['delay']
         ) if numerico(config['delay']) else False
 
+    return config
+
+def carregar_gerais(path = LOCALCONFIG):
+    arquivo = RawConfigParser()
+    arquivo.read(path)
+    config = {}
+
+    for opcao in ["email", "senha"]:
+        atualizar(config, arquivo, "CONTA", opcao, error = "")
+    for opcao in ["token", "chat_id", "tipo_conta"]:
+        atualizar(config, arquivo, "CONTA", opcao, 
+            lambda x: StringVar(value = x), StringVar(value = ""))
+    for opcao in ["max_gale", "max_soros"]:
+        atualizar(config, arquivo, "GERENCIAMENTO", opcao, int, 0)
+    for opcao in ["tipo_gale", "tipo_martin", "tipo_stop"]:
+        atualizar(config, arquivo, "GERENCIAMENTO", opcao, 
+            lambda x: x.capitalize())
+    for opcao in ["ciclos_soros", "ciclos_gale"]:
+        atualizar(config, arquivo, "GERENCIAMENTO", opcao,
+            lambda x: json.loads(x), [])
+    atualizar(config, arquivo, "GERENCIAMENTO", "on_ciclos_soros", 
+        lambda x: x.capitalize() == "True", False)
     return config

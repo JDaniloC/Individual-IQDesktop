@@ -213,18 +213,19 @@ Todas as carteiras:\n"""
             return [ranking['result']['positional'][trader]['user_id']
                 for trader in ranking['result']['positional']]
    
-    def ordem(self, par, direcao = "call", tempo = 1, valor = 1, 
-        tipo = "binary", bloqueador = None, delay = False):
+    def ordem(self, paridade, direcao = "call", tempo = 1, 
+        valor = 1, tipo = "binary", bloqueador = None, 
+        delay = False, scalper = False):
         '''
         Faz uma ordem e devolve o resultado.
         Params:
-            par: paridade
             direcao: "call" para comprar ou "put" para vender
             tempo: 1, 10, 15
             valor: dinheiro investido 2 - saldo
             tipo: binary ou digital
             bloqueador: caso estiver trabalhando com threads, um threading.Lock para não pegar o mesmo resultado.
             delay: tempo para pegar o resultado antes/depois
+            Scalper: porcentagem de ganho sobre o valor investido
         return:
             (resultado, lucro)
         '''
@@ -241,25 +242,25 @@ Todas as carteiras:\n"""
         if bloqueador != None:
             with bloqueador:
                 if tipo == "binary":
-                    status, identificador = self.API.buy(valor, par, direcao, tempo)
+                    status, identificador = self.API.buy(valor, paridade, direcao, tempo)
                 else:
-                    status, identificador = self.API.buy_digital_spot(par, valor, direcao, tempo)
+                    status, identificador = self.API.buy_digital_spot(paridade, valor, direcao, tempo)
         else:
             if tipo == "binary":
-                status, identificador = self.API.buy(valor, par, direcao, tempo)
+                status, identificador = self.API.buy(valor, paridade, direcao, tempo)
             else:
-                status, identificador = self.API.buy_digital_spot(par, valor, direcao, tempo)
+                status, identificador = self.API.buy_digital_spot(paridade, valor, direcao, tempo)
             
         if not status:
             if tipo == "digital":
                 identificador = identificador['message']
             self.saida(str(identificador))
             self.saida(
-    f"❌ {par}-{tipo} {direcao} fechada ou máximo de operações ❌")
+    f"❌ {paridade}-{tipo} {direcao} fechada ou máximo de operações ❌")
             return "error", 0
 
         self.saida(
-f"{par}-{tipo} {direcao.upper()} ${round(valor, 2)} M{tempo}")
+f"{paridade}-{tipo} {direcao.upper()} ${round(valor, 2)} M{tempo}")
 
         lucro = 0
         if delay == False:
@@ -267,6 +268,10 @@ f"{par}-{tipo} {direcao.upper()} ${round(valor, 2)} M{tempo}")
             if tipo == "binary":
                 resultado, lucro = self.API.check_win_v4(identificador) # binary
             else:
+                if scalper:
+                    self.API.subscribe_strike_list(paridade, 1)
+                    self.scalper(identificador, valor, scalper)
+                    self.API.unsubscribe_strike_list(paridade, 1)
                 status = False
                 time.sleep((tempo * 60) - 10)
                 while not status:
@@ -283,7 +288,7 @@ f"{par}-{tipo} {direcao.upper()} ${round(valor, 2)} M{tempo}")
             resultado, lucro = self.API.check_win_v5(identificador, tipo, delay)
 
         self.saida(self.INFO["operacao"].format(
-            resultado = resultado.capitalize(), par = par, 
+            resultado = resultado.capitalize(), par = paridade, 
             tipo = tipo, direcao = direcao.upper(), 
             tempo = tempo, hora = hora_atual.strftime("%H:%M"),
             valor = round(valor, 2), lucro = round(lucro, 2),
@@ -291,6 +296,21 @@ f"{par}-{tipo} {direcao.upper()} ${round(valor, 2)} M{tempo}")
         ))
 
         return resultado, lucro
+
+    def scalper(self, identificador, valor, infos):
+        aberto = True
+        win = infos["win"] * valor / 100 if valor != 0 else valor * 2
+        loss = infos["loss"] * valor / 100 if valor != 0 else valor * 2
+        while aberto:
+            atual = self.API.get_digital_spot_profit_after_sale(
+                    identificador)
+            if (round(atual, 2) >= round(win, 2) or 
+                round(atual, 2) <= round(-loss, 2)):
+                self.API.close_digital_option(identificador)
+            aberto = self.API.get_async_order(
+                identificador
+            )['position-changed']['msg']['status'] == 'open'
+            time.sleep(0.3)
 
     def calcular_tendencia(
         self, tipo, par, direcao, timeframe, periodo = 21):
