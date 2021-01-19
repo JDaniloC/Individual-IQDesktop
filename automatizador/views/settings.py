@@ -28,6 +28,25 @@ def carregar_catalogador(obj):
         
     except: pass
 
+def pegar_gerais(gerais, resultado):
+    for key, value in gerais.items():
+        if key not in ["lista_entradas", "ciclos_gale", "ciclos_soros"]:
+            resultado[key] = value.get()
+        elif key in ["ciclos_gale", "ciclos_soros"]:
+            resultado[key] = []
+            for ciclo in value:
+                resultado[key].append([])
+                for nivel in ciclo:
+                    valor = nivel.get().strip()
+                    if valor == "" or not numerico(valor):
+                        break
+                    else:
+                        resultado[key][-1].append(float(valor))
+                if resultado[key][-1] == []:
+                    resultado[key].pop()
+                    break
+    return resultado
+
 def pegar_configuracoes(tudo, gerais):
     def parsear(dic):
         '''
@@ -54,22 +73,7 @@ def pegar_configuracoes(tudo, gerais):
         resultado[key] = value.get()
 
     # Adiciona as configurações gerais
-    for key, value in gerais.items():
-        if key not in ["lista_entradas", "ciclos_gale", "ciclos_soros"]:
-            resultado[key] = value.get()
-        elif key in ["ciclos_gale", "ciclos_soros"]:
-            resultado[key] = []
-            for ciclo in value:
-                resultado[key].append([])
-                for nivel in ciclo:
-                    valor = nivel.get().strip()
-                    if valor == "" or not numerico(valor):
-                        break
-                    else:
-                        resultado[key][-1].append(float(valor))
-                if resultado[key][-1] == []:
-                    resultado[key].pop()
-                    break
+    resultado = pegar_gerais(gerais, resultado)
 
     entradas = gerais['lista_entradas'].get(1.0, END)
     entradas = entradas.split("\n")

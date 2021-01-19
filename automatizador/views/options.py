@@ -1,15 +1,15 @@
-from .settings import Opcao_operacao, salvar, carregar_catalogador
+from .settings import Opcao_operacao, salvar, carregar_catalogador, pegar_gerais
 from utils.extra import Extras
 from tkinter import *
 from tkinter import ttk
 import threading
  
 class Sinais(Opcao_operacao):
+    tipo_opcao = "SINAIS"
     def __init__(self, janela, gerais, tipo, output, 
         tabela, trade_button, backcolor, forecolor):
         self.BACKCOLOR = backcolor
         self.FORECOLOR = forecolor
-        self.tipo_opcao = "SINAIS"
         
         super().__init__(
             janela, gerais, tipo, output, tabela, trade_button)
@@ -105,11 +105,11 @@ class Sinais(Opcao_operacao):
         self.posicionar_widgets(widgets)
 
 class Taxas(Opcao_operacao):
+    tipo_opcao = "TAXAS"
     def __init__(self, janela, gerais, tipo, output, 
         tabela, trade_button, backcolor, forecolor):
         self.BACKCOLOR = backcolor
         self.FORECOLOR = forecolor
-        self.tipo_opcao = "TAXAS"
 
         super().__init__(janela, gerais, tipo, output, tabela, trade_button)
 
@@ -194,11 +194,11 @@ class Taxas(Opcao_operacao):
         self.posicionar_widgets(widgets)
 
 class MetaTrader(Opcao_operacao):
+    tipo_opcao = "METATRADER"
     def __init__(self, janela, gerais, tipo, output, 
         tabela, trade_button, backcolor, forecolor):
         self.BACKCOLOR = backcolor
         self.FORECOLOR = forecolor
-        self.tipo_opcao = "METATRADER"
 
         super().__init__(janela, gerais, tipo, output, tabela, trade_button)
 
@@ -291,11 +291,11 @@ class MetaTrader(Opcao_operacao):
         self.posicionar_widgets(widgets)
 
 class Estrategia(Opcao_operacao):
+    tipo_opcao = "ESTRATEGIA"
     def __init__(self, janela, gerais, tipo, output, 
         tabela, trade_button, backcolor, forecolor):
         self.BACKCOLOR = backcolor
         self.FORECOLOR = forecolor
-        self.tipo_opcao = "ESTRATEGIA"
 
         super().__init__(janela, gerais, tipo, output, tabela, trade_button)
 
@@ -362,12 +362,6 @@ class Estrategia(Opcao_operacao):
                 }
             },
             {
-                "Auto trade": {
-                    "Ativar": self.variaveis["auto"],
-                    "Timeframe": (self.variaveis['autotime'], 
-                        ["M1", "M5", "M15"]),
-                    "Gales": (self.variaveis['autogale'], ["0", "1", "2"])
-                },
                 "Estratégias M1": {
                     "Maioria/Minoria": (self.variaveis["tipo_milhao"], 
                         ["Maioria", "Minoria"]),
@@ -402,11 +396,11 @@ class Estrategia(Opcao_operacao):
         self.posicionar_widgets(widgets)
 
 class Catalogador(Opcao_operacao):
+    tipo_opcao = "CATALOGADOR"
     def __init__(self, janela, gerais, tipo, output, 
         startbtn, backcolor, forecolor):
         self.BACKCOLOR = backcolor
         self.FORECOLOR = forecolor
-        self.tipo_opcao = "CATALOGADOR"
 
         super().__init__(janela, gerais, tipo, 
             output, None, startbtn)
@@ -459,12 +453,7 @@ class Catalogador(Opcao_operacao):
             for key, value in tudo.items():
                 resultado[key] = value.get()
             
-            # Adiciona as configurações gerais
-            for key, value in gerais.items():
-                if key != "lista_entradas":
-                    resultado[key] = value.get()
-
-            return resultado
+            return pegar_gerais(gerais, resultado)
 
         self.output.delete(0, END)
         tudo = self.variaveis
@@ -580,16 +569,6 @@ class Gerenciamento(Frame):
             config["max_soros"] = self.max_soros
             config["max_gale"] = self.max_gale
             config["on_ciclos_soros"] = self.on_ciclos_soros
-
-    def testar(self):
-        for ciclo_index, ciclo in enumerate(self.ciclos_gale):
-            for index, nivel in enumerate(ciclo):
-                if nivel.get() != "": 
-                    print(ciclo_index, index, nivel.get())
-        for ciclo_index, ciclo in enumerate(self.ciclos_soros):
-            for index, nivel in enumerate(ciclo):
-                if nivel.get() != "": 
-                    print(ciclo_index, index, nivel.get())
 
     def posicionar_widgets(self, text):        
         lista_vars = []

@@ -509,6 +509,9 @@ class Operacao(IQ_API):
             self.espera.append(thread)
             thread.start()
 
+        while self.verificar_ativos():
+            time.sleep(5)
+
         self.mostrar_mensagem(
     f"\nFim da operação resultado final: R$ {round(self.ganho_total, 2)}\n")
 

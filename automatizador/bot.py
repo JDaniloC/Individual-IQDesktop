@@ -38,6 +38,8 @@ class Config(Frame):
         super().__init__(janela, bg = BACKCOLOR)
         
         self.pago = tipo == "pago"
+        if email == "" and self.pago:
+            self.pago = None
         self.janela = janela
         self.gerais = {}
         self.entradas = {
@@ -304,8 +306,7 @@ bot no telegram antes de iniciar o bot.
         })
         self.configs = []
         labels = [("Lista", Sinais), ("Taxas", Taxas), 
-            ("Metatrader", MetaTrader), 
-            ("Estrategias", Estrategia)]
+            ("Metatrader", MetaTrader), ("Estrategias", Estrategia)]
         
         novo_local = ttk.Label(self.abas)
         self.abas.add(novo_local, text = f"Gerenciamento")
@@ -322,10 +323,11 @@ bot no telegram antes de iniciar o bot.
             output = widget_trade(cima)
             resultado = widget_resultado(cima, labels[i][0])
 
-            operacao_btn = ttk.Button(baixo if labels[i][0] == "Metatrader" else self.baixo, 
-                text = f"Operar com {labels[i][0]}")
+            operacao_btn = ttk.Button(baixo if 
+                labels[i][1].tipo_opcao == "METATRADER" 
+                else self.baixo, text = f"Operar com {labels[i][0]}")
             operacao_btn.grid(row = 0, column = i, padx = 10)
-            if not self.pago:
+            if not self.pago and self.pago != None:
                 operacao_btn["state"] = "disabled"
             
             config = labels[i][1](
@@ -333,8 +335,10 @@ bot no telegram antes de iniciar o bot.
                 operacao_btn, BACKCOLOR, FORECOLOR)
             self.configs.append(config)
 
-            stop_btn = ttk.Button(baixo if labels[i][0] == "Metatrader" else self.baixo, 
-                text = f"Parar {labels[i][0]}", command = config.parar_operacao)
+            stop_btn = ttk.Button(baixo if 
+                labels[i][1].tipo_opcao == "METATRADER" 
+                else self.baixo, text = f"Parar {labels[i][0]}", 
+                command = config.parar_operacao)
             stop_btn.grid(row = 0, column = i + 4, padx = 10)
 
             self.abas.add(config, text = f"Config de {labels[i][0]}")
@@ -437,8 +441,8 @@ if __name__ == "__main__":
             hora, minuto = list(map(int, horario.split(":")))
     except:
         email = ""
-        dia, mes, ano = 20, 12, 2020 
-        hora, minuto = 0, 0
+        dia, mes, ano = 19, 1, 2021
+        hora, minuto = 21, 30
         try:
             with open("license.key", "rb") as file:
                 message = f.decrypt(file.readline()).decode()
