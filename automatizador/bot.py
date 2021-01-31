@@ -5,11 +5,11 @@ from utils.investing import extrair_noticias
 from views.settings import carregar_tabela
 from views.tools import abrir_arquivo, carregar_gerais
 
-from tkinter.filedialog import askopenfilename
+from tkinter.filedialog import askopenfilename, askdirectory
 from iqoptionapi.stable_api import IQ_Option
+from os import listdir, system
 from tkinter import messagebox
 from tkinter import ttk
-from os import listdir
 from tkinter import *
 
 import threading, sys, json, time
@@ -117,7 +117,25 @@ class Config(Frame):
         self.entradas['Senha'].insert(END, self.gerais['senha'])
         self.entradas['Senha'].pack(side = LEFT, padx = 20)
 
-        ttk.Button(welcome_view, text = "Entrar", command = self.entrar).pack()
+        buttons = ttk.Label(welcome_view)
+        buttons.pack()
+        ttk.Button(buttons, text = "Entrar", 
+            command = self.entrar).pack(side = LEFT, padx = 10)
+        ttk.Button(buttons, text = "Procurar licença",
+            command = self.selecionar_licenca).pack(side = LEFT)
+
+    def selecionar_licenca(self):
+        mensagem, email, tipo, caminho = procurar_licenca(askdirectory())
+        self.pago = tipo == "pago"
+        if email != "":
+            self.entradas['E-mail'].delete(0, END)
+            self.entradas['E-mail'].insert(END, email)
+            self.entradas['E-mail']['state'] = "disabled"
+        elif email == "" and self.pago:
+            self.pago = None
+        self.validade["text"] = mensagem
+        if caminho != "":
+            system(f"copy {caminho} .".replace("/", "\\"))
 
     def entrar(self):
         '''
@@ -172,7 +190,8 @@ class Config(Frame):
         self.baixo.pack(side = BOTTOM)
 
         threading.Thread(
-            target = self.carregar_noticias, args=(self.conta,)
+            target = self.carregar_noticias, 
+            args=(self.conta,), daemon = True
         ).start()
         self.telegram_container(self.conta)
 
@@ -427,13 +446,13 @@ bot no telegram antes de iniciar o bot.
         caminho = askopenfilename()
         self.adicionar_entradas(caminho)
 
-if __name__ == "__main__":
-    key = b'CHAVE_REMOVIDA'
-    f = Fernet(key)
+def procurar_licenca(path = "."):
+    f = Fernet(b'CHAVE_REMOVIDA')
     try:
-        files = listdir(".")
+        files = listdir(path)
         indice = list(map(lambda x:".key" in x, files)).index(True)
-        with open(files[indice], "rb") as file:
+        caminho = f"{path}/{files[indice]}"
+        with open(caminho, "rb") as file:
             message = f.decrypt(file.readline())
             message = message.decode()
             email, data, horario = message.split("|")
@@ -441,28 +460,35 @@ if __name__ == "__main__":
             hora, minuto = list(map(int, horario.split(":")))
     except:
         email = ""
-        dia, mes, ano = 19, 1, 2021
-        hora, minuto = 21, 30
+        caminho = f"{path}/license.key"
+        dia, mes, ano = 22, 1, 2021
+        hora, minuto = 0, 0
         try:
-            with open("license.key", "rb") as file:
+            with open(caminho, "rb") as file:
                 message = f.decrypt(file.readline()).decode()
                 dia, mes, ano = list(map(int, message.split("/")))
-        except Exception as e: print(e)
+        except Exception as e: 
+            caminho = ""
+            print(e)
 
     data_final = datetime(ano, mes, dia, hora, minuto)
-    tempo_restante = datetime.timestamp(data_final) - datetime.timestamp(datetime.now())
+    tempo_restante = datetime.timestamp(data_final
+        ) - datetime.timestamp(datetime.now())
 
     if  tempo_restante < 0:
         mensagem = "Compre uma nova licença."
         tipo = "gratuito"
     else:
-        restante = data_final - datetime.now()
         horas_minutos = timedelta(seconds = tempo_restante)
         duracao = str(horas_minutos)[:-7].replace('days', 'dias')
         if "dias" not in duracao:
             duracao += "h"
         mensagem = f"Sua licença dura {duracao}"
         tipo = "pago"
+    return mensagem, email, tipo, caminho
+
+if __name__ == "__main__":
+    mensagem, email, tipo, file = procurar_licenca()
 
     janela = Tk()
     janela.protocol("WM_DELETE_WINDOW", sys.exit)

@@ -553,21 +553,21 @@ class Gerenciamento(Frame):
             for ciclo_index, ciclo in enumerate(config["ciclos_soros"]):
                 for index, valor in enumerate(ciclo):
                     self.ciclos_soros[ciclo_index][index].set(valor)
+            self.on_ciclos_soros.set(config["on_ciclos_soros"])
             self.tipo_martin.set(config["tipo_martin"])
             self.max_soros.set(config["max_soros"])
             self.tipo_gale.set(config["tipo_gale"])
             self.tipo_stop.set(config["tipo_stop"])
             self.max_gale.set(config["max_gale"])
-            self.on_ciclos_soros.set(config["on_ciclos_soros"])
         except Exception as e: print(e)
         finally:
-            config["ciclos_gale"] = self.ciclos_gale
-            config["ciclos_soros"] = self.ciclos_soros
+            config["max_gale"] = self.max_gale
             config["tipo_gale"] = self.tipo_gale
-            config["tipo_martin"] = self.tipo_martin
             config["tipo_stop"] = self.tipo_stop
             config["max_soros"] = self.max_soros
-            config["max_gale"] = self.max_gale
+            config["tipo_martin"] = self.tipo_martin
+            config["ciclos_gale"] = self.ciclos_gale
+            config["ciclos_soros"] = self.ciclos_soros
             config["on_ciclos_soros"] = self.on_ciclos_soros
 
     def posicionar_widgets(self, text):        

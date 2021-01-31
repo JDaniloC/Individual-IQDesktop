@@ -1,7 +1,7 @@
 from utils.investing import extrair_noticias
+import threading, time, sys, json, amanobot
 from datetime import datetime, timedelta
 from cryptography.fernet import Fernet
-import threading, time, sys, json
 from utils.IQ import IQ_API
 
 with open("config/data.dll", encoding = "utf-8") as infos:
@@ -10,29 +10,26 @@ with open("config/data.dll", encoding = "utf-8") as infos:
     INFO = json.loads(arquivo.decode('utf-8'))
 
 class Operacao(IQ_API): 
-
-    def __init__(self, config, comandos = [], output = False, 
-        tabela = False):
+    def __init__(self, config, comandos = [], 
+        output = False, tabela = False):
         self.cadeado = threading.Lock()
-        self.config = config
         self.comandos = comandos
+        self.config = config
+        self.output = output
+        self.tabela = tabela
         
         self.ganho_total = 0
         self.perda_total = 0
         self.perda_atual = 0 # Para sorosgale
-        
-        self.output = output
-        self.tabela = tabela
         self.rodando = True
         
         self.bottoken = config["token"]
         self.chat_id = config["chat_id"]
 
         if self.bottoken != "" and self.chat_id != "":
-            import amanobot
             self.telegram = amanobot.Bot(self.bottoken)
-            mensagem = self.telegram.sendMessage(self.chat_id, "Bot iniciado")
-            self.message_id = (self.chat_id, mensagem["message_id"])
+            self.telegram.sendMessage(self.chat_id, "Bot iniciado")
+
 
         self.mostrar_mensagem(f"Entrando na {config['email']}")
         super().__init__(
@@ -80,6 +77,26 @@ class Operacao(IQ_API):
         if config['noticias']:
             self.atualizar_noticias()
 
+    def mostrar_mensagem(self, mensagem):
+        '''
+        Mostra a mensagem no terminal e no listbox.
+        '''
+        print(mensagem)
+        if self.output:
+            with self.cadeado:
+                for msg in mensagem.split("\n"):
+                    self.output.insert("end", msg)
+                self.output.yview("end")
+        if self.bottoken != "" and self.chat_id != "":
+            try:
+                self.telegram.sendMessage(self.chat_id, mensagem)
+            except Exception as e:
+                try:
+                    self.telegram = amanobot.Bot(self.bottoken)
+                    self.telegram.sendMessage(self.chat_id, mensagem)
+                except Exception as e:
+                    print(type(e), e)
+
     def atualizar_noticias(self):
         '''
         Atualiza a última atualização de notícias realizada
@@ -93,37 +110,23 @@ class Operacao(IQ_API):
         Verifica se há alguma notícia no período especificado pelo:
             config['noticia_hora'], config['noticia_minuto']
         '''
-        if self.ultima_atualizacao_noticia.day != datetime.now().day:
+        agora = datetime.utcfromtimestamp(datetime.utcnow().timestamp() - 10800) # -3Horas
+        if (self.ultima_atualizacao_noticia.day != agora.day):
             self.atualizar_noticias()
         for info in self.noticias:
-            if datetime.now() > info['horario']: 
-                diferenca = datetime.now() - info['horario']
-            else: diferenca = info['horario'] - datetime.now()
+            if agora > info['horario']: 
+                diferenca = agora - info['horario']
+            else: diferenca = info['horario'] - agora
             if diferenca < timedelta(
                 hours = self.config['noticias_hora'], 
                 minutes = self.config['noticias_minuto']):
                 if info['par'] in paridade.upper() and (
                     int(info['impacto']) >= self.config["toros"]):
                     self.mostrar_mensagem(
-                        f"Cancelando entrada devido notícia: {info['par']} {'⭐' * int(info['impacto'])}")
-                    self.mostrar_mensagem(f"{info['text']}")
+                        f"Cancelando entrada devido notícia: {info['par']} {'⭐' * int(info['impacto'])}".center(60))
+                    self.mostrar_mensagem(f"{info['text']}".center(60))
                     return False
         return True
-
-    def mostrar_mensagem(self, mensagem):
-        '''
-        Mostra a mensagem no terminal e no listbox.
-        '''
-        print(mensagem)
-        if self.output:
-            with self.cadeado:
-                for msg in mensagem.split("\n"):
-                    self.output.insert("end", msg)
-                self.output.yview("end")
-        if self.bottoken != "" and self.chat_id != "":
-            try: self.telegram.editMessageText(
-                    self.message_id, mensagem)
-            except: pass
 
     def modifica_tabela(self, resultado, indice = 0, dados = False):
         if self.tabela:
@@ -199,8 +202,7 @@ class Operacao(IQ_API):
                     f"Ocorreu um erro na operação:\n {type(e)}: {e}")
                 self.conectar()
         if resultado == None:
-            raise ConnectionAbortedError(
-                "Não estou conseguindo fazer as operações.")
+            raise ConnectionAbortedError("Reinicie o bot.")
         
         if resultado == "win" and (self.config['max_soros'] > 0 or 
             (self.config["tipo_gale"] == "sorosgale" and 
@@ -255,12 +257,10 @@ class Operacao(IQ_API):
                     f" [SOROS] Preservando capital: R$ {round(valor, 2)} -> R$ {self.valor_inicial}")
                 self.valor = self.valor_inicial
             
-            if (self.config['tipo_gale'] in "martingale" and 
+            if (self.config['tipo_gale'] == "martingale" and 
                 self.config['vez_gale'] == "vela") or (
                 self.config['tipo_gale'] == 'ciclos'):
-                perda = 0
-                num_gales = 0
-                ciclo_atual = 0
+                perda, num_gales, ciclo_atual = 0, 0, 0
                 if self.config['tipo_gale'] == 'ciclos':
                     ciclo_atual = self.config["ciclos"]['gales']
                     max_gale = len(self.ciclos_gale[ciclo_atual])
@@ -395,6 +395,10 @@ class Operacao(IQ_API):
         return tipo, payout
 
     def verificar_stop(self):
+        '''
+		Verifica se bateu no stopwin/loss
+		Devolve um booleano
+		'''
         if (-self.stoploss >= self.perda_total or 
             self.ganho_total >= self.stopwin):
             self.mostrar_mensagem(INFO["stop"].format(**self.formatar()))
