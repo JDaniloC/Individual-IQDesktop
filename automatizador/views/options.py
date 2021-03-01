@@ -54,6 +54,8 @@ class Sinais(Opcao_operacao):
                     "Tipo de conta": 
                         (self.variaveis["tipo_conta"], ["Treino", "Real"]),
                     "Entrada fixa:": self.variaveis["valor"],
+                    "Stop Win:": self.variaveis["stopwin"],
+                    "Stop Loss:": self.variaveis["stoploss"]
                 },
                 "Gerenciamento e paridade": {
                     "Operar em:":
@@ -66,19 +68,13 @@ class Sinais(Opcao_operacao):
                     "Não operar com payout abaixo de:": 
                         ["minimo", (0, 99, 5)],
                 },
-                "Tendência e Notícias": {
-                    "Não entrar em notícias com toros maior que:": 
-                        ["toros", (0, 3, 1)],
+                "Notícias": {
                     "Ativar notícias": self.variaveis['noticias'],
                     "Hora:": self.variaveis['noticias_hora'],
                     "Minuto:": self.variaveis['noticias_minuto']
                 }
             },
             {
-                "Limites": {
-                    "Stop Win:": self.variaveis["stopwin"],
-                    "Stop Loss:": self.variaveis["stoploss"]
-                },
                 "Scalper": {    
                     "Scalper Win": ["scalper_win", (0, 100, 10)],
                     "Scalper Loss": ["scalper_loss", (0, 100, 10)]
@@ -92,6 +88,8 @@ class Sinais(Opcao_operacao):
                         self.desativar_delay
                 },
                 "Tendência": {
+                    "Não entrar em notícias com toros maior que:": 
+                        ["toros", (0, 3, 1)],
                     "Ativar tendência": self.variaveis["tendencia"],
                     "Tipo de tendência": 
                         (self.variaveis['tipo_tendencia'], 
@@ -232,6 +230,7 @@ class MetaTrader(Opcao_operacao):
             "noticias_hora":     IntVar(value = 0),
             "noticias_minuto":   IntVar(value = 0),
             "max_par":           IntVar(value = 10),
+            "max_trades":        IntVar(value = 10),
 
             "scalper_win": IntVar(value = 0),
             "scalper_loss": IntVar(value = 0)
@@ -247,10 +246,6 @@ class MetaTrader(Opcao_operacao):
                     "Stop Win:": self.variaveis["stopwin"],
                     "Stop Loss:": self.variaveis["stoploss"]
                 },
-                "Scalper": {    
-                    "Scalper Win": ["scalper_win", (0, 100, 10)],
-                    "Scalper Loss": ["scalper_loss", (0, 100, 10)]
-                },
                 "Opções de gerenciamento e paridade": {
                     "Operar em:":
                         (self.variaveis["tipo_par"], 
@@ -259,8 +254,10 @@ class MetaTrader(Opcao_operacao):
                         (self.variaveis["vez_gale"], ["Vela", "Entrada"]),
                     "Máximo de operações com mesma paridade": 
                         ["max_par", (1, 10, 1)],
-                    "Payout mínimo:": 
-                        ["minimo", (0, 99, 5)],
+                    "Máximo de operações por vez": 
+                        ["max_trades", (1, 10, 1)],
+                    "Scalper Win": ["scalper_win", (0, 100, 10)],
+                    "Scalper Loss": ["scalper_loss", (0, 100, 10)],
                 },
             },
             {
@@ -280,6 +277,8 @@ class MetaTrader(Opcao_operacao):
                         ["periodo_tendencia", (1, 21, 1)],
                     "Não entrar em notícias com toros maior que:": 
                         ["toros", (0, 3, 1)],
+                    "Payout mínimo:": 
+                        ["minimo", (0, 99, 5)],
                     "Ativar tendência": self.variaveis["tendencia"],
                     "Ativar notícias": self.variaveis['noticias'],
                     "Hora:": self.variaveis['noticias_hora'],
@@ -488,9 +487,6 @@ class Gerenciamento(Frame):
 
     def options(self):
         Label(self.direita, text = """
-    O valor de entrada fica nas configurações do bot
-    escolhido, na opção "entrada fixa".
-
     O ciclos de gales é habilitado ao escolher "ciclos",
     o ciclo de gales não é leva em consideração opções
     como: máximo de gales, tipo de gale...
@@ -576,7 +572,7 @@ class Gerenciamento(Frame):
             bg = self.BACKCOLOR, fg = self.FORECOLOR)
         text = "gale" if text == "Ciclos de Gales" else "mão"
         container.pack(fill = Y, expand = True, pady = 5)
-        for ciclo in range(1, 11):
+        for ciclo in range(1, 10):
             lista_vars.append([])
             for gale in range(11):
                 if ciclo == 1 and gale != 10:

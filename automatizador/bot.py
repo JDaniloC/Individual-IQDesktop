@@ -64,7 +64,8 @@ class Config(Frame):
 
         self.widgets_login(email, mensagem)
         threading.Thread(
-            target = self.carregar_noticias, args=(self,)
+            target = self.carregar_noticias, 
+            args=(self,), daemon = True
         ).start()
 
     def widgets_login(self, email, mensagem):
@@ -209,7 +210,8 @@ class Config(Frame):
 
         self.lista_entradas = Text(
             entradas_frame, width = 45, height = 33)
-        self.lista_entradas.pack(expand = True, fill = 'both')
+        self.lista_entradas.pack(
+            expand = True, fill = 'both')
         self.adicionar_entradas(SIGNALSFILE)
         
         opcoes = ttk.Label(lado_direito)

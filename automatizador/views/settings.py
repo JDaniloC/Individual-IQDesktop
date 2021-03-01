@@ -170,13 +170,12 @@ class Opcao_operacao(Frame):
                     self.variaveis[key].set(info[key].capitalize() 
                     if type(info[key]) == str else info[key])
 
-            if nome == "ESTRATEGIA":
+            if tipo == "ESTRATEGIA":
                 self.variaveis['paridade'].set(
                     info['paridade'].upper())
-                if info['estrategia'] in [
-                    "MHI1", "MHI2", "MHI3", "MSF", "DAKA"]:
-                    self.variaveis['estrategia'].set(
-                        info['estrategia'].upper())
+                self.variaveis["estrategia"].set(
+                    info['estrategia'])
+                
             if info['delay'] == False:
                 self.desativar_delay.set(True)
 
@@ -257,6 +256,8 @@ class Opcao_operacao(Frame):
                 self.janela.select(6)
             elif self.tipo_opcao == "ESTRATEGIA":
                 self.janela.select(8)
+            elif self.tipo_opcao == "AUTO":
+                self.janela.select(10)
             comandos = []
 
         def mostrar_mensagem(mensagem):
@@ -276,10 +277,10 @@ class Opcao_operacao(Frame):
                     self.bot.operar_lista()
                 elif self.tipo_opcao == "TAXAS":
                     self.bot.operar_taxas()
-                elif self.tipo_opcao == "ESTRATEGIA":
-                    self.bot.operar_estrategia()
-                else:
+                elif self.tipo_opcao == "METATRADER":
                     self.bot.operar_metatrader()
+                else:
+                    self.bot.operar_estrategia()
             except KeyboardInterrupt:
                 sys.exit(0)
             except Exception as e:

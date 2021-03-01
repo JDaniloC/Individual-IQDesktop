@@ -30,7 +30,6 @@ class Operacao(IQ_API):
             self.telegram = amanobot.Bot(self.bottoken)
             self.telegram.sendMessage(self.chat_id, "Bot iniciado")
 
-
         self.mostrar_mensagem(f"Entrando na {config['email']}")
         super().__init__(
             config['email'], config['senha'], 
@@ -77,26 +76,6 @@ class Operacao(IQ_API):
         if config['noticias']:
             self.atualizar_noticias()
 
-    def mostrar_mensagem(self, mensagem):
-        '''
-        Mostra a mensagem no terminal e no listbox.
-        '''
-        print(mensagem)
-        if self.output:
-            with self.cadeado:
-                for msg in mensagem.split("\n"):
-                    self.output.insert("end", msg)
-                self.output.yview("end")
-        if self.bottoken != "" and self.chat_id != "":
-            try:
-                self.telegram.sendMessage(self.chat_id, mensagem)
-            except Exception as e:
-                try:
-                    self.telegram = amanobot.Bot(self.bottoken)
-                    self.telegram.sendMessage(self.chat_id, mensagem)
-                except Exception as e:
-                    print(type(e), e)
-
     def atualizar_noticias(self):
         '''
         Atualiza a última atualização de notícias realizada
@@ -127,6 +106,26 @@ class Operacao(IQ_API):
                     self.mostrar_mensagem(f"{info['text']}".center(60))
                     return False
         return True
+
+    def mostrar_mensagem(self, mensagem):
+        '''
+        Mostra a mensagem no terminal e no listbox.
+        '''
+        print(mensagem)
+        if self.output:
+            with self.cadeado:
+                for msg in mensagem.split("\n"):
+                    self.output.insert("end", msg)
+                self.output.yview("end")
+        if self.bottoken != "" and self.chat_id != "":
+            try:
+                self.telegram.sendMessage(self.chat_id, mensagem)
+            except Exception as e:
+                try:
+                    self.telegram = amanobot.Bot(self.bottoken)
+                    self.telegram.sendMessage(self.chat_id, mensagem)
+                except Exception as e:
+                    print(type(e), e)
 
     def modifica_tabela(self, resultado, indice = 0, dados = False):
         if self.tabela:
@@ -202,7 +201,8 @@ class Operacao(IQ_API):
                     f"Ocorreu um erro na operação:\n {type(e)}: {e}")
                 self.conectar()
         if resultado == None:
-            raise ConnectionAbortedError("Reinicie o bot.")
+            raise ConnectionAbortedError(
+                "Não estou conseguindo fazer as operações.")
         
         if resultado == "win" and (self.config['max_soros'] > 0 or 
             (self.config["tipo_gale"] == "sorosgale" and 
@@ -257,10 +257,12 @@ class Operacao(IQ_API):
                     f" [SOROS] Preservando capital: R$ {round(valor, 2)} -> R$ {self.valor_inicial}")
                 self.valor = self.valor_inicial
             
-            if (self.config['tipo_gale'] == "martingale" and 
+            if (self.config['tipo_gale'] in "martingale" and 
                 self.config['vez_gale'] == "vela") or (
                 self.config['tipo_gale'] == 'ciclos'):
-                perda, num_gales, ciclo_atual = 0, 0, 0
+                perda = 0
+                num_gales = 0
+                ciclo_atual = 0
                 if self.config['tipo_gale'] == 'ciclos':
                     ciclo_atual = self.config["ciclos"]['gales']
                     max_gale = len(self.ciclos_gale[ciclo_atual])
@@ -300,8 +302,9 @@ class Operacao(IQ_API):
                     resultado, lucro = self.ordem(
                         paridade, ordem, tempo, valor, tipo, 
                         self.cadeado, self.config['delay'])
-                
-                    num_gales += 1
+                    if resultado not in ["error", "equal"]:
+                        num_gales += 1
+                        
                 if resultado == "win" and self.config['tipo_stop'] != "fixo":
                     self.perda_total += perda
                 if self.config['tipo_gale'] == 'ciclos':
@@ -322,7 +325,7 @@ class Operacao(IQ_API):
                     lucro = valor * payout
                     self.valor = self.martingale(self.config['tipo_martin'], 
                         payout, self.perda_atual, valor, lucro)
-                    self.valor = 1 if self.valor < 1 else self.valor
+                    self.valor = 2 if self.valor < 2 else self.valor
                 else:
                     self.valor = self.valor_inicial
                     self.gale_atual = 0
@@ -332,7 +335,7 @@ class Operacao(IQ_API):
                 self.perda_atual += abs(valor)
                 self.soros_atual = 0
                 self.valor = self.perda_atual / 2
-                self.valor = 1 if self.valor < 1 else self.valor
+                self.valor = 2 if self.valor < 2 else self.valor
                 self.mostrar_mensagem(mensagem + str(self.valor))
 
             elif self.config['tipo_gale'] == 'ciclos':
@@ -408,6 +411,11 @@ class Operacao(IQ_API):
         return False
 
     def verifica_tendencia(self, paridade, direcao, timeframe, indice, dados):
+        '''
+        Verifica se a opção de tendência está habilitado
+        Em caso positivo, verifica se está a favor da tendência
+        Devolve um booleano
+        '''
         if (self.config['tendencia'] and not self.calcular_tendencia(
             self.config['tipo_tendencia'], paridade, direcao, 
             timeframe, self.config['periodo_tendencia'])):
@@ -607,7 +615,10 @@ class Operacao(IQ_API):
 
                 if delay <= timestamp and [
                     paridade, timestamp] not in ultimos:
-                    if paridade in self.current_trades and self.current_trades[paridade] > self.config["max_par"]:
+                    ativos = sum(list(self.current_trades.values()))
+                    if (paridade in self.current_trades and 
+                        self.current_trades[paridade] >= self.config["max_par"]
+                        ) or ativos >= self.config["max_trades"]:
                         continue
                     ultimos.append([paridade, timestamp])
                     tipo, payout = self.recebe_payout(paridade, timeframe)
@@ -645,11 +656,12 @@ class Operacao(IQ_API):
                 return [x['close'] for x in velas]
 
             resultado = []
-            for i in range(len(velas)):
-                print(datetime.fromtimestamp(velas[i]['from']))
-                resultado.append(('CALL' if velas[i]['open'] 
-                < velas[i]['close'] else 'PUT' if velas[i]['open'] 
-                > velas[i]['close'] else 'DOJI'))
+            if resultado != None:
+                for i in range(len(velas)):
+                    print(datetime.fromtimestamp(velas[i]['from']))
+                    resultado.append(('CALL' if velas[i]['open'] 
+                    < velas[i]['close'] else 'PUT' if velas[i]['open'] 
+                    > velas[i]['close'] else 'DOJI'))
 
             return resultado
 

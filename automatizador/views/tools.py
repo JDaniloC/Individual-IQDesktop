@@ -132,9 +132,10 @@ def configuracoes(nome = LOCALCONFIG, tipo = "SINAIS"):
     config = {}
     boolean = lambda x: x.capitalize() == "True"
     booleans = ["tendencia", "tendencia", "noticias", "auto"]
-    ints = ["tempo", "minimo", "correcao", "toros", "max_par", 
-        "noticias_minuto", "periodo_tendencia", "noticias_hora", 
-        "scalper_win", "scalper_loss"]
+    ints = ["tempo", "minimo", "correcao", "toros", 
+        "max_par", "noticias_minuto", "periodo_tendencia", 
+        "noticias_hora", "scalper_win", "scalper_loss", 
+        "max_trades"]
     floats = ["stopwin", "stoploss", "valor"]
     strings = ["tipo_par", "delay", "autotime", "autogale",
         "tipo_tendencia", "vez_gale", "metatrader", 

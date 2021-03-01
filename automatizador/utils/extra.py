@@ -122,22 +122,22 @@ class Extras(IQ_API):
         for par in catalogacao:
             for horario in sorted(catalogacao[par]):
                 ok = False		
-                
                 if catalogacao[par][horario]['%'] >= porcentagem:
                     ok = True
                 else:
                     for i in range(int(martingale)):
-                        if catalogacao[par][horario]['mg'+str(i+1)]['%'] >= porcentagem:
+                        porcentagem_sinal = catalogacao[par][horario]['mg'+str(i+1)]['%']
+                        if porcentagem_sinal != "N/A" and porcentagem_sinal >= porcentagem:
                             ok = True
                             break
                 
                 if ok == True:
-                
-                    msg = par + ' ' + horario + ' ' + catalogacao[par][horario]['dir'] + ' ' + str(catalogacao[par][horario]['%']) + '% ' + str(catalogacao[par][horario]['verde']) + str(catalogacao[par][horario]['vermelha']) + str(catalogacao[par][horario]['doji'])
+                    msg = par + ' ' + horario + ' ' + catalogacao[par][horario]['dir'] + ' ' + str(catalogacao[par][horario]['%']) + '% '
                     
                     for i in range(int(martingale)):
-                        if str(catalogacao[par][horario]['mg'+str(i+1)]['%']) != 'N/A':
-                            msg += ' | MG ' + str(i+1) + ' ' + str(catalogacao[par][horario]['mg'+str(i+1)]['%']) + '% ' + str(catalogacao[par][horario]['mg'+str(i+1)]['verde']) + str(catalogacao[par][horario]['mg'+str(i+1)]['vermelha']) + str(catalogacao[par][horario]['mg'+str(i+1)]['doji'])
+                        porcentagem_sinal = catalogacao[par][horario]['mg'+str(i+1)]['%']
+                        if str(porcentagem_sinal) != 'N/A':
+                            msg += f'{i+1} | MG ' + str(porcentagem_sinal) + '% '
                         else:
                             msg += ' | MG ' + str(i+1) + ' N/A N/A' 
                                 

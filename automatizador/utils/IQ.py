@@ -53,41 +53,6 @@ class IQ_API:
         self.saida(" - Usando a conta real -\n")
         self.API.change_balance("REAL")
 
-    def tipo_conta(self):
-        '''
-        Devolve o tipo de conta
-        '''
-        return self.API.get_balance_mode()
-
-    def perfil(self):
-        '''
-        Mostra o perfil de forma simplificada e devolve o dicionário com mais informações
-        return: dict
-        '''
-        profile = self.API.get_profile_ansyc()
-        resultado = f"""
-        [Perfil]
-Email: {profile['email']}
-Nome: {profile["name"]}
-TimeZone: {profile["tz"]} {profile["tz_offset"]}
-Diferença de tempo: {profile["timediff"]}\n
-Saldo: {profile["currency_char"]} {round(profile["balance"], 2)}
-Todas as carteiras:\n"""
-        for tipo in profile['balances']:
-            resultado += tipo['currency'] + ": " + str(round(tipo["amount"], 2)) + "\n"
-        self.saida(resultado)
-        return profile
-
-    def humor(self, par):
-        '''
-        Devolve o humor ATUAL dos traders
-        '''
-        self.API.start_mood_stream(par)
-        resultado = int(100 * round(self.API.get_traders_mood(par), 2))
-        self.API.stop_mood_stream(par)
-        self.saida(f"{par}: {resultado}")
-        return resultado
-
     def payout_digital(self, paridade):
         '''
         Devolve o payout de uma paridade digital
@@ -215,7 +180,7 @@ Todas as carteiras:\n"""
    
     def ordem(self, paridade, direcao = "call", tempo = 1, 
         valor = 1, tipo = "binary", bloqueador = None, 
-        delay = False, scalper = False):
+        delay = False, scalper = False, trying = False):
         '''
         Faz uma ordem e devolve o resultado.
         Params:
@@ -253,8 +218,16 @@ Todas as carteiras:\n"""
             
         if not status:
             if tipo == "digital":
-                identificador = identificador['message']
-            self.saida(str(identificador))
+                identificador = str(identificador['message'])
+            else: identificador = str(identificador)
+            self.saida(identificador)
+            if "active_suspended" in identificador and not trying:
+                if self.tipo != "auto": 
+                    self.tipo = ("binary" if 
+                        self.tipo == "digital" else "digital")
+                return self.ordem(paridade, direcao, tempo, valor, 
+                "binary" if tipo == "digital" else "digital", 
+                bloqueador, delay, scalper, True)
             self.saida(
     f"❌ {paridade}-{tipo} {direcao} fechada ou máximo de operações ❌")
             return "error", 0
@@ -345,7 +318,7 @@ f"{paridade}-{tipo} {direcao.upper()} ${round(valor, 2)} M{tempo}")
 
             if velas[0] == velas[1] == velas[2]:
                 direcao = 1 if direcao.lower() == "call" else -1
-                return velas[0] == direcao.lower()
+                return velas[0] == direcao
         return True if (
             direcao.lower() == "call" 
             and diferenca > 0) or (
@@ -373,34 +346,6 @@ f"{paridade}-{tipo} {direcao.upper()} ${round(valor, 2)} M{tempo}")
                 escreve_erros(e)
                 procurando = True
         return False
-
-    def historico(self, quantidade, tipo = "binary-option"):
-        '''
-        Devolve o histórico das operações anteriores
-        Params:
-            quantidade: int (quantas operações)
-            tipo: binary-option ou turbo-option
-        '''
-        # Como pega a digital?
-        status, historico = self.API.get_position_history_v2(tipo, quantidade, 0, 0, 0)
-        lista = []
-        for operacao in historico['positions']:
-            lucro = operacao['close_profit']
-            resultado = {
-                "paridade": operacao['raw_event']['instrument_underlying'] if tipo == "turbo-option" else operacao['raw_event'].get('active'),
-                "abertura":  self.conversor_timestamp(operacao['open_time'] / 1000),
-                "fechamento": self.conversor_timestamp(operacao['close_time'] / 1000),
-                "lucro": lucro if lucro == 0 else round(lucro -  operacao['invest'], 2),
-                "direcao": operacao['raw_event']['instrument_dir'] if tipo == "turbo-option" else operacao['raw_event']['direction']
-            }
-            lista.append(resultado)
-
-        for operacao in lista:
-            for key, value in operacao.items():
-                self.saida(f"{key}: {value}")
-            self.saida()
-
-        return lista
     
     def pegar_velas(self, par, timeframe, quantidade, fim = None):
         if fim == None:
@@ -428,10 +373,11 @@ f"{paridade}-{tipo} {direcao.upper()} ${round(valor, 2)} M{tempo}")
         elif gale == "1": gale = "porcentagemGale1"
         else:             gale = "porcentagemWinDePrimeira"
         data = requests.get(f"https://catalogador.ml/api/{gale}/{timeframe}")
-        resultado = json.loads(data.text)['Todos']
-        for estrategia in resultado:
-            return estrategia[1].upper(), traduzir(estrategia[2])
-
+        try:
+            resultado = json.loads(data.text)['Todos']
+            for estrategia in resultado:
+                return estrategia[1].upper(), traduzir(estrategia[2])
+        except: return "EURUSD", ("MHI", False)
     @staticmethod
     def esperarAte(horas, minutos, segundos = 0, data = (), tolerancia = 0, output = False):
         '''
