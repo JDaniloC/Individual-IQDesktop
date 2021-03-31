@@ -1,7 +1,7 @@
 from iqoptionapi.stable_api import IQ_Option
 from datetime import datetime, timedelta
 import time, csv, numpy, requests, json
-from views.tools import escreve_erros
+from src.views.tools import escreve_erros
 from pathlib import Path
 
 class IQ_API:

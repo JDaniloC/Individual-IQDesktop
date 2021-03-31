@@ -1,9 +1,9 @@
-from views.options import (
+from .views.options import (
     Sinais, Taxas, MetaTrader, Estrategia, 
     Catalogador, Gerenciamento)
-from utils.investing import extrair_noticias
-from views.settings import carregar_tabela
-from views.tools import abrir_arquivo, carregar_gerais
+from .utils.investing import extrair_noticias
+from .views.settings import carregar_tabela
+from .views.tools import abrir_arquivo, carregar_gerais
 
 from tkinter.filedialog import askopenfilename, askdirectory
 from iqoptionapi.stable_api import IQ_Option
@@ -12,7 +12,7 @@ from tkinter import messagebox
 from tkinter import ttk
 from tkinter import *
 
-import threading, sys, json, time
+import threading, sys, json, time, requests
 from datetime import datetime, timedelta
 from cryptography.fernet import Fernet
 
@@ -68,6 +68,27 @@ class Config(Frame):
             args=(self,), daemon = True
         ).start()
 
+    # def autenticar_licenca(self, email):
+    #     if email == "" or self.pago:
+    #         return
+    #     try:
+    #         response = requests.get(
+    #             "https://licenciador.tk/clients", 
+    #             params = {
+    #                 "email": email, "bot": "frankstein"
+    #         }).json()
+    #         print(response)
+    #         if email in response:
+    #             tempo_restante = response[email]["timestamp"] - time.time()
+    #         else:
+    #             tempo_restante = -1
+    #     except Exception as e:
+    #         print(e)
+    #         tempo_restante = -1
+    #     mensagem, tipo = devolve_restante(tempo_restante)
+    #     self.validade["text"] = mensagem
+    #     self.pago = tipo == "pago"
+
     def widgets_login(self, email, mensagem):
         '''
         Mostra os widgets de email/senha
@@ -105,7 +126,8 @@ class Config(Frame):
             self.entradas['E-mail'].insert(END, email)
             self.entradas['E-mail']['state'] = "disabled"
         else:
-            self.entradas['E-mail'].insert(END, self.gerais['email'])
+            email = self.gerais['email']
+            self.entradas['E-mail'].insert(END, email)
         self.entradas['E-mail'].pack(side = LEFT, padx = 10)
 
         bottom = ttk.Label(welcome_view)
@@ -123,7 +145,11 @@ class Config(Frame):
         ttk.Button(buttons, text = "Entrar", 
             command = self.entrar).pack(side = LEFT, padx = 10)
         ttk.Button(buttons, text = "Procurar licença",
-            command = self.selecionar_licenca).pack(side = LEFT)
+            command = self.selecionar_licenca
+        ).pack(side = LEFT)
+
+        # threading.Thread(target = self.autenticar_licenca, 
+        #     args = (email,), daemon = True).start()
 
     def selecionar_licenca(self):
         mensagem, email, tipo, caminho = procurar_licenca(askdirectory())
@@ -173,6 +199,8 @@ class Config(Frame):
             else:
                 for widget in self.winfo_children():
                     widget.forget()
+                # if not self.pago: 
+                #     self.autenticar_licenca(self.email)
                 self.criar_dashboard()
         else:
             messagebox.showinfo(
@@ -209,7 +237,7 @@ class Config(Frame):
         ).pack()
 
         self.lista_entradas = Text(
-            entradas_frame, width = 45, height = 33)
+            entradas_frame, width = 45, height = 30)
         self.lista_entradas.pack(
             expand = True, fill = 'both')
         self.adicionar_entradas(SIGNALSFILE)
@@ -326,8 +354,9 @@ bot no telegram antes de iniciar o bot.
             "lista_entradas": self.lista_entradas
         })
         self.configs = []
-        labels = [("Lista", Sinais), ("Taxas", Taxas), 
-            ("Metatrader", MetaTrader), ("Estrategias", Estrategia)]
+        labels = [("Lista", Sinais), 
+            ("Taxas", Taxas), ("MT4", MetaTrader), 
+            ("Estrategias", Estrategia)] 
         
         novo_local = ttk.Label(self.abas)
         self.abas.add(novo_local, text = f"Gerenciamento")
@@ -360,9 +389,11 @@ bot no telegram antes de iniciar o bot.
                 labels[i][1].tipo_opcao == "METATRADER" 
                 else self.baixo, text = f"Parar {labels[i][0]}", 
                 command = config.parar_operacao)
-            stop_btn.grid(row = 0, column = i + 4, padx = 10)
+            stop_btn.grid(column = i + len(labels), 
+                row = 0, padx = 10)
 
             self.abas.add(config, text = f"Config de {labels[i][0]}")
+        
         # Catalogador
         novo_local = ttk.Label(self.abas)
         self.abas.add(novo_local, text = "Catalogação")
@@ -377,7 +408,7 @@ bot no telegram antes de iniciar o bot.
         if not self.pago:
             operacao_btn["state"] = "disabled"
 
-        config = Catalogador(cima, self.gerais, tipo, output,
+        config = Catalogador(cima, self.gerais, self.pago, output,
             operacao_btn, BACKCOLOR, FORECOLOR)
         del self.gerais['tipo_conta']
 
@@ -448,6 +479,19 @@ bot no telegram antes de iniciar o bot.
         caminho = askopenfilename()
         self.adicionar_entradas(caminho)
 
+def devolve_restante(tempo_restante):
+    if  tempo_restante < 0:
+        mensagem = "Compre uma nova licença."
+        tipo = "gratuito"
+    else:
+        horas_minutos = timedelta(seconds = tempo_restante)
+        duracao = str(horas_minutos)[:-7].replace('days', 'dias')
+        if "dias" not in duracao:
+            duracao += "h"
+        mensagem = f"Sua licença dura {duracao}"
+        tipo = "pago"
+    return mensagem, tipo
+
 def procurar_licenca(path = "."):
     f = Fernet(b'CHAVE_REMOVIDA')
     try:
@@ -477,33 +521,5 @@ def procurar_licenca(path = "."):
     tempo_restante = datetime.timestamp(data_final
         ) - datetime.timestamp(datetime.now())
 
-    if  tempo_restante < 0:
-        mensagem = "Compre uma nova licença."
-        tipo = "gratuito"
-    else:
-        horas_minutos = timedelta(seconds = tempo_restante)
-        duracao = str(horas_minutos)[:-7].replace('days', 'dias')
-        if "dias" not in duracao:
-            duracao += "h"
-        mensagem = f"Sua licença dura {duracao}"
-        tipo = "pago"
+    mensagem, tipo = devolve_restante(tempo_restante)
     return mensagem, email, tipo, caminho
-
-if __name__ == "__main__":
-    mensagem, email, tipo, file = procurar_licenca()
-
-    janela = Tk()
-    janela.protocol("WM_DELETE_WINDOW", sys.exit)
-    
-    try:
-        janela.iconbitmap("assets/icone.ico")
-    except:
-        pass
-
-    janela.title(TITLE)
-    janela.protocol("WM_DELETE_WINDOW", sys.exit)
-    janela.geometry("+500+150")
-    janela['bg'] = BACKCOLOR
-
-    app = Config(janela, email, tipo, mensagem)
-    app.mainloop()

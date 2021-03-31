@@ -1,5 +1,5 @@
 from .settings import Opcao_operacao, salvar, carregar_catalogador, pegar_gerais
-from utils.extra import Extras
+from src.utils.extra import Extras
 from tkinter import *
 from tkinter import ttk
 import threading

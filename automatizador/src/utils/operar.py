@@ -1,8 +1,8 @@
-from utils.investing import extrair_noticias
+from src.utils.investing import extrair_noticias
 import threading, time, sys, json, amanobot
 from datetime import datetime, timedelta
 from cryptography.fernet import Fernet
-from utils.IQ import IQ_API
+from .IQ import IQ_API
 
 with open("config/data.dll", encoding = "utf-8") as infos:
     chave = Fernet(b'CHAVE_REMOVIDA')

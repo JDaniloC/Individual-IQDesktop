@@ -1,5 +1,5 @@
 from .tools import abrir_arquivo, configuracoes, numerico, escreve_erros
-from utils.operar import Operacao
+from src.utils.operar import Operacao
 
 import configparser, threading, sys, json
 from datetime import datetime

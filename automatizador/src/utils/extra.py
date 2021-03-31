@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta
 from cryptography.fernet import Fernet
 import threading, json, time
-from utils.IQ import IQ_API
+from src.utils.IQ import IQ_API
 
 SIGNALS = 'config/sinais.txt'
 
