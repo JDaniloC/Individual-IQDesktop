@@ -3,7 +3,17 @@ from src.utils.extra import Extras
 from tkinter import *
 from tkinter import ttk
 import threading
- 
+
+class FloatVar(DoubleVar):
+    def get(self):
+        try:
+            value = self._tk.globalgetvar(self._name)
+            if type(value) == str:
+                value = value.replace(",", ".")
+            return float(value)
+        except Exception as e:
+            raise ValueError(str(e))
+
 class Sinais(Opcao_operacao):
     tipo_opcao = "SINAIS"
     def __init__(self, janela, gerais, tipo, output, 
@@ -20,11 +30,11 @@ class Sinais(Opcao_operacao):
         renderizada pelo método posicionar_widgets 
         '''
         self.desativar_delay = BooleanVar(value = False)
-        
+
         self.variaveis = {
-            "valor":       IntVar(value = 2),
-            "stopwin":     IntVar(value = 10),
-            "stoploss":    IntVar(value = 5),
+            "valor":       FloatVar(value = 2),
+            "stopwin":     FloatVar(value = 10),
+            "stoploss":    FloatVar(value = 5),
             
             "tendencia":   BooleanVar(value = False),
             "noticias":    BooleanVar(value = False),
@@ -66,9 +76,9 @@ class Sinais(Opcao_operacao):
                     "Gale na próxima": 
                         (self.variaveis["vez_gale"], ["Vela", "Entrada"]),
                     "Não operar com payout abaixo de:": 
-                        ["minimo", (0, 99, 5)],
+                        ["minimo", (0, 99, 1)],
                 },
-                "Notícias": {
+                "Notícias": {   
                     "Ativar notícias": self.variaveis['noticias'],
                     "Hora:": self.variaveis['noticias_hora'],
                     "Minuto:": self.variaveis['noticias_minuto']
@@ -95,7 +105,7 @@ class Sinais(Opcao_operacao):
                         (self.variaveis['tipo_tendencia'], 
                             ["Sma", "Velas"]),
                     "Período/velas da tendência SMA": 
-                        ["periodo_tendencia", (1, 21, 1)]
+                        ["periodo_tendencia", (1, 250, 1)]
                 }
             }
         ]
@@ -120,9 +130,9 @@ class Taxas(Opcao_operacao):
         self.desativar_delay = BooleanVar(value = False)
 
         self.variaveis = {
-            "valor":       IntVar(value = 2),
-            "stopwin":     IntVar(value = 10),
-            "stoploss":    IntVar(value = 5),
+            "valor":       FloatVar(value = 2),
+            "stopwin":     FloatVar(value = 10),
+            "stoploss":    FloatVar(value = 5),
             
             "tendencia":   BooleanVar(value = False),
             "noticias":    BooleanVar(value = False),
@@ -163,7 +173,7 @@ class Taxas(Opcao_operacao):
                     "Timeframe padrão":
                         (self.variaveis['tempo'], ["1", "5", "15", "30"]),
                     "Payout mínimo:": 
-                        ["minimo", (0, 99, 5)]
+                        ["minimo", (0, 99, 1)]
                 },
             },
             {
@@ -208,9 +218,9 @@ class MetaTrader(Opcao_operacao):
         self.desativar_delay = BooleanVar(value = False)
         
         self.variaveis = {
-            "valor":       IntVar(value = 2),
-            "stopwin":     IntVar(value = 10),
-            "stoploss":    IntVar(value = 5),
+            "valor":       FloatVar(value = 2),
+            "stopwin":     FloatVar(value = 10),
+            "stoploss":    FloatVar(value = 5),
 
             "tipo_conta":  StringVar(value = "Treino"), 
             "tipo_par":    StringVar(value = "Maior payout"), 
@@ -274,11 +284,11 @@ class MetaTrader(Opcao_operacao):
                         (self.variaveis['tipo_tendencia'], 
                             ["Sma", "Velas"]),
                     "Período/velas da tendência SMA": 
-                        ["periodo_tendencia", (1, 21, 1)],
+                        ["periodo_tendencia", (1, 250, 1)],
                     "Não entrar em notícias com toros maior que:": 
                         ["toros", (0, 3, 1)],
                     "Payout mínimo:": 
-                        ["minimo", (0, 99, 5)],
+                        ["minimo", (0, 99, 1)],
                     "Ativar tendência": self.variaveis["tendencia"],
                     "Ativar notícias": self.variaveis['noticias'],
                     "Hora:": self.variaveis['noticias_hora'],
@@ -306,9 +316,9 @@ class Estrategia(Opcao_operacao):
         self.desativar_delay = BooleanVar(value = False)
         
         self.variaveis = {
-            "valor":       IntVar(value = 2),
-            "stopwin":     IntVar(value = 10),
-            "stoploss":    IntVar(value = 5),
+            "valor":       FloatVar(value = 2),
+            "stopwin":     FloatVar(value = 10),
+            "stoploss":    FloatVar(value = 5),
             "paridade":    StringVar(value = "EURUSD"),
 
             "tipo_conta":  StringVar(value = "Treino"), 
@@ -347,7 +357,7 @@ class Estrategia(Opcao_operacao):
                         (self.variaveis["tipo_par"], 
                         ["Binaria", "Digital", "Maior payout"]),
                     "Payout mínimo:": 
-                        ["minimo", (0, 99, 5)],
+                        ["minimo", (0, 99, 1)],
                 },
                 "Scalper": {    
                     "Scalper Win": ["scalper_win", (0, 100, 10)],
@@ -393,7 +403,6 @@ class Estrategia(Opcao_operacao):
         ]
 
         self.posicionar_widgets(widgets)
-
 class Catalogador(Opcao_operacao):
     tipo_opcao = "CATALOGADOR"
     def __init__(self, janela, gerais, tipo, output, 
@@ -469,7 +478,7 @@ class Gerenciamento(Frame):
         self.FORECOLOR = forecolor
         
         super().__init__(janela, bg = self.BACKCOLOR)
-        self.pack(fill=X, pady=3)
+        self.pack(pady=3, fill = BOTH, expand = True)
         self.esquerda = Frame(self, bg = backcolor)
         self.direita = Frame(self, bg = backcolor)
         self.esquerda.pack(side = LEFT, expand = True, fill = BOTH)
@@ -480,7 +489,7 @@ class Gerenciamento(Frame):
         self.tipo_gale = StringVar(value = "Martingale")
         self.tipo_martin = StringVar(value = "Simples")
         self.tipo_stop = StringVar(value = "Movel")
-        self.on_ciclos_soros = BooleanVar(value = False)
+        self.tipo_soros = StringVar(value = "normal")
 
         self.options()
         self.carregar(config)
@@ -500,12 +509,15 @@ class Gerenciamento(Frame):
     e aumente o máximo de soros, para desativar qualquer
     soros, desative o ciclo de soros e zere o máximo de soros
         """, fg = self.FORECOLOR, bg = self.BACKCOLOR).pack()
-        local = self.gerar_radiobutton(
-            "Tipo de stoploss e ciclos de soros", 
-            ["Fixo", "Movel"], self.tipo_stop)
-        ttk.Checkbutton(local, text = "Ciclos de Soros",
-            variable = self.on_ciclos_soros
-        ).grid(row = 0, column = 2)
+        
+        local = Label(self.direita, 
+            fg = self.FORECOLOR, bg = self.BACKCOLOR)
+        self.gerar_radiobutton("Tipo de stoploss", 
+            ["Fixo", "Movel"], self.tipo_stop, local)
+        self.gerar_radiobutton("Tipo de soros",
+            ["Normal", "Ciclos"], self.tipo_soros, local)
+        local.pack(fill = BOTH, expand = True)
+        
         self.max_soros = self.gerar_escala("Máximo de soros")
         Label(self.direita, text = """
     As opções abaixo só serão ativadas se o gerenciamento
@@ -517,23 +529,30 @@ class Gerenciamento(Frame):
             "Seguro", "Simples", "Leve", "Agressivo"
         ], self.tipo_martin)
 
-    def gerar_radiobutton(self, label, options, variable):
-        local = LabelFrame(self.direita, text = label,
+    def gerar_radiobutton(self, label, options, variable,
+        master = None):
+        side = LEFT
+        if master == None: 
+            side = TOP
+            master = self.direita
+        local = LabelFrame(master, text = label,
             bg = self.BACKCOLOR, fg = self.FORECOLOR)
-        local.pack(expand = True)
+        local.pack(side = side, expand = True, fill = BOTH)
         row = 0
         for index, nome in enumerate(options):
             ttk.Radiobutton(local, text = nome, 
                 variable = variable, value = nome
             ).grid(row = row, column = index % 2, 
                 padx = 10, pady = 10)
+            local.columnconfigure(index % 2, weight=1)
+            local.rowconfigure(row, weight=1)
             if index == 1: row = 1
         return local
 
     def gerar_escala(self, label):
         local = LabelFrame(self.direita, text = label,
             bg = self.BACKCOLOR, fg = self.FORECOLOR)
-        local.pack(expand = True)
+        local.pack(fill = X, expand = True)
         escala = Scale(local, to = 10, 
             highlightthickness = 0, troughcolor='#73B5FA',
             bg = self.BACKCOLOR, fg = self.FORECOLOR,
@@ -549,12 +568,12 @@ class Gerenciamento(Frame):
             for ciclo_index, ciclo in enumerate(config["ciclos_soros"]):
                 for index, valor in enumerate(ciclo):
                     self.ciclos_soros[ciclo_index][index].set(valor)
-            self.on_ciclos_soros.set(config["on_ciclos_soros"])
             self.tipo_martin.set(config["tipo_martin"])
             self.max_soros.set(config["max_soros"])
             self.tipo_gale.set(config["tipo_gale"])
             self.tipo_stop.set(config["tipo_stop"])
             self.max_gale.set(config["max_gale"])
+            self.tipo_soros.set(config["tipo_soros"])
         except Exception as e: print(e)
         finally:
             config["max_gale"] = self.max_gale
@@ -564,19 +583,20 @@ class Gerenciamento(Frame):
             config["tipo_martin"] = self.tipo_martin
             config["ciclos_gale"] = self.ciclos_gale
             config["ciclos_soros"] = self.ciclos_soros
-            config["on_ciclos_soros"] = self.on_ciclos_soros
+            config["tipo_soros"] = self.tipo_soros
 
     def posicionar_widgets(self, text):        
         lista_vars = []
         container = LabelFrame(self.esquerda, text = text, 
             bg = self.BACKCOLOR, fg = self.FORECOLOR)
         text = "gale" if text == "Ciclos de Gales" else "mão"
-        container.pack(fill = Y, expand = True, pady = 5)
+        container.pack(fill = BOTH, expand = True, pady = 5)
         for ciclo in range(1, 10):
             lista_vars.append([])
             for gale in range(11):
                 if ciclo == 1 and gale != 10:
-                    Label(container, text = f"{gale + 1}° {text}", 
+                    title = f"{gale}° {text}" if gale != 0 else "Entrada"
+                    Label(container, text = title, 
                         bg = self.BACKCOLOR, fg = self.FORECOLOR
                     ).grid(row = 0, column = gale + 1)
                 if gale == 0:
@@ -588,4 +608,6 @@ class Gerenciamento(Frame):
                     Entry(container, width = 10,
                         textvariable = lista_vars[-1][-1],
                     ).grid(row = ciclo, column = gale, padx = 5, pady = 5)
+                container.columnconfigure(gale, weight=1)
+            container.rowconfigure(ciclo, weight=1)
         return lista_vars

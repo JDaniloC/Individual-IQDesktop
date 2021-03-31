@@ -174,12 +174,11 @@ def carregar_gerais(path = LOCALCONFIG):
             lambda x: StringVar(value = x), StringVar(value = ""))
     for opcao in ["max_gale", "max_soros"]:
         atualizar(config, arquivo, "GERENCIAMENTO", opcao, int, 0)
-    for opcao in ["tipo_gale", "tipo_martin", "tipo_stop"]:
+    for opcao in ["tipo_gale", "tipo_martin", 
+        "tipo_stop", "tipo_soros"]:
         atualizar(config, arquivo, "GERENCIAMENTO", opcao, 
             lambda x: x.capitalize())
     for opcao in ["ciclos_soros", "ciclos_gale"]:
         atualizar(config, arquivo, "GERENCIAMENTO", opcao,
             lambda x: json.loads(x), [])
-    atualizar(config, arquivo, "GERENCIAMENTO", "on_ciclos_soros", 
-        lambda x: x.capitalize() == "True", False)
     return config

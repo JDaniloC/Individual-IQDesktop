@@ -47,7 +47,7 @@ class Config(Frame):
             "Senha": None
         }
 
-        self.pack(fill=X, padx=5, pady=5)
+        self.pack(fill=BOTH, expand = True, padx=5, pady=5)
         
         estilo = ttk.Style()
         estilo.configure("TLabel",
@@ -104,10 +104,11 @@ class Config(Frame):
         panel = ttk.Label(welcome_view, image = imagem)
         panel.image = imagem
         panel.pack(pady = 10)
-        ttk.Label(
-            welcome_view, text = BOT_NAME, 
-            font = ("Courier", 24)
-        ).pack(pady = 5)
+        if BOT_NAME != "":
+            ttk.Label(
+                welcome_view, text = BOT_NAME, 
+                font = ("Courier", 24)
+            ).pack(pady = 5)
         
         self.validade = ttk.Label(welcome_view, text = mensagem)
         self.validade.pack(pady = 5)
@@ -226,11 +227,11 @@ class Config(Frame):
 
         # Lado direito
         lado_direito = ttk.Label(self.conta)
-        lado_direito.pack(side = RIGHT, padx = 20)
+        lado_direito.pack(side = RIGHT, padx = 20, fill = Y)
         entradas_frame = LabelFrame(
             lado_direito, text = "Entradas",
             bg = BACKCOLOR, fg = FORECOLOR)
-        entradas_frame.pack()
+        entradas_frame.pack(expand = True, fill = Y)
         
         ttk.Label(entradas_frame, 
             text = "01/01/2000 EURUSD 13:00 PUT M1   |   Taxa: EURUSD 1.12345"
@@ -239,7 +240,7 @@ class Config(Frame):
         self.lista_entradas = Text(
             entradas_frame, width = 45, height = 30)
         self.lista_entradas.pack(
-            expand = True, fill = 'both')
+            expand = True, fill = BOTH)
         self.adicionar_entradas(SIGNALSFILE)
         
         opcoes = ttk.Label(lado_direito)
@@ -319,25 +320,25 @@ bot no telegram antes de iniciar o bot.
             output.config(yscrollcommand = scroll.set, justify = CENTER)
             
             local_operacao.pack(
-                side = LEFT, padx = 10, fill = Y, expand = True)
+                side = LEFT, padx = 10, fill = BOTH, expand = True)
             output.pack(side = LEFT, fill = BOTH, expand = True)
-            scroll.pack(side = RIGHT, fill = Y, expand = True)
+            scroll.pack(side = RIGHT, fill = Y)
 
             return output
 
         def widget_resultado(local, tipo):
             local_resultados = ttk.Label(local)
             local_resultados.pack(
-                side = RIGHT, padx = 10, expand = True, fill = Y)
+                side = RIGHT, padx = 10, expand = True, fill = BOTH)
 
             if tipo != "Taxas":
                 tabela = self.forma_tabela(local_resultados, [
-                    ("data", "Data", 80),
-                    ("hora", "Hora", 50),
-                    ("moeda", "Moeda", 100),
-                    ("ordem", "Ordem", 60),
-                    ("timeframe", "Time", 40),
-                    ("resultado", "Resultado", 60)
+                    ("data", "Data", 100),
+                    ("hora", "Hora", 70),
+                    ("moeda", "Moeda", 120),
+                    ("ordem", "Ordem", 80),
+                    ("timeframe", "Time", 60),
+                    ("resultado", "Resultado", 80)
                 ])
             else:
                 tabela = self.forma_tabela(local_resultados, [
@@ -398,7 +399,7 @@ bot no telegram antes de iniciar o bot.
         novo_local = ttk.Label(self.abas)
         self.abas.add(novo_local, text = "Catalogação")
         cima = ttk.Label(novo_local)
-        cima.pack(fill = Y, expand = True)
+        cima.pack(fill = BOTH, expand = True)
 
         output = widget_trade(cima)
         operacao_btn = ttk.Button(
@@ -422,10 +423,10 @@ bot no telegram antes de iniciar o bot.
 
         vsb = ttk.Scrollbar(
             local, orient="vertical", command=tabela.yview)
-        vsb.pack(side='right', fill='y')
+        vsb.pack(side=RIGHT, fill=Y)
         
         tabela.configure(yscrollcommand=vsb.set)
-        tabela.pack(side='left', expand = True, fill = 'both')
+        tabela.pack(side=LEFT, expand = True, fill = BOTH)
 
         return tabela
 

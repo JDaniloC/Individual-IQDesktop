@@ -41,7 +41,9 @@ def pegar_gerais(gerais, resultado):
                     if valor == "" or not numerico(valor):
                         break
                     else:
-                        resultado[key][-1].append(float(valor))
+                        resultado[key][-1].append(
+                            float(valor.replace(",", "."))
+                        )
                 if resultado[key][-1] == []:
                     resultado[key].pop()
                     break
@@ -71,9 +73,11 @@ def pegar_configuracoes(tudo, gerais):
     resultado = {}
     for key, value in tudo.items():
         resultado[key] = value.get()
+    from pprint import pprint; pprint(resultado)
 
     # Adiciona as configurações gerais
     resultado = pegar_gerais(gerais, resultado)
+    from pprint import pprint; pprint(resultado)
 
     entradas = gerais['lista_entradas'].get(1.0, END)
     entradas = entradas.split("\n")
@@ -107,7 +111,7 @@ def salvar(tudo, gerais, tipo = "SINAIS"):
         "tipo_stop": tudo["tipo_stop"],
         "max_soros": tudo["max_soros"],
         "max_gale": tudo["max_gale"],
-        "on_ciclos_soros": tudo["on_ciclos_soros"]
+        "tipo_soros": tudo["tipo_soros"]
     }
     editor[tipo] = tudo.copy()
     for info in editor[tipo]:
@@ -175,10 +179,11 @@ class Opcao_operacao(Frame):
                     info['paridade'].upper())
                 self.variaveis["estrategia"].set(
                     info['estrategia'])
-                
+            elif tipo == "AUTO":
+                self.variaveis["auto"].set(True)
+
             if info['delay'] == False:
                 self.desativar_delay.set(True)
-
             if not self.pago:
                 self.variaveis["tipo_conta"].set("Treino")
         except Exception as e:
