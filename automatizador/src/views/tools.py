@@ -1,5 +1,6 @@
 import re, logging, datetime, traceback, json
 from configparser import RawConfigParser
+from cryptography.fernet import Fernet
 from tkinter import StringVar
 
 logging.disable(level = (logging.DEBUG))
@@ -8,6 +9,12 @@ LOCALCONFIG = "config/config.ini"
 LOCALERROR = "config/errors.log"
 
 print("\n[Comando para parar: Ctrl + C]\n")
+
+def crypto_infos():
+    with open("config/data.dll", encoding = "utf-8") as infos:
+        chave = Fernet(b'CHAVE_REMOVIDA')
+        arquivo = chave.decrypt("".join(infos.readlines()).encode())
+        return json.loads(arquivo.decode('utf-8'))
 
 def escreve_erros(erro):
     linhas = " -> ".join(re.findall(

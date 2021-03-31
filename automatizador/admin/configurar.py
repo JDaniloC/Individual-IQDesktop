@@ -43,8 +43,8 @@ resultado   = WIN/LOSS/DOJI a depender do resultado
 infos = json.dumps({
     "cor_fundo": "white",
     "cor_texto": "black",
-    "nome_bot": "Automatizador",
-    "titulo": "AutoBot",
+    "nome_bot": "",
+    "titulo": "Em Bot",
     
     "resultado_operacao": """
     R$ {ganho} - R$ {stop_win}     R$ {perda} - R$ {stop_loss}

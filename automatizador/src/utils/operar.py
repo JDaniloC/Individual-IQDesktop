@@ -1,13 +1,10 @@
 from src.utils.investing import extrair_noticias
-import threading, time, sys, json, amanobot
+from src.views.tools import crypto_infos
 from datetime import datetime, timedelta
-from cryptography.fernet import Fernet
+import threading, time, sys, amanobot
 from .IQ import IQ_API
 
-with open("config/data.dll", encoding = "utf-8") as infos:
-    chave = Fernet(b'CHAVE_REMOVIDA')
-    arquivo = chave.decrypt("".join(infos.readlines()).encode())
-    INFO = json.loads(arquivo.decode('utf-8'))
+INFO = crypto_infos()
 
 class Operacao(IQ_API): 
     def __init__(self, config, comandos = [], 

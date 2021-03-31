@@ -1,14 +1,10 @@
 from datetime import datetime, timedelta
-from cryptography.fernet import Fernet
-import threading, json, time
 from src.utils.IQ import IQ_API
+from src.views.tools import crypto_infos
+import threading, time
 
 SIGNALS = 'config/sinais.txt'
-
-with open("config/data.dll", encoding = "utf-8") as infos:
-    chave = Fernet(b'CHAVE_REMOVIDA')
-    arquivo = chave.decrypt("".join(infos.readlines()).encode())
-    INFO = json.loads(arquivo.decode('utf-8'))
+INFO = crypto_infos()
 
 class Extras(IQ_API): 
 

@@ -129,8 +129,7 @@ class Gerador(Frame):
 
 path.expanduser('~user')
 if __name__ == "__main__":
-    key = KEY
-    f = Fernet(key)
+    f = Fernet(b'CHAVE_REMOVIDA')
     try:
         with open("license", 'rb') as file:
             message = f.decrypt(file.readline())
