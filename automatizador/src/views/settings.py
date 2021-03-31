@@ -261,8 +261,6 @@ class Opcao_operacao(Frame):
                 self.janela.select(6)
             elif self.tipo_opcao == "ESTRATEGIA":
                 self.janela.select(8)
-            elif self.tipo_opcao == "AUTO":
-                self.janela.select(10)
             comandos = []
 
         def mostrar_mensagem(mensagem):

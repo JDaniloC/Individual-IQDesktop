@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta
 from src.utils.IQ import IQ_API
-from src.views.tools import crypto_infos
+from src.views.tools import abrir_arquivo, crypto_infos
 import threading, time
 
 SIGNALS = 'config/sinais.txt'
@@ -114,7 +114,9 @@ class Extras(IQ_API):
 
         self.mostrar_mensagem('\n\n')
         open(SIGNALS, 'w')
-        
+
+        hoje = datetime.now().strftime('%d/%m/%Y')
+        entradas = []
         for par in catalogacao:
             for horario in sorted(catalogacao[par]):
                 ok = False		
@@ -138,5 +140,19 @@ class Extras(IQ_API):
                             msg += ' | MG ' + str(i+1) + ' N/A N/A' 
                                 
                     self.mostrar_mensagem(msg)	
-                    open(SIGNALS, 'a').write(f"{datetime.now().strftime('%d/%m/%Y')} {horario} {par} {catalogacao[par][horario]['dir'].strip()} M{timeframe}\n")
-        self.mostrar_mensagem("Fim da catalogação")
+                    direction = catalogacao[par][horario]['dir'].strip()
+                    entradas.append(f"{hoje} {horario} {par} {direction} M{timeframe}\n")
+        self.mostrar_mensagem(f"Ordenando entradas às {len(entradas)} entradas.")
+        comandos = abrir_arquivo(entradas)
+        computadas = 0
+        with open(SIGNALS, 'w') as file:
+            for comando in comandos:
+                hora, minuto = comando['hora']
+                datahora = datetime.now().replace(hour = hora, minute = minuto)
+                if datahora.timestamp() > time.time():
+                    timeframe = comando['timeframe']
+                    paridade = comando['par']
+                    ordem = comando['ordem']
+                    file.write(f"{datahora.strftime('%d/%m/%Y %H:%M')} {paridade} {ordem} M{timeframe}\n")
+                    computadas += 1
+        self.mostrar_mensagem(f"Fim da catalogação, ainda há {computadas} entradas para se operar.")
