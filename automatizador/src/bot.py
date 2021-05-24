@@ -68,26 +68,25 @@ class Config(Frame):
             args=(self,), daemon = True
         ).start()
 
-    # def autenticar_licenca(self, email):
-    #     if email == "" or self.pago:
-    #         return
-    #     try:
-    #         response = requests.get(
-    #             "https://licenciador.tk/clients", 
-    #             params = {
-    #                 "email": email, "bot": "frankstein"
-    #         }).json()
-    #         print(response)
-    #         if email in response:
-    #             tempo_restante = response[email]["timestamp"] - time.time()
-    #         else:
-    #             tempo_restante = -1
-    #     except Exception as e:
-    #         print(e)
-    #         tempo_restante = -1
-    #     mensagem, tipo = devolve_restante(tempo_restante)
-    #     self.validade["text"] = mensagem
-    #     self.pago = tipo == "pago"
+    def autenticar_licenca(self, email):
+        if email == "" or self.pago:
+            return
+        try:
+            response = requests.get(
+                "https://licenciador.tk/clients", 
+                params = {
+                    "email": email, "bot": "frankstein"
+            }).json()
+            if email in response:
+                tempo_restante = response[email]["timestamp"] - time.time()
+            else:
+                tempo_restante = -1
+        except Exception as e:
+            print(e)
+            tempo_restante = -1
+        mensagem, tipo = devolve_restante(tempo_restante)
+        self.validade["text"] = mensagem
+        self.pago = tipo == "pago"
 
     def widgets_login(self, email, mensagem):
         '''
@@ -149,8 +148,8 @@ class Config(Frame):
             command = self.selecionar_licenca
         ).pack(side = LEFT)
 
-        # threading.Thread(target = self.autenticar_licenca, 
-        #     args = (email,), daemon = True).start()
+        threading.Thread(target = self.autenticar_licenca, 
+            args = (email,), daemon = True).start()
 
     def selecionar_licenca(self):
         mensagem, email, tipo, caminho = procurar_licenca(askdirectory())
@@ -200,8 +199,8 @@ class Config(Frame):
             else:
                 for widget in self.winfo_children():
                     widget.forget()
-                # if not self.pago: 
-                #     self.autenticar_licenca(self.email)
+                if not self.pago: 
+                    self.autenticar_licenca(self.email)
                 self.criar_dashboard()
         else:
             messagebox.showinfo(

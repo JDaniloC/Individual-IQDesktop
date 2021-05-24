@@ -17,14 +17,14 @@ if sys.platform == "win32":
     base = "Win32GUI"
 
 setup(  
-    name = "Em Trader Bot",
-    version = "5.5",
+    name = "Em Bot",
+    version = "5.9",
     description = "Automatizador de entradas na IQ Option",
     options = {
         "build_exe": build_exe_options
     },
     executables = [Executable(
-        "bot.py", base=base, 
+        "main.py", base=base, 
         icon = "assets/icone.ico"
     )]
 )

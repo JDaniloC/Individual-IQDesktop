@@ -117,7 +117,7 @@ def numerico(x):
     Verifica se a string pode ser convertida para float
     '''
     try:
-        float(x)
+        float(x.replace(",", "."))
         return True
     except: return False
 
