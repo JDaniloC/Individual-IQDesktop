@@ -73,9 +73,9 @@ class Config(Frame):
             return
         try:
             response = requests.get(
-                "https://licenciador.tk/clients", 
+                "https://licenciador.vercel.app/api/clients", 
                 params = {
-                    "email": email, "bot": "frankstein"
+                    "email": email, "botName": "frankstein"
             }).json()
             if email in response:
                 tempo_restante = response[email]["timestamp"] - time.time()

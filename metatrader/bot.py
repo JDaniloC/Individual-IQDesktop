@@ -7,7 +7,6 @@ except:
     from cryptography.fernet import Fernet
 from os import listdir, system
 from datetime import datetime, timedelta
-from pprint import pprint
 
 from tkinter import *
 from tkinter import messagebox

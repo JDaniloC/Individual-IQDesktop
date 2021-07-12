@@ -1,21 +1,20 @@
 from iqoptionapi.stable_api import IQ_Option
 from datetime import datetime, timedelta
-import time, csv, numpy, requests, json
 from src.views.tools import escreve_erros
 from pathlib import Path
+import time, csv, numpy
 
 class IQ_API:
-    def __init__(self, login, senha, output, informacoes):
+    def __init__(self, login, senha):
         '''
         Recebe o login, e tenta se conectar
         '''
-        self.INFO = informacoes
-
-        self.saida = output
+        self.payout_cache = {}
         self.API = IQ_Option(login, senha)
         if not self.conectar():
             raise ConnectionError(" ❌ Não conseguiu se conectar, reveja a senha ❌ ")
 
+    def mostrar_mensagem(self, msg): print(msg)
     def conectar(self, tentativas = 5):
         '''
         Método para se conectar a plataforma.
@@ -31,10 +30,10 @@ class IQ_API:
         self.API.connect()
         for tentativas in range(tentativas):
             if self.API.check_connect():
-                self.saida("✅ Conectado com sucesso ✅")
+                self.mostrar_mensagem("✅ Conectado com sucesso ✅")
                 return True
             else:
-                self.saida(" ⏱ Tentando se conectar ⏱")
+                self.mostrar_mensagem(" ⏱ Tentando se conectar ⏱")
                 self.API.connect()
                 time.sleep(1)
         return False
@@ -43,44 +42,72 @@ class IQ_API:
         '''
         Muda para a conta treino
         '''
-        self.saida(" - Usando a conta treino -\n")
-        self.API.change_balance("PRACTICE")
+        if self.API.get_balance_mode() != "PRACTICE":
+            self.mostrar_mensagem(" - Usando a conta treino -\n")
+            self.API.change_balance("PRACTICE")
     
     def mudar_real(self):
         '''
         Muda para a conta real
         '''
-        self.saida(" - Usando a conta real -\n")
-        self.API.change_balance("REAL")
+        if self.API.get_balance_mode() != "REAL":
+            self.mostrar_mensagem(" - Usando a conta real -\n")
+            self.API.change_balance("REAL")
+
+    def add_payout_cache(self, paridade, modalidade, payout):
+        if paridade not in self.payout_cache:
+            self.payout_cache[paridade] = {
+                "binary": 0, "digital": 0
+            }
+        paridade = paridade.upper()
+        self.payout_cache[paridade][modalidade] = payout
 
     def payout_digital(self, paridade):
         '''
         Devolve o payout de uma paridade digital
         '''
         try:
-            return self.API.get_digital_payout(paridade) / 100
+            payout = self.API.get_digital_payout(paridade) / 100
+            self.add_payout_cache(paridade, "digital", payout)
+            return payout
         except:
             return False
 
-    def payout_binaria(self, par, tempo = 1):
+    def payout_binaria(self, paridade, tempo = 1):
         '''
         Devolve o payout de uma paridade binária
-        caso não tem esse par, então devolve False
+        caso não tiver este par, então devolve False
         '''
         payouts = self.API.get_all_profit()
-        valor = payouts.get(par)
+        valor = payouts.get(paridade)
         if valor == None:
-            return False
-        if tempo > 5:
-            return valor['binary'] if valor.get(
-                "binary"
-            ) else False
+            result = False
         else:
-            return valor['turbo'] if valor.get(
-                "turbo"
-            ) else False
+            if tempo > 5:
+                result = valor['binary'] if valor.get(
+                    "binary"
+                ) else False
+            else:
+                result = valor['turbo'] if valor.get(
+                    "turbo"
+                ) else False
+        self.add_payout_cache(paridade, "binary", result)
+        return result
 
-    def abertas(self, paridades = False):
+    def abertas(self):
+        paridades = { "turbo": [], "binary": [] }
+        abertas = self.API.get_all_open_time()
+        turbo = abertas["turbo"]
+        digital = abertas["digital"]
+        binaria = abertas["binary"]
+        paridades["turbo"] = set(
+            [x for x in turbo if turbo[x]["open"]] + 
+            [x for x in digital if digital[x]["open"]])
+        paridades["binary"] = set([x for x in binaria if binaria[x]["open"]])
+        paridades["binary"] = paridades["binary"].intersection(paridades["turbo"])
+        return paridades
+
+    def payout_abertas(self, paridades = False):
         '''
         Verifica se a paridade está aberta e devolve o profit
         de forma que seja otimizado, devolvendo ambos os tipos
@@ -113,12 +140,13 @@ class IQ_API:
                 paridades = list(abertas["binary"].keys())
             todos_binary = self.API.get_all_profit()
             if abertas == None or todos_binary == None:
-                self.saida(" ❌ Algo deu errado, se conectando novamente. ❌")
+                self.mostrar_mensagem(
+                    " ❌ Algo deu errado, se conectando novamente. ❌")
                 self.conectar()
             else:
                 break
         if abertas == None or todos_binary == None:
-            self.saida(" ❌❌ Reinicie o bot ❌❌")
+            self.mostrar_mensagem(" ❌❌ Reinicie o bot ❌❌")
             return None
 
         for tipo_binaria in ['turbo', 'binary']:
@@ -146,7 +174,7 @@ class IQ_API:
                     payouts["digital"][par] = [
                         True, round(payout_digital / 100, 2)]
                 else:
-                    self.saida(
+                    self.mostrar_mensagem(
         f" [ ❗️] Não consegui pegar o payout de {par} [ ❗️]")
                     payouts['digital'][par] = [True, 0.7]
             else:
@@ -160,24 +188,6 @@ class IQ_API:
 
         return payouts
     
-    def top_ranking(self, quantidade, filtro = "Worldwide"):
-        '''
-        Devolve a lista de ID's do top ranking ou uma lista vazia.
-        '''
-        ranking = []
-        contador = 0
-        while contador < 2 and ranking == []:
-            ranking = self.API.get_leader_board(filtro, 1, quantidade, 0)
-            contador += 1
-
-        if ranking == []:
-            self.saida(
-                " [❗️] Não consegui pegar os top ranking [❗️]")
-            return []
-        else:
-            return [ranking['result']['positional'][trader]['user_id']
-                for trader in ranking['result']['positional']]
-   
     def ordem(self, paridade, direcao = "call", tempo = 1, 
         valor = 1, tipo = "binary", bloqueador = None, 
         delay = False, scalper = False, trying = False):
@@ -198,48 +208,63 @@ class IQ_API:
         hora_atual = datetime.fromtimestamp(
             datetime.utcnow().timestamp() - 10800)
 
+        if self.config.get('prestoploss', False) and (
+            self.perda_total - valor <= -self.stoploss):
+            self.mostrar_mensagem("❌ Pré-stoploss: Fim da operação ❌")
+            self.verificar_stop(True)
+            return 'error', 0, tipo
+        elif self.config.get('prestopwin', 0) > 0:
+            missing = (100 - self.config['prestopwin']) / 100
+            if self.ganho_total >= self.stopwin * missing:
+                self.mostrar_mensagem("✅ Pré-stopwin: Fim da operação ✅")
+                self.verificar_stop(True)
+                return 'error', 0, tipo
+
         if tipo == "binary" and tempo == 5:
             atual = datetime.utcnow()
             if ((atual.minute % 5 == 4 and atual.second < 30) 
                 or atual.minute % 5 < 4): 
                 tempo = 5 - (atual.minute % 5)
 
-        if bloqueador != None:
-            with bloqueador:
-                if tipo == "binary":
-                    status, identificador = self.API.buy(valor, paridade, direcao, tempo)
-                else:
-                    status, identificador = self.API.buy_digital_spot(paridade, valor, direcao, tempo)
-        else:
+        with bloqueador:
             if tipo == "binary":
-                status, identificador = self.API.buy(valor, paridade, direcao, tempo)
+                status, identificador = self.API.buy(
+                    valor, paridade, direcao, tempo)
             else:
-                status, identificador = self.API.buy_digital_spot(paridade, valor, direcao, tempo)
-            
+                status, identificador = self.API.buy_digital_spot(
+                    paridade, valor, direcao, tempo)
+
         if not status:
             if tipo == "digital":
                 identificador = str(identificador['message'])
             else: identificador = str(identificador)
-            self.saida(identificador)
-            if "active_suspended" in identificador and not trying:
+            self.mostrar_mensagem("❌ Não consegui operar: " + identificador)
+            
+            if not trying:
                 if self.tipo != "auto": 
-                    self.tipo = ("binary" if 
-                        self.tipo == "digital" else "digital")
-                return self.ordem(paridade, direcao, tempo, valor, 
-                "binary" if tipo == "digital" else "digital", 
-                bloqueador, delay, scalper, True)
-            self.saida(
-    f"❌ {paridade}-{tipo} {direcao} fechada ou máximo de operações ❌")
-            return "error", 0
+                    self.tipo = "binary" if self.tipo == "digital" else "digital"
+                self.mostrar_mensagem("❌ Erro na operação, tentando operar na " + 
+                    ("binária" if tipo == "digital" else "digital"))
+                tipo = "binary" if tipo == "digital" else "digital"
+                
+                opcoes_modalidade = self.payout_cache.get(paridade.upper())
+                payout_modalidade = opcoes_modalidade.get(tipo) if opcoes_modalidade else 1
+                payout_atual = round(payout_modalidade * 100) if payout_modalidade else -1
+                if payout_atual >= self.config['minimo']:
+                    return self.ordem(paridade, direcao, tempo, valor, 
+                        tipo, bloqueador, delay, scalper, True)
+                else:
+                    self.mostrar_mensagem(f"Payout na {tipo} está abaixo do aceitável {payout_atual}% < {self.config['minimo']}%")
+            return "error", 0, tipo
 
-        self.saida(
-f"{paridade}-{tipo} {direcao.upper()} ${round(valor, 2)} M{tempo}")
-
+        self.mostrar_mensagem(self.format_dir(
+            f"❇️ {paridade} | {tipo.capitalize()} | M{tempo} | $ {round(valor, 2)} | {direcao.upper()}"))
+        
         lucro = 0
         if delay == False:
             # Versão que pega no histórico
             if tipo == "binary":
-                resultado, lucro = self.API.check_win_v4(identificador) # binary
+                resultado, lucro = self.API.check_win_v4(identificador) 
             else:
                 if scalper:
                     self.API.subscribe_strike_list(paridade, 1)
@@ -258,9 +283,10 @@ f"{paridade}-{tipo} {direcao.upper()} ${round(valor, 2)} M{tempo}")
                     resultado = "equal"
         else:
             # Versão que pega na hora
-            resultado, lucro = self.API.check_win_v5(identificador, tipo, delay)
+            resultado, lucro = self.API.check_win_v5(
+                identificador, tipo, delay)
 
-        self.saida(self.INFO["operacao"].format(
+        self.mostrar_mensagem(self.INFO["operacao"].format(
             resultado = resultado.capitalize(), par = paridade, 
             tipo = tipo, direcao = direcao.upper(), 
             tempo = tempo, hora = hora_atual.strftime("%H:%M"),
@@ -268,7 +294,7 @@ f"{paridade}-{tipo} {direcao.upper()} ${round(valor, 2)} M{tempo}")
             **self.formatar()
         ))
 
-        return resultado, lucro
+        return resultado, round(lucro, 2), tipo
 
     def scalper(self, identificador, valor, infos):
         aberto = True
@@ -324,7 +350,7 @@ f"{paridade}-{tipo} {direcao.upper()} ${round(valor, 2)} M{tempo}")
             and diferenca > 0) or (
             direcao.lower() == "put" 
             and diferenca < 0) else False
-
+    
     def entradas_metatrader(self):
         '''
         Abre o arquivo na pasta do metatrader
@@ -347,37 +373,9 @@ f"{paridade}-{tipo} {direcao.upper()} ${round(valor, 2)} M{tempo}")
                 procurando = True
         return False
     
-    def pegar_velas(self, par, timeframe, quantidade, fim = None):
-        if fim == None:
-            fim = time.time()
-        return [
-            x['close'] for x in self.API.get_candles(
-            par, timeframe, quantidade, fim)
-        ]
-    
     @staticmethod
-    def catalogar(timeframe, gale):
-        def traduzir(estrategia):
-            maioria = "Minoria"
-            pedaco = estrategia.capitalize().split()
-            if len(pedaco) == 2 and pedaco[1] == "maioria":
-                estrategia = pedaco[0]
-                maioria = "Maioria"
-            if pedaco[0] == "Milhão":
-                estrategia = "Milhão"
-            elif "Mhi" == estrategia[:3]:
-                estrategia = estrategia.upper()
-            return estrategia, maioria
+    def format_dir(text): return text.replace("CALL", "⬆️").replace("PUT", "⬇️")
 
-        if   gale == "2": gale = "porcentagemGale2"
-        elif gale == "1": gale = "porcentagemGale1"
-        else:             gale = "porcentagemWinDePrimeira"
-        data = requests.get(f"https://catalogador.ml/api/{gale}/{timeframe}")
-        try:
-            resultado = json.loads(data.text)['Todos']
-            for estrategia in resultado:
-                return estrategia[1].upper(), traduzir(estrategia[2])
-        except: return "EURUSD", ("MHI", False)
     @staticmethod
     def esperarAte(horas, minutos, segundos = 0, data = (), tolerancia = 0, output = False):
         '''
@@ -404,7 +402,7 @@ f"{paridade}-{tipo} {direcao.upper()} ${round(valor, 2)} M{tempo}")
                 alvo = alvo.fromtimestamp(
                     alvo.timestamp() + tolerancia
                 )
-                output(f"\n ⏳ Esperando para fazer a operação das {alvo.strftime('%d/%m/%Y %H:%M:%S')} ⏳")
+                output(f"\n ⏳ Próxima operação às {alvo.strftime('%H:%M:%S')} ⏳")
             time.sleep(segundos)
             return True
         if segundos > (-10 - tolerancia):
@@ -428,6 +426,7 @@ f"{paridade}-{tipo} {direcao.upper()} ${round(valor, 2)} M{tempo}")
             valor: entrada do valor
             lucro: alvo inicial
         '''
+
         if type(tipo_martin) == float:
             return round(valor * tipo_martin, 2)
         tipo_martin = tipo_martin.lower()
@@ -439,21 +438,25 @@ f"{paridade}-{tipo} {direcao.upper()} ${round(valor, 2)} M{tempo}")
             return (abs(perca) + lucro) / payout
         elif tipo_martin == "seguro":
             return round(abs(perca)/payout, 2)
+        elif tipo_martin == "percent":
+            return round(abs(perca) * lucro / payout, 2)
         else:
             return round((abs(perca) + abs(perca) * lucro)/payout, 2)
 
-    @staticmethod
-    def esperar_proximo_minuto(minutos = 1):
-        time.sleep((datetime.now() + timedelta(
+    def esperar_proximo_minuto(self, minutos = 1):
+        correcao = self.config.get('correcao', 0)
+        espera = (((datetime.now() + timedelta(
             seconds = 50 * minutos)
-        ).replace(second = 58).timestamp() - time.time())
+        ).replace(second = 56) - timedelta(seconds = correcao)
+        ).timestamp() - time.time()) % 60
+        self.display_time(round(espera))
+        print("Esperando", round(espera), "segundos.")
 
-    def istime(self, string):
-        '''
-        Verifica se é numérico (timestamp)
-        '''
+        time.sleep(espera)
+
+    def is_number(self, number):
         try:
-            float(string)
+            float(number)
             return True
         except:
             return False

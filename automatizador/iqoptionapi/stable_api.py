@@ -350,6 +350,8 @@ class IQ_Option:
     def get_all_profit(self):
         all_profit = nested_dict(2, dict)
         init_info = self.get_all_init()
+        if not init_info: return {}
+        
         for actives in init_info["result"]["turbo"]["actives"]:
             name = init_info["result"]["turbo"]["actives"][actives]["name"]
             name = name[name.index(".") + 1:len(name)]
@@ -506,8 +508,13 @@ class IQ_Option:
             try:
                 self.api.getcandles(
                     OP_code.ACTIVES[ACTIVES], interval, count, endtime)
-                while self.check_connect and self.api.candles.candles_data == None:
-                    pass
+                contador = 0
+                while self.check_connect() and self.api.candles.candles_data == None:
+                    time.sleep(0.1)
+                    contador += 1
+                    if contador == 20:
+                        logging.error('**error** (get_candles) sem velas')
+                        return []
                 if self.api.candles.candles_data != None:
                     break
             except:
@@ -515,7 +522,7 @@ class IQ_Option:
                 logging.error('**error** (get_candles) precisa se reconectar')
                 self.connect()
                 if cont == 5:
-                    return None
+                    return []
 
         return self.api.candles.candles_data
 

@@ -4,7 +4,6 @@ from investing import extrair_noticias
 import csv, time, sys
 from datetime import datetime, timedelta
 from pathlib import Path
-from pprint import pprint
 
 def mostra_mensagem(output, mensagem):
     print(mensagem)
@@ -227,7 +226,6 @@ def log_to_csv(IQOPT, MQL_DATA_PATH, info, output, noticias, progresso):
     for row in csv_reader:
 
         if(delay <= int(row[0])):
-            pprint(row)
             if info['noticias'] and not verificar_noticias(
                 output, row[1], noticias, info):
                 continue

@@ -1,7 +1,6 @@
 from IQ import IQ_API
-import getpass, time, sys
+import time, sys
 from datetime import datetime
-from pprint import pprint
 from tkinter import END
 
 def conectar(email, senha):
@@ -219,7 +218,6 @@ class IQ_BOT(IQ_API):
                 "to": datetime.fromtimestamp(vela["to"]).strftime("%H:%M"),
                 "dir": "CALL" if direcao > 0 else "PUT" if direcao < 0 else "DOJI"
             }
-            pprint(infos)
         return [
             1 if x['close'] - x['open'] > 0 else 
             0 if x['close'] - x['open'] == 0 else 

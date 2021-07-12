@@ -16,7 +16,6 @@ from tkinter import ttk as t
 
 from bot import conectar
 import threading, configparser
-from pprint import pprint
 
 BOTNAME = "EM trader Bot"
 BACKCOLOR = "white"

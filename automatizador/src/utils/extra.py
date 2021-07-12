@@ -1,10 +1,9 @@
 from datetime import datetime, timedelta
 from src.utils.IQ import IQ_API
-from src.views.tools import abrir_arquivo, crypto_infos
+from src.views.tools import abrir_arquivo
 import threading, time
 
 SIGNALS = 'config/sinais.txt'
-INFO = crypto_infos()
 
 class Extras(IQ_API): 
 
@@ -14,8 +13,7 @@ class Extras(IQ_API):
         self.config = config
         self.output = output
 
-        super().__init__(
-            config['email'], config['senha'], self.mostrar_mensagem, INFO)
+        super().__init__(config['email'], config['senha'])
         self.mudar_treino()
 
     def mostrar_mensagem(self, mensagem):

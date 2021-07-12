@@ -1,6 +1,5 @@
 from iqoptionapi.stable_api import IQ_Option
 from datetime import datetime, timedelta
-from pprint import pprint
 from tkinter import END
 import time, sys
 

@@ -73,11 +73,9 @@ def pegar_configuracoes(tudo, gerais):
     resultado = {}
     for key, value in tudo.items():
         resultado[key] = value.get()
-    from pprint import pprint; pprint(resultado)
 
     # Adiciona as configurações gerais
     resultado = pegar_gerais(gerais, resultado)
-    from pprint import pprint; pprint(resultado)
 
     entradas = gerais['lista_entradas'].get(1.0, END)
     entradas = entradas.split("\n")
@@ -138,8 +136,9 @@ def carregar_tabela(obj, comandos):
                 entrada['timeframe'] = obj.variaveis['tempo'].get() 
             entrada['timeframe'] = "M" + str(entrada['timeframe'])
 
+        clear = lambda x: x not in ["lista", "taxa"]
         obj.tabela.insert("", 0, text="", tags = indice,
-            values = tuple(entrada.values()) + ("",))
+            values = tuple(filter(clear, entrada.values())) + ("",))
 
 class Opcao_operacao(Frame):
     def __init__(self, janela, gerais, pago, output, tabela, trade_button):
@@ -277,9 +276,9 @@ class Opcao_operacao(Frame):
                 self.bot = Operacao(configuracoes, comandos, 
                     output = self.output, tabela = self.tabela)
                 if self.tipo_opcao == "SINAIS":
-                    self.bot.operar_lista()
+                    self.bot.operar_lista_taxa()
                 elif self.tipo_opcao == "TAXAS":
-                    self.bot.operar_taxas()
+                    self.bot.operar_lista_taxa()
                 elif self.tipo_opcao == "METATRADER":
                     self.bot.operar_metatrader()
                 else:

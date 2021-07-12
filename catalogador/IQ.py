@@ -1,7 +1,6 @@
 from iqoptionapi.stable_api import IQ_Option
 from datetime import datetime
 import time
-from pprint import pprint
 
 class IQ_API:
     def __init__(self, login, senha, output = print):
