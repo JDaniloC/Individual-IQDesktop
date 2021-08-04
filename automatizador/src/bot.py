@@ -1,9 +1,7 @@
-from .views.options import (
-    Sinais, Taxas, MetaTrader, Estrategia, 
-    Catalogador, Gerenciamento)
+from .views.options import Sinais, Taxas, MetaTrader, Catalogador, Gerenciamento
+from .views.tools import abrir_arquivo, carregar_gerais
 from .utils.investing import extrair_noticias
 from .views.settings import carregar_tabela
-from .views.tools import abrir_arquivo, carregar_gerais
 
 from tkinter.filedialog import askopenfilename, askdirectory
 from iqoptionapi.stable_api import IQ_Option
@@ -354,9 +352,7 @@ bot no telegram antes de iniciar o bot.
             "lista_entradas": self.lista_entradas
         })
         self.configs = []
-        labels = [("Lista", Sinais), 
-            ("Taxas", Taxas), ("MT4", MetaTrader), 
-            ("Estrategias", Estrategia)] 
+        labels = [("Lista", Sinais), ("Taxas", Taxas), ("MT4", MetaTrader)] 
         
         novo_local = ttk.Label(self.abas)
         self.abas.add(novo_local, text = f"Gerenciamento")

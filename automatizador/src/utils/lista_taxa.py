@@ -1,10 +1,8 @@
-from utils.operar import Operacao
-import threading, time
+from src.utils.operar import Operacao
+import threading, time, traceback
+from datetime import datetime
 
 class ListaTaxa(Operacao):
-    def __init__(self, config, comandos = [], chat_id = False):
-        super().__init__(config, comandos, chat_id)
-
     def operar(self):
         '''
         1 - Percorre todos os comandos.
@@ -21,7 +19,6 @@ class ListaTaxa(Operacao):
             return str(number) if len(str(number)) != 1 else "0" + str(number)
 
         self.espera = []
-
         par_taxa = {}  
         for comando in self.comandos:
             if comando["tipo"] == "taxas":
@@ -32,7 +29,12 @@ class ListaTaxa(Operacao):
                 else:
                     par_taxa[paridade].append(valor)
         
+        taxa_time = lambda x: f"{x[0]} M{x[1]}".replace(
+            "M0", f"M{self.config.get('tempo', 1)}")
+        mensagem = ""
         for paridade, taxas in par_taxa.items():
+            mensagem += f"{paridade.upper()} esperando bater nas taxas:\n" + \
+                '\n'.join(list(map(taxa_time, taxas))) + "\n\n"
             thread = threading.Thread(
                 target = self.esperar_taxa, 
                 name = f"{time.time()}", 
@@ -41,8 +43,11 @@ class ListaTaxa(Operacao):
             self.espera.append(thread)
             thread.start()
 
+        linhas = mensagem.split("\n")
+        for i in range(0, len(linhas), 50):
+            self.mostrar_mensagem("\n".join(linhas[i:i+50]))
+
         # Lista
-        self.comandos.sort(key = lambda x: x["timestamp"])
         if len(self.comandos) == 0:
             self.mostrar_mensagem("Nenhuma lista de sinais encontrada.")
         for index, comando in enumerate(self.comandos):
@@ -50,48 +55,41 @@ class ListaTaxa(Operacao):
 
             data = comando["data"]
             horas, minutos = comando["hora"]
-            tempo = comando['timeframe'] if comando['timeframe'] != 0 else self.config["tempo"]
+            timeframe = comando['timeframe'] if comando['timeframe'] != 0 else self.config["tempo"]
             segundos = 0
 
             if self.esperarAte(horas, minutos, segundos, data, 
                 self.config['correcao'] + 1, self.mostrar_mensagem):
 
-                par = comando['par']
-                ordem = comando['ordem']
+                paridade = comando['par']
+                direcao = comando['ordem']
                 valor = self.valor
-                tipo, payout = self.recebe_payout(par, tempo)
 
-                if self.verificar_tendencia(par, ordem, tempo):
-                    continue
-
-                if (self.ativar_noticias and
-                    not self.verificar_noticias(par)):
-                        continue
-                # self.esperar_anteriores()
+                tipo, payout = self.recebe_payout(paridade, timeframe)
+                following_trend = self.verificar_tendencia(
+                    paridade, direcao, timeframe)
+                following_news = self.verificar_noticias(paridade)
+                following_payout = self.verificar_payout(paridade, payout)
+                not_posgale = self.verificar_posgale()
 
                 if self.verificar_stop():
                     break
-
-                if self.ocorreu_gale and self.config.get("no_posgale", False):
-                    self.ocorreu_gale = False
-                    self.mostrar_mensagem(
-                        "Cancelando entrada devido gale na última operação.")
-                    continue
                 
-                if self.config["minimo"] / 100 <= payout:
+                if (following_payout and following_news 
+                    and following_trend and not_posgale):
                     thread = threading.Thread(
                         target = self.realizar_trade, 
                         name = f"{time.time()}", 
-                        args = (valor, par, ordem, tempo, payout, tipo),
+                        args = (valor, paridade, direcao, 
+                            timeframe, payout, tipo),
                         daemon = True)
                     self.espera.append(thread)
                     thread.start()
                     self.valor = self.valor_inicial
-                else:
-                    self.mostrar_mensagem(f"{par} não atende o payout mínimo {payout * 100}% < {self.config['minimo']}%")
                 self.mostrar_mensagem(f"Operando lista: {len(self.comandos) - index} sinais restantes.")
             else:
-                self.mostrar_mensagem(f" ⏰ {comando['par']} - {formatHour(horas)}:{formatHour(minutos)} passou da hora ⏰ ")
+                self.mostrar_mensagem(
+                    f" ⏰ {comando['par']} - {formatHour(horas)}:{formatHour(minutos)} passou da hora ⏰ ")
         
         for thread in self.espera:
             thread.join()
@@ -104,9 +102,6 @@ class ListaTaxa(Operacao):
         1 - Verifica se a taxa atual ultrapassou alguma das especificadas
         2 - Cria uma thread para o método operar
         '''
-        def normalize(number):
-            return int(str(number).replace(".", "")[3:])
-
         self.API.start_candles_stream(par, 60, 1)
         ultimo = {}
         while ultimo == {}:
@@ -114,18 +109,19 @@ class ListaTaxa(Operacao):
             ultimo = ultimo[list(ultimo.keys())[0]]['close']
             time.sleep(1)
 
-        taxa_time = lambda x: f"{x[0]} M{x[1]}".replace(
-            "M0", f"M{self.config['tempo']}")
-        self.mostrar_mensagem(f"{par.upper()} esperando bater nas taxas:\n" + 
-            '\n'.join(list(map(taxa_time, taxas))))
-        chegou_perto = 0
         while not self.verificar_stop() and taxas != []:
             velas = self.API.get_realtime_candles(par, 60)
-            abertura = velas[list(velas.keys())[0]]['open']
-            fechamento = velas[list(velas.keys())[0]]['close']
+            try:
+                abertura = velas[list(velas.keys())[0]]['open']
+                fechamento = velas[list(velas.keys())[0]]['close']
+            except:
+                traceback.print_exc()
+                time.sleep(1)
+                continue
 
-            for taxa, timeframe in taxas:
-                timeframe = self.config["tempo"] if timeframe == 0 else timeframe
+            
+            for index, (taxa, timeframe) in enumerate(taxas.copy()):
+                timeframe = self.tempo if timeframe == 0 else timeframe
                 if (fechamento >= taxa and ultimo < taxa or 
                     fechamento <= taxa and ultimo > taxa):
 
@@ -142,6 +138,12 @@ class ListaTaxa(Operacao):
                         if self.config.get("taxas_vela", "atual") != "atual":
                             self.esperar_proximo_minuto()
 
+                        if tipo == "binary" and timeframe == 5:
+                            atual = datetime.utcnow()
+                            if ((atual.minute % 5 == 4 and atual.second < 30) 
+                                or atual.minute % 5 < 4): 
+                                timeframe = 5 - (atual.minute % 5)
+
                         thread = threading.Thread(
                             target = self.realizar_trade, 
                             name = f"{time.time()}", 
@@ -153,12 +155,61 @@ class ListaTaxa(Operacao):
                     else:
                         self.mostrar_mensagem(f"{par} {taxa} não atende o payout mínimo {payout} {self.config['minimo']}")
 
-                    taxas.remove((taxa, timeframe))
-                else:
-                    if (abs(normalize(taxa) - normalize(fechamento)) <= 2 and 
-                        chegou_perto != abs(taxa - fechamento)):
-                        chegou_perto = abs(taxa - fechamento)
-                        self.mostrar_mensagem(f"{par} perto da taxa {taxa}")
+                    try: taxas.pop(index)
+                    except: traceback.print_exc()
             ultimo = fechamento
             time.sleep(self.config['correcao'])
         self.API.stop_candles_stream(par, 60)
+
+    def operar_metatrader(self):
+        '''
+        Espera receber entradas do metatrader
+        Faz a operação e devolve o resultado
+        '''
+        self.mostrar_mensagem("Esperando entradas")
+        ultimos = []
+        while not self.verificar_stop():
+            time.sleep(0.5)
+            entradas = self.entradas_metatrader()
+            if not entradas: continue
+            delay = round(time.time()) - 2
+
+            for entrada in entradas:
+                timestamp, paridade, direcao, timeframe = entrada
+                timestamp, timeframe = int(timestamp), int(timeframe)
+                direcao = direcao.upper()
+
+                if delay <= timestamp and [
+                    paridade, timestamp] not in ultimos:
+                    ativos = sum(list(self.current_trades.values()))
+                    if (paridade in self.current_trades and 
+                        self.current_trades[paridade] >= self.config["max_par"]
+                        ) or ativos >= self.config["max_trades"]:
+                        continue
+                    ultimos.append([paridade, timestamp])
+                    tipo, payout = self.recebe_payout(paridade, timeframe)
+
+                    dados = (timestamp, paridade, direcao, timeframe)
+                    if self.verificar_tendencia(
+                        paridade, direcao, timeframe, 0, dados):
+                        continue
+
+                    if (self.config['noticias'] and
+                        not self.verificar_noticias(paridade)):
+                        self.modifica_tabela("trend", dados = dados)
+                        continue
+
+                    if self.config["minimo"] / 100 <= payout:
+                        if paridade in self.current_trades:
+                            self.current_trades[paridade] += 1
+                        else:
+                            self.current_trades[paridade] = 1
+                        threading.Thread(
+                            target = self.realizar_trade, name = f"{time.time()}", 
+                            args = (self.valor, paridade, direcao, timeframe, 
+                            payout, tipo, 0, dados), daemon = True).start()
+                    else:
+                        self.modifica_tabela("trend", dados = dados)
+                        self.mostrar_mensagem(f"{paridade} não atende o payout mínimo {payout * 100}% < {self.config['minimo']}%")
+        self.mostrar_mensagem(
+            self.INFO["resultado_final"].format(**self.formatar()))

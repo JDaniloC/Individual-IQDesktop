@@ -1,13 +1,15 @@
 from tkinter import *
 from cryptography.fernet import Fernet
 from tkinter import messagebox
+from datetime import datetime
 from os import path, environ
 import json
 
-KEY = b'CHAVE_REMOVIDA'
+LICENSE_KEY = b'CHAVE_REMOVIDA'
+BOT_KEY = b'CHAVE_REMOVIDA'
 
 class Gerador(Frame):
-    def __init__(self, janela, timestamp, atual, total):
+    def __init__(self, janela, timestamp, atual, total, tests, total_tests):
         super().__init__(janela)        
 
         for var in ('HOME', 'USERPROFILE', 'HOMEPATH', 'HOMEDRIVE'):
@@ -21,14 +23,16 @@ class Gerador(Frame):
                 except:
                     pass
 
+        self.total_tests = total_tests
+        self.timestamp = timestamp
         self.pirateado = False
         self.janela = janela
-        self.timestamp = timestamp
         self.atual = atual
         self.total = total
+        self.tests = tests
         if atual == total:
-            messagebox.showwarning(
-                "LICENCA", "Chegou no limite de licenças compre um novo limite.")
+            messagebox.showwarning("LICENCA", 
+                "Chegou no limite de licenças compre um novo limite.")
         self.conferir_integridade()
 
         self.pack(fill = X, padx = 10, pady = 10)
@@ -42,9 +46,9 @@ class Gerador(Frame):
             adicionar = False
             if path.exists(self.caminho):
                 with open(self.caminho, "r+") as file:
-                    licencas = json.load(file)
-                    if self.timestamp in licencas:
-                        if licencas[self.timestamp] != self.atual:
+                    licenses = json.load(file)
+                    if self.timestamp in licenses:
+                        if licenses[self.timestamp] != self.atual:
                             messagebox.showerror(
                                 "PIRATA", 
                                 "Incongruência no arquivo de licença. Peça outro.")
@@ -53,9 +57,9 @@ class Gerador(Frame):
                         adicionar = True
                 if adicionar:
                     with open(self.caminho, "w") as file:
-                        licencas.update({self.timestamp: self.atual})
+                        licenses.update({self.timestamp: self.atual})
                         file.write("")
-                        json.dump(licencas, file)
+                        json.dump(licenses, file)
             else:
                 with open(self.caminho, "w") as file:
                     json.dump({self.timestamp: self.atual}, file)
@@ -66,44 +70,72 @@ class Gerador(Frame):
         '''
         Instancia todos os widgets e suas respectivas variáveis
         '''
-        self.titulos = {
+        self.titles = {
             "email": StringVar(),
             "dia": IntVar(value = 1), 
             "mês": IntVar(value = 1),
-            "ano": IntVar(value = 2020),
+            "ano": IntVar(value = 2021),
             "hora": IntVar(value = 0), 
             "minuto": IntVar(value = 0)
         }
-        for indice, nome in enumerate(self.titulos):
-            Label(self, text = nome).grid(row = indice)
-            Entry(self, textvariable = self.titulos[nome]).grid(row = indice, column = 1)
-        botao = Button(self, text = "Gerar licença", command = self.gerar)
+        Label(self, text = f"{self.atual} de {self.total} licenças geradas").grid(row = 0, columnspan = 2)
+        Label(self, text = f"{self.tests} de {self.total_tests} testes geradas").grid(row = 1, columnspan = 2)
+        for indice, nome in enumerate(self.titles):
+            Label(self, text = nome).grid(row = indice + 2)
+            Entry(self, textvariable = self.titles[nome]).grid(row = indice + 2, column = 1)
+        button = Button(self, text = "Gerar licença", command = self.gerar)
+        outro = Button(self, text = "Gerar teste", command = self.testar)
         if self.atual >= self.total or self.pirateado:
-            botao.config(state = DISABLED)
-        botao.grid(row = 10, columnspan = 2)
+            button.config(state = DISABLED)
+        if self.tests >= self.total_tests or self.pirateado:
+            outro.config(state = DISABLED)
+        outro.grid(row = 10)
+        button.grid(row = 10, column = 1)
+
+    def testar(self):
+        '''
+        Gera uma licença teste
+        '''
+        if self.tests < self.total_tests:
+            f = Fernet(BOT_KEY)
+            data = datetime.fromtimestamp(
+                datetime.now().timestamp() + 86400 * 3)
+            dia = data.day
+            mes = data.month
+            ano = data.year
+            with open("license.key", "wb") as file:
+                message = f"{dia}/{mes}/{ano}"
+                result = f.encrypt(message.encode())
+                file.write(result)
+            messagebox.showinfo("Teste", "Arquivo teste gerado.")
+            self.tests += 1
+            self.garantir_integridade()
+        else:
+            messagebox.showwarning("Testes", 
+        "Você atingiu o máximo de testes gerados. Compre mais licenças.")
 
     def gerar(self):
         '''
         Pega o valor dos widgets e passa para o criar_licenca
         '''
         if self.atual < self.total:
-            email = self.titulos['email'].get()
-            dia = str(self.titulos['dia'].get())
-            mes = str(self.titulos['mês'].get())
-            ano = self.titulos['ano'].get()
-            hora = self.titulos['hora'].get()
-            minuto = self.titulos['minuto'].get()
+            email = self.titles['email'].get()
+            dia = str(self.titles['dia'].get())
+            mes = str(self.titles['mês'].get())
+            ano = self.titles['ano'].get()
+            hora = self.titles['hora'].get()
+            minuto = self.titles['minuto'].get()
             self.criar_licenca(email, dia, mes, ano, hora, minuto)
         else:
             messagebox.showwarning("Licença", 
-        "Você atingiu o máximo de linceças geradas. Compre mais licenças.")
+        "Você atingiu o máximo de licenças geradas. Compre mais licenças.")
 
     def criar_licenca(self, email, dia, mes, ano, hora, minuto): 
         '''
         Criptografa uma mensagem com todos os dados (email e data)
         E escreve em um arquivo.
         '''
-        f = Fernet(KEY)
+        f = Fernet(BOT_KEY)
         with open(email + ".key", "wb") as file:
             message = f"{email}|{dia}/{mes}/{ano}|{hora}:{minuto}"
             result = f.encrypt(message.encode())
@@ -118,26 +150,26 @@ class Gerador(Frame):
         Escreve no arquivo de integridade uma cópia disso.
         '''
         with open('license', 'wb') as file:
-            message = f"{self.timestamp}|{self.atual}|{self.total}"
+            message = f"{self.timestamp}|{self.atual}|{self.total}|{self.tests}|{self.total_tests}"
             result = f.encrypt(message.encode())
             file.write(result)
         with open(self.caminho, "r") as file:
-            licencas = json.load(file)
-            licencas[self.timestamp] = self.atual
+            licenses = json.load(file)
+            licenses[self.timestamp] = self.atual
         with open(self.caminho, "w") as file:
-            json.dump(licencas, file)
+            json.dump(licenses, file)
 
 path.expanduser('~user')
 if __name__ == "__main__":
-    f = Fernet(b'CHAVE_REMOVIDA')
+    f = Fernet(LICENSE_KEY)
     try:
         with open("license", 'rb') as file:
             message = f.decrypt(file.readline())
             message = message.decode()
-            timestamp, atual, total = message.split("|")
+            timestamp, atual, total, test, total_test = message.split("|")
     except Exception as e:
         print(e)
-        timestamp, atual, total = 0, 0, 0
+        timestamp, atual, total, test, total_test = 0, 0, 0, 0, 0
     
     janela = Tk()
     janela.title("Licenciador")
@@ -146,5 +178,6 @@ if __name__ == "__main__":
     except:
         print("Não consegui encontrar o ícone")
     janela.geometry("+600+200")
-    program = Gerador(janela, timestamp, int(atual), int(total))
+    program = Gerador(janela, timestamp, int(atual), 
+        int(total), int(test), int(total_test))
     program.mainloop()

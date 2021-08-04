@@ -1,5 +1,5 @@
 from .tools import abrir_arquivo, configuracoes, numerico, escreve_erros
-from src.utils.operar import Operacao
+from src.utils.lista_taxa import ListaTaxa
 
 import configparser, threading, sys, json
 from datetime import datetime
@@ -54,15 +54,17 @@ def pegar_configuracoes(tudo, gerais):
         '''
         Ajusta as entradas de widgets do tipo entry, radiobutton
         '''
-        for opcao in ["tipo_conta", "tipo_par", 
-            "tipo_tendencia", "tipo_stop", "vez_gale"]:
+        for opcao in ["tipo_conta", "tipo_par", "tipo_soros",
+            "tipo_gale", "tipo_stop", "vez_gale"]:
             dic[opcao] = dic[opcao].lower()
+        
         if dic['tipo_par'] == "maior payout":
             dic["tipo_par"] = "auto"
-        dic["tipo_gale"] = dic["tipo_gale"].lower()
+        
         dic["tipo_martin"] = dic["tipo_martin"].lower() if not numerico(
             dic['tipo_martin'].replace(",", ".")
-            ) else float(dic['tipo_martin'].replace(",", "."))
+        ) else float(dic['tipo_martin'].replace(",", "."))
+
         dic["tempo"] = int(dic['tempo'])
         if dic.get('paridade'):
             dic['paridade'] = dic['paridade'].upper()
@@ -97,19 +99,19 @@ def salvar(tudo, gerais, tipo = "SINAIS"):
     editor["CONTA"] = {
         "email": tudo["email"],
         "senha": tudo["senha"],
-        "tipo": tudo["tipo_conta"],
         "token": tudo["token"],
-        "chat_id": tudo["chat_id"]
+        "chat_id": tudo["chat_id"],
+        "tipo": tudo["tipo_conta"],
     }
     editor["GERENCIAMENTO"] = {
         "ciclos_gale": json.dumps(tudo["ciclos_gale"]),
         "ciclos_soros": json.dumps(tudo["ciclos_soros"]),
-        "tipo_gale": tudo["tipo_gale"],
         "tipo_martin": tudo["tipo_martin"],
+        "tipo_soros": tudo["tipo_soros"],
+        "tipo_gale": tudo["tipo_gale"],
         "tipo_stop": tudo["tipo_stop"],
         "max_soros": tudo["max_soros"],
         "max_gale": tudo["max_gale"],
-        "tipo_soros": tudo["tipo_soros"]
     }
     editor[tipo] = tudo.copy()
     for info in editor[tipo]:
@@ -173,14 +175,6 @@ class Opcao_operacao(Frame):
                     self.variaveis[key].set(info[key].capitalize() 
                     if type(info[key]) == str else info[key])
 
-            if tipo == "ESTRATEGIA":
-                self.variaveis['paridade'].set(
-                    info['paridade'].upper())
-                self.variaveis["estrategia"].set(
-                    info['estrategia'])
-            elif tipo == "AUTO":
-                self.variaveis["auto"].set(True)
-
             if info['delay'] == False:
                 self.desativar_delay.set(True)
             if not self.pago:
@@ -197,19 +191,19 @@ class Opcao_operacao(Frame):
                 anterior = LabelFrame(local, text = key, 
                     bg = self.BACKCOLOR, fg = self.FORECOLOR)
                 for chave, valor in value.items():
-                    espaco = ttk.Label(anterior)
+                    container = ttk.Label(anterior)
                     
                     if type(valor) in [tuple, BooleanVar, list]:
                         if type(chave) != int and type(valor) != BooleanVar:
-                            ttk.Label(espaco, text = chave).pack(
+                            ttk.Label(container, text = chave).pack(
                             expand = True, padx = 10, side = LEFT 
                             if type(valor) == BooleanVar else TOP)
                     else:
                         if entradas % 2 == 0:
-                            local_entrada = ttk.Label(espaco)
+                            local_entrada = ttk.Label(container)
                             local_entrada.pack(pady = 8, side = LEFT, 
                                 fill = X, expand = True)
-                            espaco.pack(side = RIGHT, expand = True, fill = X)
+                            container.pack(side = RIGHT, expand = True, fill = X)
                         ttk.Label(local_entrada, text = chave
                             ).pack(padx = 10)
                         ttk.Entry(local_entrada, justify = CENTER,
@@ -220,21 +214,21 @@ class Opcao_operacao(Frame):
                     
                     if type(valor) == tuple:
                         for name in valor[1]:
-                            botao = ttk.Radiobutton(
-                                espaco, text = name, 
+                            button = ttk.Radiobutton(
+                                container, text = name, 
                                 variable = valor[0], value = name)
                             if not self.pago and name.lower() == "real":
-                                botao['state'] = 'disabled'
-                            botao.pack(side = LEFT, pady = 10, padx = 10)
+                                button['state'] = 'disabled'
+                            button.pack(side = LEFT, pady = 10, padx = 10)
                     elif type(valor) == BooleanVar:
-                        ttk.Checkbutton(espaco, 
+                        ttk.Checkbutton(container, 
                             variable = valor, text = chave
                             ).pack(pady = 10, side = LEFT)
-                        espaco.pack(anchor = "w", side = LEFT)
+                        container.pack(anchor = "w", side = LEFT)
                     elif type(valor) == list:
                         inf = valor[1]
                         self.variaveis[valor[0]] = Scale(
-                            espaco, from_ = inf[0], 
+                            container, from_ = inf[0], 
                             highlightthickness = 0,
                             to = inf[1], orient = HORIZONTAL, 
                             length = 200, resolution = inf[2],
@@ -242,9 +236,9 @@ class Opcao_operacao(Frame):
                             troughcolor='#73B5FA')
                         self.variaveis[valor[0]].pack(
                             pady = 10, fill = X, expand = True)
-                        espaco.pack(anchor = "w", fill = X, expand = True)
+                        container.pack(anchor = "w", fill = X, expand = True)
                                 
-                    espaco.pack(expand = True, padx = 5)
+                    container.pack(expand = True, padx = 5)
                 anterior.pack(fill = 'both', expand = True, padx = 10)
             local.pack(side = LEFT, fill = "both", expand = True)
 
@@ -258,14 +252,13 @@ class Opcao_operacao(Frame):
         else: 
             if self.tipo_opcao == "METATRADER":
                 self.janela.select(6)
-            elif self.tipo_opcao == "ESTRATEGIA":
-                self.janela.select(8)
             comandos = []
 
         def mostrar_mensagem(mensagem):
             for msg in mensagem.split("\n"):
                 self.output.insert("end", msg)
             self.output.yview("end")
+
         threading.Thread(target = carregar_tabela, 
             args = (self, comandos), daemon = True).start()
 
@@ -273,16 +266,12 @@ class Opcao_operacao(Frame):
         
         if tentativas < 3:
             try:
-                self.bot = Operacao(configuracoes, comandos, 
-                    output = self.output, tabela = self.tabela)
-                if self.tipo_opcao == "SINAIS":
-                    self.bot.operar_lista_taxa()
-                elif self.tipo_opcao == "TAXAS":
-                    self.bot.operar_lista_taxa()
-                elif self.tipo_opcao == "METATRADER":
+                self.bot = ListaTaxa(configuracoes, 
+                    comandos, self.output, self.tabela)
+                if self.tipo_opcao == "METATRADER":
                     self.bot.operar_metatrader()
                 else:
-                    self.bot.operar_estrategia()
+                    self.bot.operar()
             except KeyboardInterrupt:
                 sys.exit(0)
             except Exception as e:
@@ -310,8 +299,8 @@ class Opcao_operacao(Frame):
 
         configuracoes, entradas = pegar_configuracoes(
             tudo, self.gerais)
-
         salvar(configuracoes, self.gerais, self.tipo_opcao)
+
         threading.Thread(
             target = self.iniciar_operacao, 
             args = (configuracoes, entradas),

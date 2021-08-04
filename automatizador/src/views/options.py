@@ -48,7 +48,6 @@ class Sinais(Opcao_operacao):
             "tipo_conta":  StringVar(value = "Treino"), 
             "tipo_par":    StringVar(value = "Digital"), 
 
-            "tipo_tendencia":    StringVar(value = "Sma"),
             "periodo_tendencia": IntVar(value = 21),
             "noticias_hora":     IntVar(value = 0),
             "noticias_minuto":   IntVar(value = 0),
@@ -101,9 +100,6 @@ class Sinais(Opcao_operacao):
                     "Não entrar em notícias com toros maior que:": 
                         ["toros", (0, 3, 1)],
                     "Ativar tendência": self.variaveis["tendencia"],
-                    "Tipo de tendência": 
-                        (self.variaveis['tipo_tendencia'], 
-                            ["Sma", "Velas"]),
                     "Período/velas da tendência SMA": 
                         ["periodo_tendencia", (1, 250, 1)]
                 }
@@ -146,7 +142,6 @@ class Taxas(Opcao_operacao):
             "tipo_conta":  StringVar(value = "Treino"), 
             "tipo_par":    StringVar(value = "Digital"), 
 
-            "tipo_tendencia":    StringVar(value = "Sma"),
             "periodo_tendencia": IntVar(value = 21),
             "noticias_hora":     IntVar(value = 0),
             "noticias_minuto":   IntVar(value = 0),
@@ -234,9 +229,8 @@ class MetaTrader(Opcao_operacao):
             "correcao":    IntVar(value = 1), 
             'delay':       IntVar(value = 0),
 
-            "tipo_tendencia":    StringVar(value = "Sma"),
-            "periodo_tendencia": IntVar(value = 21),
             "noticias":          BooleanVar(value = False),
+            "periodo_tendencia": IntVar(value = 21),
             "noticias_hora":     IntVar(value = 0),
             "noticias_minuto":   IntVar(value = 0),
             "max_par":           IntVar(value = 10),
@@ -280,9 +274,6 @@ class MetaTrader(Opcao_operacao):
                         self.desativar_delay
                 },
                 "Tendência e notícias": {
-                    "Tipo de tendência": 
-                        (self.variaveis['tipo_tendencia'], 
-                            ["Sma", "Velas"]),
                     "Período/velas da tendência SMA": 
                         ["periodo_tendencia", (1, 250, 1)],
                     "Não entrar em notícias com toros maior que:": 
@@ -298,120 +289,15 @@ class MetaTrader(Opcao_operacao):
         ]
 
         self.posicionar_widgets(widgets)
-
-class Estrategia(Opcao_operacao):
-    tipo_opcao = "ESTRATEGIA"
-    def __init__(self, janela, gerais, tipo, output, 
-        tabela, trade_button, backcolor, forecolor):
-        self.BACKCOLOR = backcolor
-        self.FORECOLOR = forecolor
-
-        super().__init__(janela, gerais, tipo, output, tabela, trade_button)
-
-    def widgets_settings(self):
-        '''
-        Monta o esqueleto da interface para ser
-        renderizada pelo método posicionar_widgets 
-        '''
-        self.desativar_delay = BooleanVar(value = False)
-        
-        self.variaveis = {
-            "valor":       FloatVar(value = 2),
-            "stopwin":     FloatVar(value = 10),
-            "stoploss":    FloatVar(value = 5),
-            "paridade":    StringVar(value = "EURUSD"),
-
-            "tipo_conta":  StringVar(value = "Treino"), 
-            "tipo_par":    StringVar(value = "Maior payout"), 
-            "tempo":       IntVar(value = 5),
-            
-            "vez_gale":    StringVar(value = "Vela"),
-            "minimo":      IntVar(value = 0), 
-            "correcao":    IntVar(value = 1), 
-            'delay':       IntVar(value = 0),
-            
-            "tendencia":   BooleanVar(value = False),
-            "tipo_milhao": StringVar(value = "Minoria"),
-            "estrategia":  StringVar(value = "MHI1"),
-            
-            "tipo_tendencia":    StringVar(value = "Sma"),
-            "periodo_tendencia": IntVar(value = 21),
-            "noticias":          BooleanVar(value = False),
-            "noticias_hora":     IntVar(value = 0),
-            "noticias_minuto":   IntVar(value = 0),
-
-            "auto":     BooleanVar(value = False),
-            "autotime": StringVar(value = "M1"),
-            "autogale": StringVar(value = "2"),
-
-            "scalper_win": IntVar(value = 0),
-            "scalper_loss": IntVar(value = 0)
-        }
-
-        widgets = [
-            {
-                "Operação": {
-                    "Tipo de conta": 
-                        (self.variaveis["tipo_conta"], ["Treino", "Real"]),
-                    "Tipo de paridade:":
-                        (self.variaveis["tipo_par"], 
-                        ["Binaria", "Digital", "Maior payout"]),
-                    "Payout mínimo:": 
-                        ["minimo", (0, 99, 1)],
-                },
-                "Scalper": {    
-                    "Scalper Win": ["scalper_win", (0, 100, 10)],
-                    "Scalper Loss": ["scalper_loss", (0, 100, 10)]
-                },
-                "Entrada e limites": {
-                    "Entrada fixa:": self.variaveis["valor"],
-                    "Paridade:": self.variaveis["paridade"],
-                    "Stop Win:": self.variaveis["stopwin"],
-                    "Stop Loss:": self.variaveis["stoploss"]
-                }
-            },
-            {
-                "Estratégias M1": {
-                    "Maioria/Minoria": (self.variaveis["tipo_milhao"], 
-                        ["Maioria", "Minoria"]),
-                    "Estratégias": 
-                        (self.variaveis['estrategia'], 
-                        ["Milhão", "Vituxo", "MHI", "MHI2", "MHI3"]),
-                    1: (self.variaveis['estrategia'], 
-                        ['C3', "MSF", "HOPE", "Padrão Impar"]),
-                    2: (self.variaveis['estrategia'], 
-                        ['Três Vizinhos', "DAKA", "Padrão 23", "R7"]),
-                    3: (self.variaveis['estrategia'], 
-                        ['Torres Gêmeas', "Três Mosqueteiros", "Melhor de 3"]),
-                },
-                "Estratégias M5": {
-                    1: (self.variaveis['estrategia'], 
-                        ["Super 5", "Super 3", "Power",
-                        "Last of five", "Five Flip"]),
-                    2: (self.variaveis['estrategia'],
-                        ["M5: Três Mosqueteiros", "M5: Torres Gêmeas", 
-                        "M5: Milhão"]),
-                    3: (self.variaveis['estrategia'],
-                        ["M5: MHI", "M5: MHI2", "M5: MHI3"])
-                },
-                "Estratégias M15": {
-                    1: (self.variaveis['estrategia'], 
-                    ["Half hour", "Primeiros trocados", 
-                    "Hora do equilibrio", "Turn Over"])
-                }
-            }
-        ]
-
-        self.posicionar_widgets(widgets)
 class Catalogador(Opcao_operacao):
     tipo_opcao = "CATALOGADOR"
     def __init__(self, janela, gerais, tipo, output, 
-        startbtn, backcolor, forecolor):
+        start_button, backcolor, forecolor):
         self.BACKCOLOR = backcolor
         self.FORECOLOR = forecolor
 
         super().__init__(janela, gerais, tipo, 
-            output, None, startbtn)
+            output, None, start_button)
 
     def widgets_settings(self):
         '''
@@ -488,8 +374,8 @@ class Gerenciamento(Frame):
 
         self.tipo_gale = StringVar(value = "Martingale")
         self.tipo_martin = StringVar(value = "Simples")
-        self.tipo_stop = StringVar(value = "Movel")
         self.tipo_soros = StringVar(value = "normal")
+        self.tipo_stop = StringVar(value = "Movel")
 
         self.options()
         self.carregar(config)
@@ -569,21 +455,21 @@ class Gerenciamento(Frame):
                 for index, valor in enumerate(ciclo):
                     self.ciclos_soros[ciclo_index][index].set(valor)
             self.tipo_martin.set(config["tipo_martin"])
+            self.tipo_soros.set(config["tipo_soros"])
             self.max_soros.set(config["max_soros"])
             self.tipo_gale.set(config["tipo_gale"])
             self.tipo_stop.set(config["tipo_stop"])
             self.max_gale.set(config["max_gale"])
-            self.tipo_soros.set(config["tipo_soros"])
         except Exception as e: print(e)
         finally:
             config["max_gale"] = self.max_gale
             config["tipo_gale"] = self.tipo_gale
             config["tipo_stop"] = self.tipo_stop
             config["max_soros"] = self.max_soros
+            config["tipo_soros"] = self.tipo_soros
             config["tipo_martin"] = self.tipo_martin
             config["ciclos_gale"] = self.ciclos_gale
             config["ciclos_soros"] = self.ciclos_soros
-            config["tipo_soros"] = self.tipo_soros
 
     def posicionar_widgets(self, text):        
         lista_vars = []

@@ -17,11 +17,9 @@ def crypto_infos():
         arquivo = chave.decrypt("".join(infos.readlines()).encode())
         return json.loads(arquivo.decode('utf-8'))
 
-def escreve_erros(erro):
-    linhas = " -> ".join(re.findall(
-        r'line \d+', str(traceback.extract_tb(erro.__traceback__))))
+def escreve_erros():
     with open(LOCALERROR, "a") as file:
-        file.write(f"{type(erro)} - {erro}:\n{linhas}\n")
+        traceback.print_exc(file = file)
 
 def datetime_brazil():
     return datetime.fromtimestamp(
@@ -64,17 +62,15 @@ def pegar_comando_lista(texto):
             else: 
                 timeframe = int(timeframe[0].strip("H")) * 60
         else: timeframe = 0
-    except Exception as e:
-        print(type(e), e)
-        return {}
+    except: return {}
 
     return {
+        "par": par,
         "data": data,
         "hora": hora,
-        "par": par,
         "ordem": ordem,
-        "timeframe": timeframe,
         "tipo": "lista",
+        "timeframe": timeframe,
         "timestamp": timestamp(data, hora)
     }
 
@@ -97,7 +93,7 @@ def pegar_comando_taxas(texto):
                 timeframe = int(timeframe[0].strip("H")) * 60
         else: timeframe = 0
 
-        primeiro, segundo = re.split(r"[^\w.-]", texto.strip())
+        primeiro, segundo = re.split(r"[^\w.-]+", texto.strip())
         par = re.search(r'[A-Za-z]{6}(-OTC)?', 
             primeiro.upper().replace("/", ""))
         if not par:
@@ -115,8 +111,9 @@ def pegar_comando_taxas(texto):
     return {
         "par": par, 
         "taxa": taxa, 
-        "timeframe": timeframe,
         "tipo": "taxas",
+        "timeframe": timeframe,
+        "timestamp": datetime_brazil()
     }
 
 def abrir_arquivo(entradas, taxa = False):
@@ -132,10 +129,9 @@ def abrir_arquivo(entradas, taxa = False):
             else: comando = pegar_comando_taxas(entrada)
             if comando != {}:
                 comandos.append(comando)
-    if not taxa: 
-        comandos.sort(key = lambda x: x["timestamp"])
-        for entrada in comandos:
-            del entrada["timestamp"]
+    comandos.sort(key = lambda x: x["timestamp"])
+    for entrada in comandos:
+        del entrada["timestamp"]
     return comandos
 
 def numerico(x):
