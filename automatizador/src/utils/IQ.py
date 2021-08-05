@@ -1,6 +1,6 @@
 from iqoptionapi.stable_api import IQ_Option
-from datetime import datetime, timedelta
 from src.views.tools import escreve_erros
+from datetime import datetime, timedelta
 import time, csv, numpy, threading
 from pathlib import Path
 
@@ -358,7 +358,7 @@ class IQ_API:
             except PermissionError:
                 time.sleep(0.3)
             except Exception as e:
-                escreve_erros(e)
+                escreve_erros()
                 procurando = True
         return False
     

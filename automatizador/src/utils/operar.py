@@ -55,7 +55,7 @@ class Operacao(IQ_API):
             filter(empty, config["ciclos_gale"]))
         if len(self.ciclos_gale) == 0 and config["tipo_gale"] == "ciclos":
             self.mostrar_mensagem(
-                "🌀 Nenhum ciclo detectado, mudando para martingale 🌀")
+                "✴️ Nenhum ciclo detectado, mudando para martingale ✴️")
             self.config["tipo_gale"] = "martingale"
         
         self.ciclos_soros = list(
@@ -134,7 +134,7 @@ class Operacao(IQ_API):
                 if info['par'] in paridade.upper() and (
                     int(info['impacto']) >= self.config["toros"]):
                     self.mostrar_mensagem(
-                        f"Cancelando entrada devido notícia: {info['par']} {'⭐' * int(info['impacto'])}".center(60))
+                        f"\nCancelando entrada devido notícia: {info['par']} {'⭐' * int(info['impacto'])}\n".center(60))
                     self.mostrar_mensagem(f"{info['text']}".center(60))
                     return False
         return True
@@ -201,11 +201,11 @@ class Operacao(IQ_API):
         if (-self.stoploss >= self.perda_total or 
             self.ganho_total >= self.stopwin or parar):
 
-            mensagem = "🔰 Placar Final 🔰"
+            mensagem = "⭐ Placar Final ⭐"
             if self.ganho_total >= self.stopwin:
-                mensagem = "🤑 Stop WIN batido! 🤑"
+                mensagem = "✅ Stop WIN batido! ✅"
             elif -self.stoploss >= self.perda_total:
-                mensagem = "🥵 Stop LOSS batido! 🥵"
+                mensagem = "❌ Stop LOSS batido! ❌"
             placar = f"✅ {self.ganhos_perdas[0]} | {self.ganhos_perdas[1]} ❌"
             somatorio = sum(self.ganhos_perdas)
             assertividade = self.ganhos_perdas[0] / somatorio * 100 if somatorio > 0 else 0
@@ -215,10 +215,10 @@ class Operacao(IQ_API):
             if not self.fim_da_operacao:
                 self.mostrar_mensagem(f'''{mensagem}
 {placar.center(32, " ")}
-💰 Saldo: $ {round(self.ganho_total, 2)} | $ {self.stopwin}
-💲 Perca: $ {perca} | $ {-self.stoploss}
-✴️ Assertividade: {round(assertividade, 2)}%
-            ⚠️ Bot parado ⚠️''')
+✳️ Saldo: $ {round(self.ganho_total, 2)} | $ {self.stopwin}
+⚠️ Perca: $ {perca} | $ {-self.stoploss}
+Assertividade: {round(assertividade, 2)}%
+❗️ Bot parado ❗️''')
                 self.fim_da_operacao = True
             return True
         return False
@@ -248,7 +248,7 @@ class Operacao(IQ_API):
         if self.tabela:
             translate = [
                 ('win', '✅'), ('loose', '❌'), ('error', '❗️'),
-                ('equal', '➖'), ('close', '🔒'),
+                ('equal', '➖'), ('close', '⛔'),
                 ("trend", "❗️"), ("hour", '⏰')
             ]
             for i in translate:
@@ -368,7 +368,8 @@ class Operacao(IQ_API):
 ❌ Derrotas: {self.ganhos_perdas[1]}
 ❇️ Lucro: {round(self.ganho_total, 2)}
 {perto_loss if self.config['tipo_stop'] != 'fixo' else ''}
-❇️ Assertividade: {round(assertividade, 2)}%""")
+Assertividade: {round(assertividade, 2)}%
+""")
 
         def desconta_perda(resultado, lucro, 
             in_gale = "", entrada = None):
@@ -377,7 +378,7 @@ class Operacao(IQ_API):
             if resultado == "win":
                 self.ganho_total += round(lucro, 2)
                 self.ganhos_perdas[0] += 1
-                mensagem = (num_gales * "🐔 ") + "✅"
+                mensagem = (num_gales * "♻️ ") + "✅"
                 if self.config['tipo_stop'] == "fixo" or (
                     self.config['vez_gale'] != "vela" and
                     tipo_gale == "martingale" and num_gales > 0
@@ -389,7 +390,7 @@ class Operacao(IQ_API):
                         self.ganhos_perdas[1] += 1
                         mensagem = "❌"
                     else:
-                        mensagem = f"{num_gales}G" if num_gales > 0 else ""
+                        mensagem = "♻️" * num_gales
                     lucro = abs(lucro) * -1
                 self.ganho_total -= round(abs(lucro), 2)
                 self.perda_total -= round(abs(lucro), 2)

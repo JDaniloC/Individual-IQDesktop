@@ -282,7 +282,7 @@ class Opcao_operacao(Frame):
                 elif tentativas < 2:
                     mostrar_mensagem(
             "Aconteceu um erro na API, tentando novamente.".center(70))
-                escreve_erros(e)
+                escreve_erros()
                 
                 tentativas += 1
                 self.iniciar_operacao(

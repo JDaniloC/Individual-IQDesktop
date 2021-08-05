@@ -37,7 +37,6 @@ class Sinais(Opcao_operacao):
             "stoploss":    FloatVar(value = 5),
             
             "tendencia":   BooleanVar(value = False),
-            "noticias":    BooleanVar(value = False),
 
             "vez_gale":    StringVar(value = "Vela"),
             "minimo":      IntVar(value = 0), 
@@ -49,8 +48,8 @@ class Sinais(Opcao_operacao):
             "tipo_par":    StringVar(value = "Digital"), 
 
             "periodo_tendencia": IntVar(value = 21),
-            "noticias_hora":     IntVar(value = 0),
-            "noticias_minuto":   IntVar(value = 0),
+            "noticias_pre":      IntVar(value = 0),
+            "noticias_pos":      IntVar(value = 0),
             "toros":   IntVar(value = 0),
 
             "scalper_win": IntVar(value = 0),
@@ -78,9 +77,8 @@ class Sinais(Opcao_operacao):
                         ["minimo", (0, 99, 1)],
                 },
                 "Notícias": {   
-                    "Ativar notícias": self.variaveis['noticias'],
-                    "Hora:": self.variaveis['noticias_hora'],
-                    "Minuto:": self.variaveis['noticias_minuto']
+                    "Horas Antes:": self.variaveis['noticias_pre'],
+                    "Horas Depois:": self.variaveis['noticias_pos']
                 }
             },
             {
@@ -131,7 +129,6 @@ class Taxas(Opcao_operacao):
             "stoploss":    FloatVar(value = 5),
             
             "tendencia":   BooleanVar(value = False),
-            "noticias":    BooleanVar(value = False),
 
             "vez_gale":    StringVar(value = "Entrada"),
             "minimo":      IntVar(value = 0), 
@@ -143,8 +140,8 @@ class Taxas(Opcao_operacao):
             "tipo_par":    StringVar(value = "Digital"), 
 
             "periodo_tendencia": IntVar(value = 21),
-            "noticias_hora":     IntVar(value = 0),
-            "noticias_minuto":   IntVar(value = 0),
+            "noticias_pre":     IntVar(value = 0),
+            "noticias_pos":   IntVar(value = 0),
 
             "scalper_win": IntVar(value = 0),
             "scalper_loss": IntVar(value = 0)
@@ -187,9 +184,8 @@ class Taxas(Opcao_operacao):
                 "Notícias": {
                     "Não entrar em notícias com toros maior que:": 
                         ["toros", (0, 3, 1)],
-                    "Ativar notícias": self.variaveis['noticias'],
-                    "  Hora:": self.variaveis['noticias_hora'],
-                    "Minuto:": self.variaveis['noticias_minuto']
+                    "Horas antes": self.variaveis['noticias_pre'],
+                    "Horas depois": self.variaveis['noticias_pos']
                 }
             }
         ]
@@ -229,10 +225,9 @@ class MetaTrader(Opcao_operacao):
             "correcao":    IntVar(value = 1), 
             'delay':       IntVar(value = 0),
 
-            "noticias":          BooleanVar(value = False),
             "periodo_tendencia": IntVar(value = 21),
-            "noticias_hora":     IntVar(value = 0),
-            "noticias_minuto":   IntVar(value = 0),
+            "noticias_pre":     IntVar(value = 0),
+            "noticias_pos":   IntVar(value = 0),
             "max_par":           IntVar(value = 10),
             "max_trades":        IntVar(value = 10),
 
@@ -281,9 +276,8 @@ class MetaTrader(Opcao_operacao):
                     "Payout mínimo:": 
                         ["minimo", (0, 99, 1)],
                     "Ativar tendência": self.variaveis["tendencia"],
-                    "Ativar notícias": self.variaveis['noticias'],
-                    "Hora:": self.variaveis['noticias_hora'],
-                    "Minuto:": self.variaveis['noticias_minuto']
+                    "Horas antes": self.variaveis['noticias_pre'],
+                    "Horas depois": self.variaveis['noticias_pos']
                 }
             }
         ]
