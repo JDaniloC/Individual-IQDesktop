@@ -30,7 +30,7 @@ class ListaTaxa(Operacao):
                     par_taxa[paridade].append(valor)
         
         taxa_time = lambda x: f"{x[0]} M{x[1]}".replace(
-            "M0", f"M{self.config.get('tempo', 1)}")
+            "M0", f"M{self.config.get('tempo', 5)}")
         mensagem = ""
         for paridade, taxas in par_taxa.items():
             mensagem += f"{paridade.upper()} esperando bater nas taxas:\n" + \
@@ -121,7 +121,7 @@ class ListaTaxa(Operacao):
 
             
             for index, (taxa, timeframe) in enumerate(taxas.copy()):
-                timeframe = self.tempo if timeframe == 0 else timeframe
+                timeframe = self.config.get("tempo", 5) if timeframe == 0 else timeframe
                 if (fechamento >= taxa and ultimo < taxa or 
                     fechamento <= taxa and ultimo > taxa):
 
@@ -135,8 +135,12 @@ class ListaTaxa(Operacao):
                     if self.config["minimo"] / 100 <= payout:
                         self.mostrar_mensagem(f"Taxas: {par} {taxa} ")
 
-                        if self.config.get("taxas_vela", "atual") != "atual":
-                            self.esperar_proximo_minuto()
+                        if self.config.get("taxas_vela", "retração") != "retração":
+                            self.esperar_proximo_minuto(seconds = 59)
+                            velas = self.API.get_candles(par, 
+                                60 * timeframe, 1, time.time())
+                            direcao = velas[0]["close"] - velas[0]["open"]
+                            direcao = "call" if direcao < 0 else "put"
 
                         if tipo == "binary" and timeframe == 5:
                             atual = datetime.utcnow()
@@ -158,7 +162,7 @@ class ListaTaxa(Operacao):
                     try: taxas.pop(index)
                     except: traceback.print_exc()
             ultimo = fechamento
-            time.sleep(self.config['correcao'])
+            time.sleep(self.config.get('correcao', 0) + 0.1)
         self.API.stop_candles_stream(par, 60)
 
     def operar_metatrader(self):

@@ -129,8 +129,9 @@ class Taxas(Opcao_operacao):
             "stoploss":    FloatVar(value = 5),
             
             "tendencia":   BooleanVar(value = False),
-
             "vez_gale":    StringVar(value = "Entrada"),
+            "taxas_vela":  StringVar(value = "Retração"),
+
             "minimo":      IntVar(value = 0), 
             "correcao":    IntVar(value = 1), 
             'delay':       IntVar(value = 0),
@@ -152,9 +153,13 @@ class Taxas(Opcao_operacao):
                 "Opções de entrada": {
                     "Tipo de conta": 
                         (self.variaveis["tipo_conta"], ["Treino", "Real"]),
-                    "Entrada fixa:": self.variaveis["valor"],
+                    "Momento de operação": 
+                        (self.variaveis["taxas_vela"], ["Retração", "Reversão"]),
+                    "Momento do gale": 
+                        (self.variaveis["vez_gale"], ["Vela", "Entrada"]),
                 },
                 "Limites": {
+                    "Entrada fixa:": self.variaveis["valor"],
                     "Stop Win:": self.variaveis["stopwin"],
                     "Stop Loss:": self.variaveis["stoploss"]
                 },

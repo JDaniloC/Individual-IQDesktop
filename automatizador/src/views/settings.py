@@ -55,7 +55,7 @@ def pegar_configuracoes(tudo, gerais):
         Ajusta as entradas de widgets do tipo entry, radiobutton
         '''
         for opcao in ["tipo_conta", "tipo_par", "tipo_soros",
-            "tipo_gale", "tipo_stop", "vez_gale"]:
+            "tipo_gale", "tipo_stop", "vez_gale", "taxas_vela"]:
             dic[opcao] = dic[opcao].lower()
         
         if dic['tipo_par'] == "maior payout":
@@ -138,9 +138,10 @@ def carregar_tabela(obj, comandos):
                 entrada['timeframe'] = obj.variaveis['tempo'].get() 
             entrada['timeframe'] = "M" + str(entrada['timeframe'])
 
-        clear = lambda x: x not in ["lista", "taxa"]
+        clear = lambda item: item[0] not in ["tipo", "timeframe", "timestamp"]
+        cleaned = tuple(dict(filter(clear, entrada.items())).values())
         obj.tabela.insert("", 0, text="", tags = indice,
-            values = tuple(filter(clear, entrada.values())) + ("",))
+            values = cleaned + ("",))
 
 class Opcao_operacao(Frame):
     def __init__(self, janela, gerais, pago, output, tabela, trade_button):
@@ -308,4 +309,4 @@ class Opcao_operacao(Frame):
 
     def parar_operacao(self):
         if self.bot != None:
-            self.bot.rodando = False
+            self.bot.verificar_stop(True)

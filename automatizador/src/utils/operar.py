@@ -199,7 +199,8 @@ class Operacao(IQ_API):
         Devolve um booleano
         '''
         if (-self.stoploss >= self.perda_total or 
-            self.ganho_total >= self.stopwin or parar):
+            self.ganho_total >= self.stopwin or 
+            parar or self.fim_da_operacao):
 
             mensagem = "⭐ Placar Final ⭐"
             if self.ganho_total >= self.stopwin:

@@ -18,7 +18,7 @@ if sys.platform == "win32":
 
 setup(  
     name = "Em Bot",
-    version = "5.9",
+    version = "7.0",
     description = "Automatizador de entradas na IQ Option",
     options = {
         "build_exe": build_exe_options
