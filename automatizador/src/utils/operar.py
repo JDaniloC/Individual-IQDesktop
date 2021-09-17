@@ -1,5 +1,5 @@
-from src.utils.investing import extrair_noticias
 from src.views.tools import crypto_infos, escreve_erros
+from src.utils.investing import extrair_noticias
 from datetime import datetime, timedelta
 import threading, time, sys, amanobot
 from .IQ import IQ_API

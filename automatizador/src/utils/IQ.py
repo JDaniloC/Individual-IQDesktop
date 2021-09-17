@@ -1,8 +1,7 @@
 from iqoptionapi.stable_api import IQ_Option
 from src.views.tools import escreve_erros
 from datetime import datetime, timedelta
-import time, csv, numpy, threading
-from pathlib import Path
+import time, numpy, threading
 
 class IQ_API:
     def __init__(self, login, senha):
@@ -281,10 +280,13 @@ class IQ_API:
                     self.scalper(identificador, valor, scalper)
                     self.API.unsubscribe_strike_list(paridade, 1)
                 status = False
+                start = time.time()
                 time.sleep((tempo * 60) - 10)
                 while not status:
                     status, lucro = self.API.check_win_digital_v2(identificador)
                     time.sleep(0.5)
+                    if time.time() - start > ((tempo + 1) * 60):
+                        raise Exception('Não consegui pegar o resultado...')
                 if lucro > 0:
                     resultado = "win"
                 elif lucro < 0:
@@ -357,7 +359,7 @@ class IQ_API:
                 return csv_reader
             except PermissionError:
                 time.sleep(0.3)
-            except Exception as e:
+            except:
                 escreve_erros()
                 procurando = True
         return False

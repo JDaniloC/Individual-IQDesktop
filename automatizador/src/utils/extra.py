@@ -48,8 +48,10 @@ class Extras(IQ_API):
                     else:
                         sair = True
                         break
-                        
-                time_ = int(velas[-1]['from'] - 1)
+                
+                if len(velas) > 0:
+                    time_ = int(velas[-1]['from'] - 1)
+                else: pass
 
             analise = {}
             for velas in data:
@@ -80,7 +82,7 @@ class Extras(IQ_API):
         for par in P['digital']:
             if P['digital'][par]['open'] == True:
                 timer = int(time.time())
-                self.mostrar_mensagem(' CATALOGANDO - ' + par + '.. ')
+                self.mostrar_mensagem(f' CATALOGANDO - {par}...')
                 
                 catalogacao.update({par: cataloga(par, dias, timeframe)})	
                 
@@ -108,7 +110,7 @@ class Extras(IQ_API):
                             else:						
                                 catalogacao[par][horario]['mg'+str(i+1)]['%'] = 'N/A'
                 
-                self.mostrar_mensagem('finalizado em ' + str(int(time.time()) - timer) + ' segundos')
+                self.mostrar_mensagem(f'Finalizado em {int(time.time()) - timer} segundos.')
 
         self.mostrar_mensagem('\n\n')
         open(SIGNALS, 'w')

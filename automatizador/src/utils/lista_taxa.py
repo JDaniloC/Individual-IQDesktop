@@ -29,8 +29,8 @@ class ListaTaxa(Operacao):
                 else:
                     par_taxa[paridade].append(valor)
         
-        taxa_time = lambda x: f"{x[0]} M{x[1]}".replace(
-            "M0", f"M{self.config.get('tempo', 5)}")
+        self.tempo = self.tempo
+        taxa_time = lambda x: f"{x[0]} M{x[1]}".replace("M0", f"M{self.tempo}")
         mensagem = ""
         for paridade, taxas in par_taxa.items():
             mensagem += f"{paridade.upper()} esperando bater nas taxas:\n" + \
@@ -121,7 +121,7 @@ class ListaTaxa(Operacao):
 
             
             for index, (taxa, timeframe) in enumerate(taxas.copy()):
-                timeframe = self.config.get("tempo", 5) if timeframe == 0 else timeframe
+                timeframe = self.tempo if timeframe == 0 else timeframe
                 if (fechamento >= taxa and ultimo < taxa or 
                     fechamento <= taxa and ultimo > taxa):
 
