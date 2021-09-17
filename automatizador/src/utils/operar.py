@@ -15,7 +15,6 @@ class Operacao(IQ_API):
         self.output = output
         self.tabela = tabela
         self.INFO = INFO
-        self.operacoes_ativas = {}	
         
         self.bottoken = config["token"]
         self.chat_id = config["chat_id"]
@@ -36,6 +35,8 @@ class Operacao(IQ_API):
         if config['tipo_conta'] == "treino":
             self.mudar_treino()
         else: self.mudar_real()
+        
+        self.saldo_inicial = self.API.get_balance()
         self.minimium_value = 2 if self.API.get_currency() == "BRL" else 1
 
         if config['tipo_par'] == "auto":
@@ -49,13 +50,14 @@ class Operacao(IQ_API):
         self.stoploss = config["stoploss"]
         self.max_gale = config["max_gale"]
         self.valor_inicial = config["valor"]
-        
+        self.antecipar_result = -config["delay"] if config["delay"] != False else False
+        self.gale_porcentagem = config.get('gale_pct', 0) / 100
+
         empty = lambda x: x != []      
         self.ciclos_gale = list(
             filter(empty, config["ciclos_gale"]))
         if len(self.ciclos_gale) == 0 and config["tipo_gale"] == "ciclos":
-            self.mostrar_mensagem(
-                "✴️ Nenhum ciclo detectado, mudando para martingale ✴️")
+            self.mostrar_mensagem("✴️ Nenhum ciclo detectado, mudando para martingale ✴️")
             self.config["tipo_gale"] = "martingale"
         
         self.ciclos_soros = list(
@@ -88,8 +90,13 @@ class Operacao(IQ_API):
         if self.ativar_noticias:
             self.atualizar_noticias()
 
+        if config.get("porcentagem", False):
+            self.valor_inicial = round(self.saldo_inicial * self.valor_inicial / 100, 2)
+            self.stoploss = round(self.saldo_inicial * self.stoploss / 100, 2)
+            self.stopwin = round(self.saldo_inicial * self.stopwin / 100, 2)
+            self.valor = round(self.saldo_inicial * self.valor / 100, 2)
+
     def resetar_status(self):
-        self.saldo_inicial = self.API.get_balance()
         self.valor = self.config["valor"]
         self.fim_da_operacao = False
         self.ganhos_perdas = [0, 0]      
@@ -101,6 +108,72 @@ class Operacao(IQ_API):
         self.gale_atual = 0
         self.config["ciclos"] = {
             "gales": 0, "soros": 0
+        }
+
+    def mostrar_mensagem(self, mensagem, logs = False):
+        '''
+        Mostra a mensagem no terminal e no listbox.
+        '''
+        if logs: print(mensagem)
+
+        if self.output:
+            with self.cadeado:
+                for msg in mensagem.split("\n"):
+                    self.output.insert("end", msg)
+                self.output.yview("end")
+        if self.bottoken != "" and self.chat_id != "":
+            try:
+                self.telegram.sendMessage(self.chat_id, mensagem)
+            except Exception as e:
+                try:
+                    self.telegram = amanobot.Bot(self.bottoken)
+                    self.telegram.sendMessage(self.chat_id, mensagem)
+                except Exception as e:
+                    print(type(e), e)
+
+    def modifica_tabela(self, resultado, indice = 0, dados = False):
+        if self.tabela:
+            translate = [
+                ('win', '✅'), ('loose', '❌'), ('error', '❗️'),
+                ('equal', '➖'), ('close', '⛔'),
+                ("trend", "❗️"), ("hour", '⏰')
+            ]
+            for i in translate:
+                resultado = resultado.replace(*i)
+
+            if dados == False:
+                filhos = self.tabela.get_children()
+                if type(indice) == int:
+                    nome = filhos[indice]
+                else:
+                    nome = ""
+                    for i in filhos:
+                        item = self.tabela.item(i)
+                        if (item['values'][0] == indice[0] and 
+                            float(item['values'][1]) == indice[1]):
+                            nome = i
+                            break
+                atual = self.tabela.item(nome)
+                atual['values'][-1] = resultado
+                self.tabela.item(nome, values = atual['values'])
+            else:
+                data = datetime.fromtimestamp(dados[0])
+                hora = data.strftime('%H:%M')
+                data = data.strftime('%d/%m/%Y')
+                paridade, ordem, timeframe = dados[1],dados[2],f"M{dados[3]}"
+                self.tabela.insert("", 0, text = "", values = 
+                (data, hora, paridade, ordem.upper(), timeframe, resultado))
+
+    def formatar(self):
+        perto_win = round(
+                self.ganho_total/self.stopwin * 100, 2)
+        perto_loss = round(
+            -self.perda_total/self.stoploss * 100, 2)
+        return {
+            "win_prct": perto_win, "loss_prct": perto_loss, 
+            "ganho": round(self.ganho_total, 2), 
+            "perda": -round(self.perda_total, 2), 
+            "stop_win": self.stopwin, "stop_loss": self.stoploss
         }
 
     def atualizar_noticias(self):
@@ -134,31 +207,10 @@ class Operacao(IQ_API):
                 if info['par'] in paridade.upper() and (
                     int(info['impacto']) >= self.config["toros"]):
                     self.mostrar_mensagem(
-                        f"\nCancelando entrada devido notícia: {info['par']} {'⭐' * int(info['impacto'])}\n".center(60))
+                        f"Cancelando entrada devido notícia: {info['par']} {'⭐' * int(info['impacto'])}".center(60))
                     self.mostrar_mensagem(f"{info['text']}".center(60))
                     return False
         return True
-
-    def mostrar_mensagem(self, mensagem, logs = False):
-        '''
-        Mostra a mensagem no terminal e no listbox.
-        '''
-        if logs: print(mensagem)
-
-        if self.output:
-            with self.cadeado:
-                for msg in mensagem.split("\n"):
-                    self.output.insert("end", msg)
-                self.output.yview("end")
-        if self.bottoken != "" and self.chat_id != "":
-            try:
-                self.telegram.sendMessage(self.chat_id, mensagem)
-            except Exception as e:
-                try:
-                    self.telegram = amanobot.Bot(self.bottoken)
-                    self.telegram.sendMessage(self.chat_id, mensagem)
-                except Exception as e:
-                    print(type(e), e)
 
     def recebe_payout(self, paridade, tempo = 1):
         '''
@@ -193,10 +245,9 @@ class Operacao(IQ_API):
         self.mostrar_mensagem(f"Payout de {paridade}: {tipo} {payout * 100}%", True)
         return tipo, payout
 
-    def verificar_stop(self, parar = False):
+    def verificar_stop(self, parar = False) -> bool:
         '''
         Verifica se bateu no stopwin/loss
-        Devolve um booleano
         '''
         if (-self.stoploss >= self.perda_total or 
             self.ganho_total >= self.stopwin or 
@@ -245,51 +296,6 @@ Assertividade: {round(assertividade, 2)}%
             return False
         return True
 
-    def modifica_tabela(self, resultado, indice = 0, dados = False):
-        if self.tabela:
-            translate = [
-                ('win', '✅'), ('loose', '❌'), ('error', '❗️'),
-                ('equal', '➖'), ('close', '⛔'),
-                ("trend", "❗️"), ("hour", '⏰')
-            ]
-            for i in translate:
-                resultado = resultado.replace(*i)
-
-            if dados == False:
-                filhos = self.tabela.get_children()
-                if type(indice) == int:
-                    nome = filhos[indice]
-                else:
-                    nome = ""
-                    for i in filhos:
-                        item = self.tabela.item(i)
-                        if (item['values'][0] == indice[0] and 
-                            float(item['values'][1]) == indice[1]):
-                            nome = i
-                            break
-                atual = self.tabela.item(nome)
-                atual['values'][-1] = resultado
-                self.tabela.item(nome, values = atual['values'])
-            else:
-                data = datetime.fromtimestamp(dados[0])
-                hora = data.strftime('%H:%M')
-                data = data.strftime('%d/%m/%Y')
-                paridade, ordem, timeframe = dados[1],dados[2],f"M{dados[3]}"
-                self.tabela.insert("", 0, text = "", values = 
-                (data, hora, paridade, ordem.upper(), timeframe, resultado))
-
-    def formatar(self):
-        perto_win = round(
-                self.ganho_total/self.stopwin * 100, 2)
-        perto_loss = round(
-            -self.perda_total/self.stoploss * 100, 2)
-        return {
-            "win_prct": perto_win, "loss_prct": perto_loss, 
-            "ganho": round(self.ganho_total, 2), 
-            "perda": -round(self.perda_total, 2), 
-            "stop_win": self.stopwin, "stop_loss": self.stoploss
-        }
-
     def win_case(self, in_soros, valor, lucro, gale_text = ""):
         did_gale = (self.gale_atual > 0 or gale_text != ""
             or self.config["ciclos"]["gales"] > 0)
@@ -317,14 +323,14 @@ Assertividade: {round(assertividade, 2)}%
                 self.config["ciclos"]["soros"] = 0
                 self.valor = self.valor_inicial
         elif (self.gale_atual > 0 or did_gale) and not (
-            tipo_gale == "sorosgale" and self.perda_atual > 0):
+            "sorosgale" in tipo_gale and self.perda_atual > 0):
             num_gales = self.gale_atual
             self.gale_atual = 0
             self.perda_atual -= abs(valor)
             self.valor = self.valor_inicial
             if self.perda_atual < 0: self.perda_atual = 0
         elif (self.soros_atual < self.config['max_soros'] or 
-            (tipo_gale == "sorosgale" and self.perda_atual > 0)):
+            ("sorosgale" in tipo_gale and self.perda_atual > 0)):
             # Caso estiver em sorosgale
             fazer_soros = True
             if self.perda_atual > 0:
@@ -349,7 +355,7 @@ Assertividade: {round(assertividade, 2)}%
         return gale_text, num_gales
 
     def realizar_trade(self, valor, paridade, ordem, tempo, payout, 
-        tipo, indice = 0, dados = False):
+        tipo, indice = 0, dados = False, estrategia = False):
         '''
         Faz a operação e a depender da configuração faz:
         Martingale/Sorosgale e calcula o ganhoTotal/perdaTotal
@@ -430,11 +436,11 @@ Assertividade: {round(assertividade, 2)}%
             try:
                 resultado, lucro, tipo = self.ordem(
                     paridade, ordem, tempo, valor, tipo, 
-                    self.config['delay'], self.config["scalper"])
+                    self.antecipar_result, self.config["scalper"])
                 break
             except Exception as e:
                 escreve_erros()
-                self.mostrar_mensagem(f"Ocorreu um erro na operação...")
+                self.mostrar_mensagem(f"Ocorreu um erro na operação:\n {type(e)}: {e}")
                 self.conectar()
         if resultado == None:
             raise ConnectionAbortedError(
@@ -442,7 +448,7 @@ Assertividade: {round(assertividade, 2)}%
         
         texto_gale = ""
         if resultado == "win" and (self.config['max_soros'] > 0 or 
-                (tipo_gale == "sorosgale" and self.perda_atual > 0) 
+                ("sorosgale" in tipo_gale and self.perda_atual > 0) 
             or self.config["tipo_soros"] == "ciclos" 
             or (self.gale_atual > 0 and tipo_gale == "martingale")
             or (is_ciclos_gale and (self.gale_atual > 0 or 
@@ -503,9 +509,9 @@ Assertividade: {round(assertividade, 2)}%
                         elif tipo_gale == "ciclosoros":
                             valor = self.ciclos_soros[ciclo_atual][num_gales]
                         else:
-                            if tipo_martin == "percento":
+                            if tipo_martin == "porcento":
                                 lucro_esperado = valor_inicial * round(
-                                    (self.config['martin_pct'] / 100) - 1, 2)
+                                    self.gale_porcentagem - 1, 2)
                             valor = self.martingale(
                                 tipo_martin, payout, perda, 
                                 valor, lucro_esperado)
@@ -515,9 +521,16 @@ Assertividade: {round(assertividade, 2)}%
                         self.ganhos_perdas[1] += 1
                         sys.exit(0)
 
+                    if ((estrategia == "msf" and num_gales == 0) 
+                        or estrategia == "padrão impar"):
+                        self.esperar_proximo_minuto()
+                    elif type(estrategia) == list:
+                        ordem = estrategia[num_gales % len(estrategia)]
+                        self.esperar_proximo_minuto()
+
                     resultado, lucro, tipo = self.ordem(
                         paridade, ordem, tempo, valor, tipo,
-                        self.config['delay'])
+                        self.antecipar_result)
 
                     if resultado == "loose" or (
                         resultado == "equal" and tipo == "digital"):
@@ -566,9 +579,9 @@ Assertividade: {round(assertividade, 2)}%
                         self.perda_inicial = valor
                         self.valor = self.valor_inicial 
                     self.gale_atual += 1
-                    if tipo_martin == "percent":
+                    if tipo_martin == "porcento":
                         lucro_esperado = self.perda_inicial * round(
-                            (self.config['martin_pct'] / 100) - 1, 2)
+                            self.gale_porcentagem - 1, 2)
                     self.valor = self.martingale(
                         tipo_martin, payout, self.perda_atual, 
                         self.valor, lucro_esperado)
@@ -578,13 +591,30 @@ Assertividade: {round(assertividade, 2)}%
                     self.perda_atual = 0
                     self.gale_atual = 0
 
-            elif tipo_gale == 'sorosgale':
+            elif "sorosgale" in tipo_gale:
                 if self.gale_atual < self.max_gale:
                     self.soros_atual = 0
                     self.gale_atual += 1
                     self.perda_atual += abs(valor)
-                    self.valor = self.perda_atual / 2
-                    self.valor = self.minimium_value if self.valor < self.minimium_value else round(self.valor, 2)
+
+                    if tipo_gale == "sorosgale":
+                        self.valor = self.perda_atual / 2
+                    else:
+                        win_amount = valor * payout
+                        win_soros_amount = (valor + win_amount) * payout
+                        total_sum = win_amount + win_soros_amount
+                        if self.gale_atual == 1:
+                            self.sorosgale_ratio = win_amount / total_sum / payout
+                            offert = valor * self.gale_porcentagem
+                            self.valor = (offert + valor) * self.sorosgale_ratio
+                            self.valor_desejado = offert
+                        else:
+                            self.valor = self.sorosgale_ratio * (
+                                self.perda_atual + self.valor_desejado)
+
+                    self.valor = self.minimium_value if (
+                        self.valor < self.minimium_value
+                    ) else round(self.valor, 2)
                     texto_gale = f"❇️ Sorosgale: {round(valor, 2)} para {self.valor}"
                 else:
                     self.gale_atual = 0
