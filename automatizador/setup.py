@@ -17,8 +17,8 @@ if sys.platform == "win32":
     base = "Win32GUI"
 
 setup(  
-    name = "Em Bot",
-    version = "7.0",
+    name = "BullGain PRO",
+    version = "2.1",
     description = "Automatizador de entradas na IQ Option",
     options = {
         "build_exe": build_exe_options

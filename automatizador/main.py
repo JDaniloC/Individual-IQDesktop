@@ -1,4 +1,4 @@
-import re, traceback
+import sys, traceback
 def escreve_erros(erro):
     with open("config/errors.log", "a") as file:
         traceback.print_tb(
@@ -7,8 +7,6 @@ def escreve_erros(erro):
 
 try:
     from src.bot import *
-
-    mensagem, email, tipo, file = procurar_licenca()
 
     janela = Tk()
     janela.protocol("WM_DELETE_WINDOW", sys.exit)
@@ -23,7 +21,7 @@ try:
     janela.geometry("+500+100")
     janela['bg'] = BACKCOLOR
 
-    app = Config(janela, email, tipo, mensagem)
+    app = Config(janela)
     app.mainloop()
 except Exception as e:
     escreve_erros(e)

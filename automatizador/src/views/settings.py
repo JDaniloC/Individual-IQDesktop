@@ -1,5 +1,5 @@
 from .tools import abrir_arquivo, configuracoes, numerico, escreve_erros
-from src.utils.lista_taxa import ListaTaxa
+from src.utils import ListaTaxa
 
 import configparser, threading, sys, json
 from datetime import datetime
@@ -56,7 +56,7 @@ def pegar_configuracoes(tudo, gerais):
         '''
         for opcao in ["tipo_conta", "tipo_par", "tipo_soros",
             "tipo_gale", "tipo_stop", "vez_gale", "taxas_vela"]:
-            dic[opcao] = dic[opcao].lower()
+            dic[opcao] = dic.get(opcao, "").lower()
         
         if dic['tipo_par'] == "maior payout":
             dic["tipo_par"] = "auto"
@@ -122,6 +122,11 @@ def salvar(tudo, gerais, tipo = "SINAIS"):
         editor.write(arquivo)
 
 def carregar_tabela(obj, comandos):
+    def clear_values(item):
+        unnecessary = item[0] not in ["tipo", "timestamp"]
+        isnt_taxas_dir = obj.tipo_opcao == "TAXAS" and item[0] == "ordem"
+        return unnecessary and not isnt_taxas_dir
+    
     obj.tabela.delete(*obj.tabela.get_children())
     lista_comandos = [x.copy() for x in comandos]
     lista_comandos.reverse()
@@ -134,14 +139,14 @@ def carregar_tabela(obj, comandos):
             entrada['data'] = data.strftime("%d/%m/%Y")
             entrada['hora'] = data.strftime("%H:%M")
             entrada['ordem'] = entrada['ordem'].upper()
+        
+        if obj.tipo_opcao in ["SINAIS", "TAXAS"]:
             if entrada['timeframe'] == 0:
                 entrada['timeframe'] = obj.variaveis['tempo'].get() 
             entrada['timeframe'] = "M" + str(entrada['timeframe'])
 
-        clear = lambda item: item[0] not in ["tipo", "timeframe", "timestamp"]
-        cleaned = tuple(dict(filter(clear, entrada.items())).values())
-        obj.tabela.insert("", 0, text="", tags = indice,
-            values = cleaned + ("",))
+        cleaned = tuple(dict(filter(clear_values, entrada.items())).values())
+        obj.tabela.insert("", 0, text="", tags = indice, values = cleaned + ("",))
 
 class Opcao_operacao(Frame):
     def __init__(self, janela, gerais, pago, output, tabela, trade_button):
@@ -268,7 +273,7 @@ class Opcao_operacao(Frame):
         if tentativas < 3:
             try:
                 self.bot = ListaTaxa(configuracoes, 
-                    comandos, self.output, self.tabela)
+                comandos, self.output, self.tabela)
                 if self.tipo_opcao == "METATRADER":
                     self.bot.operar_metatrader()
                 else:

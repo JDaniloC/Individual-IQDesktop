@@ -1,7 +1,7 @@
 from .settings import Opcao_operacao, salvar, carregar_catalogador, pegar_gerais
 from src.utils.extra import Extras
-from tkinter import *
 from tkinter import ttk
+from tkinter import *
 import threading
 
 class FloatVar(DoubleVar):
@@ -51,9 +51,6 @@ class Sinais(Opcao_operacao):
             "noticias_pre":      IntVar(value = 0),
             "noticias_pos":      IntVar(value = 0),
             "toros":   IntVar(value = 0),
-
-            "scalper_win": IntVar(value = 0),
-            "scalper_loss": IntVar(value = 0)
         }
 
         widgets = [
@@ -82,10 +79,6 @@ class Sinais(Opcao_operacao):
                 }
             },
             {
-                "Scalper": {    
-                    "Scalper Win": ["scalper_win", (0, 100, 10)],
-                    "Scalper Loss": ["scalper_loss", (0, 100, 10)]
-                },
                 "Controle de Delay": {
                     "Antecipar entrada segundos antes:": 
                         ["correcao", (0, 60, 1)],
@@ -130,7 +123,7 @@ class Taxas(Opcao_operacao):
             
             "tendencia":   BooleanVar(value = False),
             "vez_gale":    StringVar(value = "Entrada"),
-            "taxas_vela":  StringVar(value = "Retração"),
+            "taxas_vela":  StringVar(value = "Retracao"),
 
             "minimo":      IntVar(value = 0), 
             "correcao":    IntVar(value = 1), 
@@ -143,9 +136,6 @@ class Taxas(Opcao_operacao):
             "periodo_tendencia": IntVar(value = 21),
             "noticias_pre":     IntVar(value = 0),
             "noticias_pos":   IntVar(value = 0),
-
-            "scalper_win": IntVar(value = 0),
-            "scalper_loss": IntVar(value = 0)
         }
 
         widgets = [
@@ -154,7 +144,7 @@ class Taxas(Opcao_operacao):
                     "Tipo de conta": 
                         (self.variaveis["tipo_conta"], ["Treino", "Real"]),
                     "Momento de operação": 
-                        (self.variaveis["taxas_vela"], ["Retração", "Reversão"]),
+                        (self.variaveis["taxas_vela"], ["Retracao", "Reversao"]),
                     "Momento do gale": 
                         (self.variaveis["vez_gale"], ["Vela", "Entrada"]),
                 },
@@ -174,10 +164,6 @@ class Taxas(Opcao_operacao):
                 },
             },
             {
-                "Scalper": {    
-                    "Scalper Win": ["scalper_win", (0, 100, 10)],
-                    "Scalper Loss": ["scalper_loss", (0, 100, 10)]
-                },
                 "Controle de Delay": {
                     "Antecipar entrada segundos antes:": 
                         ["correcao", (0, 60, 1)],
@@ -189,8 +175,8 @@ class Taxas(Opcao_operacao):
                 "Notícias": {
                     "Não entrar em notícias com toros maior que:": 
                         ["toros", (0, 3, 1)],
-                    "Horas antes": self.variaveis['noticias_pre'],
-                    "Horas depois": self.variaveis['noticias_pos']
+                    "Filtrar: Horas antes": self.variaveis['noticias_pre'],
+                    "Filtrar: Horas depois": self.variaveis['noticias_pos']
                 }
             }
         ]
@@ -231,13 +217,10 @@ class MetaTrader(Opcao_operacao):
             'delay':       IntVar(value = 0),
 
             "periodo_tendencia": IntVar(value = 21),
-            "noticias_pre":     IntVar(value = 0),
-            "noticias_pos":   IntVar(value = 0),
-            "max_par":           IntVar(value = 10),
-            "max_trades":        IntVar(value = 10),
-
-            "scalper_win": IntVar(value = 0),
-            "scalper_loss": IntVar(value = 0)
+            "noticias_pre": IntVar(value = 0),
+            "noticias_pos": IntVar(value = 0),
+            "max_par":      IntVar(value = 10),
+            "max_trades":   IntVar(value = 10),
         }
 
         widgets = [
@@ -260,8 +243,6 @@ class MetaTrader(Opcao_operacao):
                         ["max_par", (1, 10, 1)],
                     "Máximo de operações por vez": 
                         ["max_trades", (1, 10, 1)],
-                    "Scalper Win": ["scalper_win", (0, 100, 10)],
-                    "Scalper Loss": ["scalper_loss", (0, 100, 10)],
                 },
             },
             {
@@ -380,12 +361,6 @@ class Gerenciamento(Frame):
         self.carregar(config)
 
     def options(self):
-        Label(self.direita, text = """
-    O ciclos de gales é habilitado ao escolher "ciclos",
-    o ciclo de gales não é leva em consideração opções
-    como: máximo de gales, tipo de gale...
-    """, fg = self.FORECOLOR, bg = self.BACKCOLOR).pack()
-
         self.gerar_radiobutton("Gerenciamento de perda", [
             "Martingale", "Sorosgale", "Ciclos", "Nenhum"
         ], self.tipo_gale)
@@ -476,7 +451,7 @@ class Gerenciamento(Frame):
             bg = self.BACKCOLOR, fg = self.FORECOLOR)
         text = "gale" if text == "Ciclos de Gales" else "mão"
         container.pack(fill = BOTH, expand = True, pady = 5)
-        for ciclo in range(1, 10):
+        for ciclo in range(1, 9):
             lista_vars.append([])
             for gale in range(11):
                 if ciclo == 1 and gale != 10:

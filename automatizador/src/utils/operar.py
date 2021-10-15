@@ -75,11 +75,6 @@ class Operacao(IQ_API):
             self.stoploss == 0
         ) else self.stoploss
         
-        self.config['scalper'] = {
-            "win": self.config['scalper_win'],
-            "loss": self.config['scalper_loss']
-        } if (self.config['scalper_win'] != 0 and 
-            self.config['scalper_loss'] != 0) else False
         self.current_trades = {}
         
         if config['tendencia']:
@@ -184,7 +179,7 @@ class Operacao(IQ_API):
         self.ultima_atualizacao_noticia = datetime.now()
         self.noticias = extrair_noticias()
 
-    def verificar_noticias(self, paridade):
+    def verificar_noticias(self, paridade, indice = -1, dados = False):
         '''
         Verifica se há alguma notícia no período especificado pelo:
             config['noticia_hora'], config['noticia_minuto']
@@ -206,9 +201,12 @@ class Operacao(IQ_API):
             if cancelar:
                 if info['par'] in paridade.upper() and (
                     int(info['impacto']) >= self.config["toros"]):
+                    if indice > -1 or dados:
+                        self.modifica_tabela("trend", indice, dados)
+                    par, impacto = info['par'], '⭐' * int(info['impacto'])
                     self.mostrar_mensagem(
-                        f"Cancelando entrada devido notícia: {info['par']} {'⭐' * int(info['impacto'])}".center(60))
-                    self.mostrar_mensagem(f"{info['text']}".center(60))
+                        f"Cancelando entrada devido notícia: {par} {impacto}\n")
+                    self.mostrar_mensagem(f"{info['text']}")
                     return False
         return True
 
@@ -275,10 +273,12 @@ Assertividade: {round(assertividade, 2)}%
             return True
         return False
 
-    def verificar_tendencia(self, paridade, direcao, timeframe):
+    def verificar_tendencia(self, paridade, direcao, timeframe, indice = 0, dados = False):
         if (self.config['tendencia'] and not self.calcular_tendencia(
             paridade, direcao, timeframe, self.config['periodo_tendencia'])):
-            self.mostrar_mensagem(f"[❗️] {paridade}|{direcao.upper()} está contra a tendência. [❗️]")
+            direcao = direcao.upper()
+            self.modifica_tabela("trend", indice, dados)
+            self.mostrar_mensagem(f"[❗️] {paridade}|{direcao} está contra a tendência. [❗️]")
             return False
         return True
 
@@ -436,7 +436,7 @@ Assertividade: {round(assertividade, 2)}%
             try:
                 resultado, lucro, tipo = self.ordem(
                     paridade, ordem, tempo, valor, tipo, 
-                    self.antecipar_result, self.config["scalper"])
+                    self.antecipar_result)
                 break
             except Exception as e:
                 escreve_erros()
@@ -571,7 +571,7 @@ Assertividade: {round(assertividade, 2)}%
 
             elif tipo_gale == "martingale":
                 if self.gale_atual < self.max_gale:
-                    texto_gale = f"❇️ {self.gale_atual + 1}° Martingale: {tipo_martin} para o próximo sinal"
+                    texto_gale = f"♦️ {self.gale_atual + 1}° Martingale: {tipo_martin} para o próximo sinal"
                     self.perda_atual += abs(valor)
                     lucro_esperado = valor * payout
                     

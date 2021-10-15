@@ -1,7 +1,8 @@
+import time, numpy, threading, requests, json, traceback, csv
 from iqoptionapi.stable_api import IQ_Option
 from src.views.tools import escreve_erros
 from datetime import datetime, timedelta
-import time, numpy, threading
+from pathlib import Path
 
 class IQ_API:
     def __init__(self, login, senha):
@@ -202,8 +203,7 @@ class IQ_API:
         self.mostrar_mensagem("❌ Não consegui operar: \n" + mensagem)
 
     def ordem(self, paridade, direcao = "call", tempo = 1, 
-        valor = 1, tipo = "binary", delay = False, 
-        scalper = False, trying = False):
+        valor = 1, tipo = "binary", delay = False, trying = False):
         '''
         Faz uma ordem e devolve o resultado.
         Params:
@@ -212,7 +212,6 @@ class IQ_API:
             valor: dinheiro investido 2 - saldo
             tipo: binary ou digital
             delay: tempo para pegar o resultado antes/depois
-            Scalper: porcentagem de ganho sobre o valor investido
         return:
             (resultado, lucro)
         '''
@@ -256,7 +255,7 @@ class IQ_API:
                 payout_atual = round(payout_modalidade * 100) if payout_modalidade else -1
                 if payout_atual >= self.config['minimo']:
                     return self.ordem(paridade, direcao, tempo, 
-                        valor, tipo, delay, scalper, True)
+                        valor, tipo, delay, True)
                 else:
                     if payout_atual < 0:
                         payout_atual = " Não encontrado"
@@ -275,10 +274,6 @@ class IQ_API:
             if tipo == "binary":
                 resultado, lucro = self.API.check_win_v4(identificador) 
             else:
-                if scalper:
-                    self.API.subscribe_strike_list(paridade, 1)
-                    self.scalper(identificador, valor, scalper)
-                    self.API.unsubscribe_strike_list(paridade, 1)
                 status = False
                 start = time.time()
                 time.sleep((tempo * 60) - 10)
@@ -299,21 +294,6 @@ class IQ_API:
                 identificador, tipo, delay)
 
         return resultado, round(lucro, 2), tipo
-
-    def scalper(self, identificador, valor, infos):
-        aberto = True
-        win = infos["win"] * valor / 100 if valor != 0 else valor * 2
-        loss = infos["loss"] * valor / 100 if valor != 0 else valor * 2
-        while aberto:
-            atual = self.API.get_digital_spot_profit_after_sale(
-                    identificador)
-            if (round(atual, 2) >= round(win, 2) or 
-                round(atual, 2) <= round(-loss, 2)):
-                self.API.close_digital_option(identificador)
-            aberto = self.API.get_async_order(
-                identificador
-            )['position-changed']['msg']['status'] == 'open'
-            time.sleep(0.3)
 
     def calcular_tendencia(self, par, direcao, timeframe, periodo = 21):
         '''
