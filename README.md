@@ -62,7 +62,7 @@ Essa arquitetura vem sendo mudada de acordo com a necessidade, já com a consci�
 
 ## Configuração VSCode linter
 
-`settings.json
+```settings.json
 
 {
     "python.autoComplete.extraPaths": ["./automatizador/"],
@@ -71,7 +71,7 @@ Essa arquitetura vem sendo mudada de acordo com a necessidade, já com a consci�
         "./automatizador/"
     ]
 }
-`
+```
 - - - - -
 
 > Este bot foi amplamente distribuído, de forma que não nos responsabilizamos pelos resultados.
