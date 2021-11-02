@@ -100,9 +100,6 @@ class ListaTaxa(Operacao):
         1 - Verifica se a taxa atual ultrapassou alguma das especificadas
         2 - Cria uma thread para o método operar
         '''
-        def normalize(number):
-            return int(str(number).replace(".", "")[3:])
-
         self.API.start_candles_stream(paridade, 60, 1)
         ultimo = {}
         while ultimo == {}:
@@ -144,17 +141,11 @@ class ListaTaxa(Operacao):
                         self.mostrar_mensagem(f"Entrando na taxa: {paridade} {taxa} \n")
 
                         if self.config.get("taxas_vela", "retracao") != "retracao":
-                            self.esperar_proximo_minuto(seconds = 59)
+                            self.esperar_proximo_minuto(segundos = 59)
                             velas = self.API.get_candles(paridade, 
                                 60 * timeframe, 1, time.time())
                             direcao = velas[0]["close"] - velas[0]["open"]
                             direcao = "call" if direcao < 0 else "put"
-
-                        if tipo == "binary" and timeframe == 5:
-                            atual = datetime.utcnow()
-                            if ((atual.minute % 5 == 4 and atual.second < 30) 
-                                or atual.minute % 5 < 4): 
-                                timeframe = 5 - (atual.minute % 5)
 
                         thread = threading.Thread(
                             target = self.realizar_trade, 
