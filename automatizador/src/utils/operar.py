@@ -80,8 +80,10 @@ class Operacao(IQ_API):
         if config['tendencia']:
             self.config['correcao'] = self.config.get('correcao', 0) + 3
         self.ativar_noticias = (
-            config.get("noticias_pre", 0) > 0 or 
-            config.get("noticias_pos", 0) > 0)
+            config.get("noticias_pre_horas", 0) > 0 or 
+            config.get("noticias_pre_minutos", 0) > 0 or 
+            config.get("noticias_pos_minutos", 0) > 0 or 
+            config.get("noticias_pos_horas", 0) > 0)
         if self.ativar_noticias:
             self.atualizar_noticias()
 
@@ -193,10 +195,16 @@ class Operacao(IQ_API):
         for info in self.noticias:
             if agora > info['horario']: 
                 diferenca = agora - info['horario']
-                cancelar = timedelta(minutes = self.config['noticias_pre']) > diferenca
+                cancelar = timedelta(
+                    hours = self.config['noticias_pre_horas'],
+                    minutes = self.config['noticias_pre_minutos']
+                ) > diferenca
             else: 
                 diferenca = info['horario'] - agora
-                cancelar = timedelta(minutes = self.config['noticias_pos']) > diferenca
+                cancelar = timedelta(
+                    hours = self.config['noticias_pos_horas'],
+                    minutes = self.config['noticias_pos_minutos']
+                ) > diferenca
 
             if cancelar:
                 if info['par'] in paridade.upper() and (

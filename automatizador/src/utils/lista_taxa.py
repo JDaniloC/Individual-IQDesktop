@@ -111,6 +111,7 @@ class ListaTaxa(Operacao):
         taxa_time = lambda x: f"{x[0]} M{x[2]}".replace("M0", f"M{self.tempo}")
         mensagem = (f"{paridade} esperando bater nas taxas:\n" + 
                     '\n'.join(list(map(taxa_time, taxas)))).split("\n")
+        binary_flexible = self.config.get("flexible", False)
 
         for i in range(0, len(mensagem), 50):
             self.mostrar_mensagem("\n".join(mensagem[i:i+50]))
@@ -146,6 +147,13 @@ class ListaTaxa(Operacao):
                                 60 * timeframe, 1, time.time())
                             direcao = velas[0]["close"] - velas[0]["open"]
                             direcao = "call" if direcao < 0 else "put"
+
+                        if (tipo == "binary" and timeframe == 5 
+                            and binary_flexible):
+                            atual = datetime.utcnow()
+                            if ((atual.minute % 5 == 4 and atual.second < 30) 
+                                or atual.minute % 5 < 4): 
+                                timeframe = 5 - (atual.minute % 5)
 
                         thread = threading.Thread(
                             target = self.realizar_trade, 

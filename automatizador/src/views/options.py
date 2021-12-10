@@ -48,8 +48,10 @@ class Sinais(Opcao_operacao):
             "tipo_par":    StringVar(value = "Digital"), 
 
             "periodo_tendencia": IntVar(value = 21),
-            "noticias_pre":      IntVar(value = 0),
-            "noticias_pos":      IntVar(value = 0),
+            "noticias_pre_horas":     IntVar(value = 0),
+            "noticias_pos_horas":     IntVar(value = 0),
+            "noticias_pre_minutos":   IntVar(value = 0),
+            "noticias_pos_minutos":   IntVar(value = 0),
             "toros":   IntVar(value = 0),
         }
 
@@ -74,8 +76,10 @@ class Sinais(Opcao_operacao):
                         ["minimo", (0, 99, 1)],
                 },
                 "Notícias": {   
-                    "Horas Antes:": self.variaveis['noticias_pre'],
-                    "Horas Depois:": self.variaveis['noticias_pos']
+                    "Minutos antes": self.variaveis['noticias_pre_minutos'],
+                    "Minutos depois": self.variaveis['noticias_pos_minutos'],
+                    "Horas antes": self.variaveis['noticias_pre_horas'],
+                    "Horas depois": self.variaveis['noticias_pos_horas'],
                 }
             },
             {
@@ -134,8 +138,11 @@ class Taxas(Opcao_operacao):
             "tipo_par":    StringVar(value = "Digital"), 
 
             "periodo_tendencia": IntVar(value = 21),
-            "noticias_pre":     IntVar(value = 0),
-            "noticias_pos":   IntVar(value = 0),
+            "noticias_pre_horas":     IntVar(value = 0),
+            "noticias_pre_minutos":   IntVar(value = 0),
+            "noticias_pos_horas":     IntVar(value = 0),
+            "noticias_pos_minutos":   IntVar(value = 0),
+            "flexible":         BooleanVar(value = False),
         }
 
         widgets = [
@@ -170,13 +177,16 @@ class Taxas(Opcao_operacao):
                     "Pegar o resultado segundos antes/depois:": 
                         ["delay", (-1, 3, 0.1)],
                     "Pegar resultado no histórico":
-                        self.desativar_delay
+                        self.desativar_delay,
+                    "M5 Binária flexível": self.variaveis["flexible"]
                 },
                 "Notícias": {
                     "Não entrar em notícias com toros maior que:": 
                         ["toros", (0, 3, 1)],
-                    "Filtrar: Horas antes": self.variaveis['noticias_pre'],
-                    "Filtrar: Horas depois": self.variaveis['noticias_pos']
+                    "Minutos antes": self.variaveis['noticias_pre_minutos'],
+                    "Minutos depois": self.variaveis['noticias_pos_minutos'],
+                    "Horas antes": self.variaveis['noticias_pre_horas'],
+                    "Horas depois": self.variaveis['noticias_pos_horas'],
                 }
             }
         ]
@@ -217,8 +227,10 @@ class MetaTrader(Opcao_operacao):
             'delay':       IntVar(value = 0),
 
             "periodo_tendencia": IntVar(value = 21),
-            "noticias_pre": IntVar(value = 0),
-            "noticias_pos": IntVar(value = 0),
+            "noticias_pre_horas":     IntVar(value = 0),
+            "noticias_pre_minutos":   IntVar(value = 0),
+            "noticias_pos_horas":     IntVar(value = 0),
+            "noticias_pos_minutos":   IntVar(value = 0),
             "max_par":      IntVar(value = 10),
             "max_trades":   IntVar(value = 10),
         }
@@ -262,8 +274,10 @@ class MetaTrader(Opcao_operacao):
                     "Payout mínimo:": 
                         ["minimo", (0, 99, 1)],
                     "Ativar tendência": self.variaveis["tendencia"],
-                    "Horas antes": self.variaveis['noticias_pre'],
-                    "Horas depois": self.variaveis['noticias_pos']
+                    "Minutos antes": self.variaveis['noticias_pre_minutos'],
+                    "Minutos depois": self.variaveis['noticias_pos_minutos'],
+                    "Horas antes": self.variaveis['noticias_pre_horas'],
+                    "Horas depois": self.variaveis['noticias_pos_horas'],
                 }
             }
         ]
