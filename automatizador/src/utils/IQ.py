@@ -419,10 +419,9 @@ class IQ_API:
         correcao = self.config.get('correcao', 0)
         espera = (((datetime.now() + timedelta(
             seconds = 50 * minutos)
-        ).replace(second = segundos) - timedelta(
-            seconds = correcao)
-        ).timestamp() - time.time()) % 60
-        
+        ).replace(second = segundos) - timedelta(seconds = correcao)
+        ).timestamp() - time.time())
+
         time.sleep(espera)
 
     def is_number(self, number):

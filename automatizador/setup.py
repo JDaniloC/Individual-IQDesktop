@@ -18,7 +18,7 @@ if sys.platform == "win32":
 
 setup(  
     name = "BullGain PRO",
-    version = "2.2",
+    version = "2.3",
     description = "Automatizador de entradas na IQ Option",
     options = {
         "build_exe": build_exe_options
