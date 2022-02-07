@@ -241,9 +241,11 @@ class Operacao(IQ_API):
                     payout_digital = payout_digital if payout_digital else 0.7
                     tipo, payout = "digital", payout_digital
             except Exception as e:
+                self.mostrar_mensagem(f"Não consegui pegar o payout de {paridade}, se continuar, reinicie o bot.")
                 self.mostrar_mensagem(f"recebe_payout() {type(e)} {e}", True)
                 self.add_payout_cache(paridade, "digital", 0)
-                tipo, payout = "binary", 0.7
+                self.API.connect()
+                tipo, payout = "binary", 1
         else:
             payout, tipo = (self.payout_binaria(paridade) 
                 if self.tipo != "digital" 

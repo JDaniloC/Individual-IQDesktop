@@ -33,14 +33,16 @@ class Extras(IQ_API):
             datas_testadas = []
             time_ = time.time()
             sair = False
+            conta_erros = 0
             while sair == False:
                 velas = self.API.get_candles(
                     par, (timeframe * 60), 1000, time_)
                 velas.reverse()
                 
                 for x in velas:	
-                    if datetime.fromtimestamp(x['from']).strftime('%Y-%m-%d') not in datas_testadas: 
-                        datas_testadas.append(datetime.fromtimestamp(x['from']).strftime('%Y-%m-%d'))
+                    from_hour = datetime.fromtimestamp(x['from'])
+                    if from_hour.strftime('%Y-%m-%d') not in datas_testadas: 
+                        datas_testadas.append(from_hour.strftime('%Y-%m-%d'))
                         
                     if len(datas_testadas) <= dias:
                         x.update({'cor': 'verde' if x['open'] < x['close'] else 'vermelha' if x['open'] > x['close'] else 'doji'})
@@ -51,7 +53,10 @@ class Extras(IQ_API):
                 
                 if len(velas) > 0:
                     time_ = int(velas[-1]['from'] - 1)
-                else: pass
+                else:
+                    conta_erros += 1
+                    if conta_erros == 3:
+                        return {}
 
             analise = {}
             for velas in data:
