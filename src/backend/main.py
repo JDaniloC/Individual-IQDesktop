@@ -1,5 +1,6 @@
 from utils.lista_taxa import ListaTaxa as IQOption
 import connector, requests, traceback, json
+from utils.investing import extrair_noticias
 from cryptography.fernet import Fernet
 from datetime import datetime
 
@@ -73,6 +74,7 @@ def login(email, password):
 
 @connector.expose
 def init_configuration():
+    # Update settings about title/image/sellers
     try:
         with open("config/data.dll", encoding = "utf-8") as infos:
             chave = Fernet(b'CHAVE_REMOVIDA')
@@ -83,5 +85,11 @@ def init_configuration():
             config["licensor_password"] = informacoes["licensor_password"]
     except: pass
 
+    # Add each news in the frontend
+    noticias = extrair_noticias()
+    for noticia in noticias:
+        horario = noticia["horario"].strftime("%H:%M")
+        connector.addNews(horario, noticia['par'], 
+            int(noticia['impacto']) * "⭐️", noticia['text'])
 
 connector.start(quiet = False)
