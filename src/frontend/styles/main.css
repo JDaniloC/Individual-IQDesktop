@@ -1,0 +1,211 @@
+body,html {
+    margin: 0;
+    padding: 0;
+}
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Fira Sans', sans-serif;
+}
+
+:root {
+    --bg-deep: #19202D;
+    --bg-normal: #252d44;
+    --bg-light: #2A334A;
+    
+    --bt-dark: #363E50;
+    --bt-normal: #3F475E; 
+    --bt-light: #464C59;
+    --bt-lighter: #95989e;
+
+    --green-dark: #2a9139;
+    --green-light: #3dbd40;
+
+    --red-dark: #db4931;
+    --red-light: #e04d25;
+}
+body {
+    background-image: url("../images/worldmap.svg");
+    background-color: var(--bg-light);
+    background-repeat: no-repeat;
+    height: 100vh;
+    background-size: cover;
+    position: relative;
+    overflow-x: hidden;
+}
+
+ul::-webkit-scrollbar-thumb,
+div::-webkit-scrollbar-thumb {
+    border-radius: 10px;
+    -webkit-box-shadow: inset 0 0 6px rgb(0 0 0 / 30%);
+    background-color: white;
+}
+ul::-webkit-scrollbar,
+div::-webkit-scrollbar {
+    width: 12px;
+    background-color: transparent;
+}
+ul::-webkit-scrollbar-track,
+div::-webkit-scrollbar-track {
+    -webkit-box-shadow: inset 0 0 6px rgb(0 0 0 / 30%);
+    border-radius: 10px;
+    background-color: var(--bs-secondary);
+}
+
+section#login {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100vw;
+    height: 100vh;
+    max-width: 100vw;
+    background-color: #FFF;
+}
+section#main {
+    display: none;
+    position: absolute;
+    width: 100vw;
+    height: 100vh;
+    max-width: 100vw;
+    color: #fff;
+    background-color: rgba(42,51,74, 0.9);
+}
+section#main * {
+    transition: all .2s;
+}
+main {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 100vh;
+    flex: 1;
+}
+main .top {
+    display: flex; 
+    align-items: flex-end;
+}
+hr {
+    margin: 0;   
+}
+aside {
+    height: 100%;
+    padding: 1em 0;
+    background-color: var(--bg-normal)
+}
+button:focus {
+    outline: 0;
+}
+p {
+    margin: 0;
+}
+hr {
+    background: #CCC;
+    width: 100%;
+}
+.align-items-center {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+
+input[type="number"] {
+    -webkit-appearance: textfield;
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+}
+.input-stepper {
+    border: 1px solid #6c757d;
+    border-radius: 0px 4px 4px 0;
+    border-left: none;
+    width: 2em;
+    padding-right: 1em;
+}
+.input-stepper button {
+    outline:none;
+    background-color: transparent;
+    border: none;
+    width: 1rem;
+    height: .5rem;
+    cursor: pointer;
+}
+
+.input-stepper button:after {
+    display: inline-block;
+    position: absolute;
+    font-family: "Font Awesome 5 Free"; 
+    font-weight: 900;
+    content: '\f077';
+    transform: translate(-50%, -50%) rotate(180deg);
+    color: #CCC;
+}
+.input-stepper button.plus:after {
+    transform: translate(-50%, -50%) rotate(0deg);
+}
+div.additionalConfig {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.5em 1em;
+    background-color: var(--bg-deep);
+    bottom: 0em;
+    align-items: center;
+    position: fixed;
+    left: 200px;
+    right: 128px;
+}
+
+div.additionalConfig div {
+    display: flex;
+}
+
+div.additionalConfig div a {
+    background-color: var(--red-light);
+    color: #FFF;
+    border-radius: 4px;
+    padding: .1em 1em;
+    border: none;
+    margin-right: 1em;
+    cursor: pointer;
+    text-decoration: none;
+}
+
+
+div.additionalConfig div p {
+    margin-right: 1em;
+}
+div.additionalConfig div p:last-child {
+    color: var(--bt-lighter);
+}
+div.additionalConfig i {
+    font-size: 24px;
+    cursor: pointer;
+}
+@media (max-width: 1000px) {
+    .additionalConfig div a + a {
+        display: none;
+    }
+    .operation .logsnews ul.news {
+        display: none;
+    }
+}
+
+.bright {
+    transition: all 2s;
+    animation: bright 2s infinite;
+}
+@keyframes bright {
+    0% {
+        filter: drop-shadow(0px 0px 1px #FFF);
+    }
+    50% {
+        filter: drop-shadow(0px 0px 3px #FFF);
+    }
+    100% {
+        filter: drop-shadow(0px 0px 1px #FFF);
+    }
+}

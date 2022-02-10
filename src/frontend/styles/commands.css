@@ -1,0 +1,156 @@
+aside#commands {
+    display: flex;
+    flex-direction: column;
+    margin-left: auto;
+    max-width: 8em;
+    background-color: rgba(37,45,68, 0.5);
+}
+aside#commands .form-switch {
+    padding-left: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+aside#commands .form-switch input {
+    margin-left: 0;
+    width: 3em;
+}
+aside#commands .form-switch input#trade-hour {
+    width: auto;
+    border-radius: 4px;
+    border: none;
+    padding: .2em;
+}
+aside#commands > div {
+    display: flex;
+    flex-direction: column;
+    font-size: smaller;
+
+    background-color: var(--bt-dark);
+    margin: 4px;
+    border-radius: 4px;
+}
+aside#commands > div p:first-child {
+    color: var(--bt-lighter);
+    font-size: 11px;
+    margin: 1em 1em 0em 1em;
+}
+aside#commands > div p + p {
+    margin: 0 1em;
+}
+aside#commands > div div {
+    display: flex;
+    border-radius: 0 0 4px 4px;
+    overflow: hidden;
+    flex-wrap: wrap;
+}
+aside#commands > div div button {
+    flex: 1;
+    border: 0;
+    color: var(--bt-lighter);
+    font-weight: bolder;
+    border-top: 1px solid var(--bg-normal);
+    background-color: var(--bt-dark);
+    cursor: pointer;
+    flex: 1 1 49%;
+}
+aside#commands > div div input:not(:checked) + button {
+    background-color: red;
+    color: #CCC;
+}
+aside#commands > div div input:checked + button {
+    background-color: green;
+    color: #CCC;
+}
+
+aside#commands > div div button:hover {
+    background-color: var(--bt-light);
+    color: #fff;
+}
+aside#commands > div div button:first-child {
+    border-right: 1px solid var(--bg-normal);
+}
+aside#commands div span {
+    margin-left: 1em;
+    display: flex;
+}
+aside#commands div input {
+    background-color: var(--bt-dark);
+    border: none;
+    color: #FFF;
+    margin-left: .3em;
+    outline: none;
+    width: 5em;
+}
+aside#commands div#timeframe input {
+    margin-left: .1em;
+}
+aside#commands div input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+}
+aside#commands span#payout {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-weight: 100;
+    margin: 0.5em 0;
+}
+aside#commands span#payout h6 {
+    font-size: small;
+}
+aside#commands span#payout h1 {
+    display: flex;
+    align-items: flex-end;
+    font-weight: 100;
+    color: var(--green-light);
+    margin: 0;
+}
+aside#commands span#payout div {
+    display: flex;
+    align-items: baseline;
+}
+aside#commands span#payout h1 p {
+    font-size: x-large;
+    padding-bottom: 5px;
+    font-weight: 100;
+}
+aside#commands span#payout p {
+    color: var(--green-light);
+    font-weight: 100;
+}
+
+aside#commands span#direction {
+    display: flex;
+    justify-content: center;
+    border-radius: 3px;
+    padding: 1.5em 1.3em;
+    margin: 4px;
+    border: none;
+}
+aside#commands span#direction img {
+    transform: scale(0.9);
+}
+aside#commands span#direction.no-dir img {
+    transform: scale(1.5);
+    max-width: 100%;
+}
+
+.call-dir {
+    background-color: var(--green-light);
+}
+.call-dir:hover {
+    background-color: var(--green-dark);
+}
+.put-dir {
+    background-color: var(--red-light);
+}
+.put-dir:hover {
+    background-color: var(--red-dark);
+}
+.no-dir {
+    background-color: #CCC;
+}
+.no-dir:hover {
+    background-color: #AAA;
+}

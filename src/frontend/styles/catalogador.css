@@ -1,0 +1,157 @@
+/* header */
+
+.catalogador .chart > header {
+    flex-direction: column;
+    font-size: smaller;
+    display: flex;
+    width: 11em;
+    top: 17em;
+    background-color: rgba(37,45,68, 0.5);
+}
+.catalogador .chart .hourDiv {
+    height: 3em;
+    align-items: center;
+    margin-top: 0 1em;
+}
+.catalogador .chart > header > div {
+    display: flex;
+    margin: 1em;
+}
+.catalogador .chart > header div div p:last-child {
+    color: var(--bt-lighter);
+    font-size: 11px;
+}
+.catalogador .chart > header img {
+    height: 2em;
+}
+.catalogador .chart > header div div {
+    font-size: 15px;
+    margin: 0 1em;
+}
+.catalogador .chart > header div input {
+    display: flex;
+    height: 2em;
+    background-color: transparent;
+    border: 1px solid #6c757d;
+    border-right: none;
+    color: #FFF;
+    margin-left: .3em;
+    outline: none;
+    width: 100%;
+    border-radius: 4px 0px 0px 4px;
+    text-align: center;
+}
+.catalogador .chart > header > input {
+    display: none;
+}
+.catalogador .chart > header h2 {
+    font-size: larger;
+    margin: 0;
+}
+.catalogador .chart .input-stepper {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+    height: 2em;
+    font-size: inherit;
+}
+.catalogador .chart > header > button {
+    background-color: var(--bt-dark);
+    border: 1px solid #6c757d;
+    border-radius: 4px;
+    font-size: medium;
+    align-self: center;
+    font-weight: bold;
+    margin-bottom: 1em;
+    color: #FFF;
+    padding: .5em;
+    width: 7em;
+}
+.catalogador .chart > header button:hover {
+    background-color: var(--bt-light);
+}
+
+/* card */
+
+main > div card {
+    display: none;
+}
+
+.top .card {
+    background-color: var(--bg-normal);
+    width: 20em;
+    padding: 1rem;
+    margin-left: 1em;
+    display: none;
+}
+.top .card header {
+    display: flex;
+    justify-content: space-between;
+    background-color: transparent;
+    flex-direction: row;
+    position: initial;
+    width: 100%;
+}
+.top .card header h2 {
+    font-size: 1rem;
+}
+.top .card header h2 + h2 {
+    text-align: right;
+}
+.top .card p.percent {
+    color: var(--green-light);
+}
+.top .card .results {
+    flex-wrap: wrap;
+    display: flex;
+    width: 100%;
+    overflow-y: auto;
+    max-height: 10em;
+}
+.top .card .percentages {
+    display: flex;
+    width: 125%;
+    justify-content: space-between;
+    font-size: .8em;
+}
+.top .card .percentages > p {
+    color: #46d655;
+}
+.top .card .percentages > p:last-child {
+    color: #f75957;
+}
+.top span.W {
+    background-color: #46d655;
+}
+.top span.G1 {
+    background-color: #ffc107;
+}
+.top span.G2 {
+    background-color: #fd7e14;
+} 
+.top span.H {
+    background-color: #f75957;
+} 
+.top span.D {
+    background-color: #FFF;
+} 
+.top .card span {
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+
+    flex: 1 1 10%;
+    width: 1em;
+    height: 1em;
+    margin: 0.1em;
+ 
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.results span p {
+    font-size: x-small;
+    line-height: 80%;
+    padding-top: 1px;
+}

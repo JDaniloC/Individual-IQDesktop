@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title> Bot de Estratégias </title>
+    
+    <script type="text/javascript" src="../connector.js"></script>
+    <script type="text/javascript" src="./scripts/jquery.js"></script>
+    <script type="text/javascript" src="./scripts/popper.js"></script>
+    <script type="text/javascript" src="./scripts/bootstrap.js"></script>
+    
+    <script type="text/javascript" src="./scripts/globals.js"></script>
+    <script type="text/javascript" src="./scripts/assets.js"></script>
+    <script type="text/javascript" src="./scripts/settings.js"></script>
+    <script type="text/javascript" src="./scripts/operation.js"></script>
+    <script type="text/javascript" src="./scripts/commands.js"></script>
+    <script type="text/javascript" src="./scripts/main.js"></script>
+
+    <link rel="shortcut icon" href="images/favicon.ico" type="image/x-icon">
+    <link rel="stylesheet" href="styles/bootstrap.css">
+    <link rel="stylesheet" href="styles/main.css">
+    <link rel="stylesheet" href="styles/history.css">
+    <link rel="stylesheet" href="styles/commands.css">
+    <link rel="stylesheet" href="styles/profile.css">
+    <link rel="stylesheet" href="styles/operation.css">
+    <link rel="stylesheet" href="styles/catalogador.css">
+    <link rel="stylesheet" href="styles/login.css">
+    <link rel="stylesheet" href="styles/settings.css">
+    <link rel="stylesheet" href="styles/popup.css">
+
+    <link rel="preconnect" href="https://fonts.gstatic.com">
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Sans&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.2/css/all.min.css" integrity="sha512-HK5fgLBL+xu6dm/Ii3z4xhlSUyZgTT9tuc/hSrtw6uzJOvgRr2a9jyxxT1ely+B+xFAmJKVSTbpM/CuL7qxO8w==" crossorigin="anonymous" />
+</head>
+<body> 
+    <section id="login"></section>
+    <section id = "main">
+        <aside id = "history">
+            <div>
+                <h6 style = "text-align: center;"> 
+                    Histórico de operações 
+                </h6>
+                <ul></ul>
+            </div>
+            <button onclick = "cleanHistory()"> 
+                Limpar histórico 
+            </button>
+        </aside>
+        
+        <main>
+            <div class = "top">
+                <div class="profile"></div>
+                <div class="card"></div>
+            </div>
+            <div class="operation"></div>
+            <div class = "additionalConfig">
+                <div>
+                    <a href = "https://t.me/SuporteBullgain"
+                        target = "_blank"> 
+                        Suporte 
+                    </a>
+                    <a href = "https://t.me/estrategiabearteste"
+                        target = "_blank"> 
+                        Suporte 2
+                    </a>
+
+                    <p> suporte@exemplo.com </p>
+                    <p> De seg. à sex das 08h - 17h </p>
+                </div>
+                <i class='fas' onclick="toggleSound()">&#xf027;</i>
+            </div>
+        </main>
+
+        <aside id = "commands"></aside>
+    </section> 
+
+    <section class="overlay" onwebkitAnimationEnd="removePopUp()"></section>
+    <section class="overlay settings-container"></section>
+    <section class = "blur" onclick = "closeSettings()"></section>
+</body>
+<script>    
+    Notification.requestPermission();
+    $("section#login").load("./components/login.html");
+</script>
+</html>
