@@ -46,7 +46,7 @@ def get_expiration_time(timestamp, duration):
     return int(exp[close.index(min(close))]), int(close.index(min(close)))
 
 
-def get_remaning_time(timestamp):
+def get_remaining_time(timestamp):
     now_date = datetime.fromtimestamp(timestamp)
     exp_date = now_date.replace(second=0, microsecond=0)
     if (int(date_to_timestamp(exp_date+timedelta(minutes=1)))-timestamp) > 30:
@@ -68,13 +68,13 @@ def get_remaning_time(timestamp):
             index = index+1
         exp_date = exp_date+timedelta(minutes=1)
 
-    remaning = []
+    remaining = []
 
     for idx, t in enumerate(exp):
         if idx >= 5:
             dr = 15*(idx-4)
         else:
             dr = idx+1
-        remaning.append((dr, int(t)-int(time.time())))
+        remaining.append((dr, int(t)-int(time.time())))
 
-    return remaning
+    return remaining

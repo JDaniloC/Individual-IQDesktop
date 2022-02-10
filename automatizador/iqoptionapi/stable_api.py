@@ -8,7 +8,7 @@ import operator
 import iqoptionapi.global_value as global_value
 from collections import defaultdict
 from collections import deque
-from iqoptionapi.expiration import get_expiration_time, get_remaning_time
+from iqoptionapi.expiration import get_expiration_time, get_remaining_time
 from datetime import datetime, timedelta
 from random import randint
 
@@ -235,7 +235,6 @@ class IQ_Option:
     # _________________________self.api.get_api_option_init_all() wss______________________
     def get_all_init(self):
         timing = time.time()
-        self.connect()
         while True:
             self.api.api_option_init_all_result = None
             start = time.time()
@@ -291,21 +290,22 @@ class IQ_Option:
         # for binary option turbo and binary
         OPEN_TIME = nested_dict(3, dict)
         binary_data = self.get_all_init_v2()
+        if binary_data is None: 
+            return {"turbo": {}, "digital": {}}
 
         binary_list = ["binary", "turbo"]
-        if binary_data:
-            for option in binary_list:
-                if option in binary_data:
-                    for actives_id in binary_data[option]["actives"]:
-                        active = binary_data[option]["actives"][actives_id]
-                        name = str(active["name"]).split(".")[1]
-                        if active["enabled"] == True:
-                            if active["is_suspended"] == True:
-                                OPEN_TIME[option][name]["open"] = False
-                            else:
-                                OPEN_TIME[option][name]["open"] = True
+        for option in binary_list:
+            if option in binary_data:
+                for actives_id in binary_data[option]["actives"]:
+                    active = binary_data[option]["actives"][actives_id]
+                    name = str(active["name"]).split(".")[1]
+                    if active["enabled"] == True:
+                        if active["is_suspended"] == True:
+                            OPEN_TIME[option][name]["open"] = False
                         else:
-                            OPEN_TIME[option][name]["open"] = active["enabled"]
+                            OPEN_TIME[option][name]["open"] = True
+                    else:
+                        OPEN_TIME[option][name]["open"] = active["enabled"]
 
         # for digital
         digital_data = self.get_digital_underlying_list_data()["underlying"]
@@ -796,21 +796,44 @@ class IQ_Option:
                 return result['msg']['closed_options'][0]['win'], (result['msg']['closed_options'][0]['win_amount'] - result['msg']['closed_options'][0]['amount'] if result['msg']['closed_options'][0]['win'] != 'equal' else 0)
             time.sleep(1)
 
+    def get_open_trades(self, limit: int = 10):
+        """
+        Return the open trades information
+        """
+        all_infos = self.get_optioninfo_v2(limit)['msg']
+        open_trades = all_infos.get('open_options', [])
+        win_amount = lambda order: order['win_amount'] - order['sum']
+        return [{
+            "win_amount": round(win_amount(order), 2),
+            "expiration": order['exp_time'],
+            "direction": order['dir'],
+            "asset": order['active'],
+            "value": order['value'],
+            "loss": order['sum'],
+            "id": order["id"]
+        } for order in open_trades]
+
     # Function by Danilo ( https://t.me/DaniloCarmo )
     def check_win_v5(self, id_number, mode, delay = 0):
         if mode != "digital":
-            result = self.get_optioninfo_v2(10)
-            order = None
-            for option in result['msg']['open_options']:
-                if option['id'] == id_number:
-                    order = option
-                    break
-            active = order['active']
+            order, count = None, 0
+            while order is None:
+                open_trades = self.get_open_trades()
+                for option in open_trades:
+                    if option['id'] == id_number:
+                        order = option
+                        break
+                if count == 5:
+                    return "error", 0
+                elif count > 0:
+                    time.sleep(0.1)
+                count += 1
+            lose = order['loss']
             value = order['value']
-            expiration = order['exp_time']
-            action = order['dir']
-            lose = order['sum']
-            win_amount = round(order['win_amount'] - lose, 2)
+            active = order['asset']
+            action = order['direction']
+            expiration = order['expiration']
+            win_amount = order["win_amount"]
         else:
             order = None
             while not order:
@@ -910,11 +933,11 @@ class IQ_Option:
         else:
             logging.error('buy_multi error please input all same len')
 
-    def get_remaning(self, duration):
-        for remaning in get_remaning_time(self.api.timesync.server_timestamp):
-            if remaning[0] == duration:
-                return remaning[1]
-        logging.error('get_remaning(self,duration) ERROR duration')
+    def get_remaining(self, duration):
+        for remaining in get_remaining_time(self.api.timesync.server_timestamp):
+            if remaining[0] == duration:
+                return remaining[1]
+        logging.error('get_remaining(self,duration) ERROR duration')
         return "ERROR duration"
 
     def buy_by_raw_expirations(self, price, active, direction, option, expired):
@@ -1608,21 +1631,21 @@ class IQ_Option:
             time.sleep(0.2)
         return self.api.users_availability
 
-    def get_digital_payout(self, active, seconds = 5):
+    def get_digital_payout(self, active):
         self.api.digital_payout = None
         asset_id = OP_code.ACTIVES[active]
 
         self.api.subscribe_digital_price_splitter(asset_id)
 
-        start = time.time()
+        count = 0
         while self.api.digital_payout is None:
-            if seconds and int(time.time() - start) > seconds:
-                break
+            count += 1
             time.sleep(0.1)
+            if count == 30: return False
 
         self.api.unsubscribe_digital_price_splitter(asset_id)
 
-        return self.api.digital_payout if self.api.digital_payout else 0
+        return self.api.digital_payout
 
     def logout(self):
         self.api.logout()

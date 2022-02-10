@@ -1,7 +1,7 @@
-import time, numpy, threading, requests, json, traceback, csv
 from iqoptionapi.stable_api import IQ_Option
 from src.views.tools import escreve_erros
 from datetime import datetime, timedelta
+import time, numpy, threading, csv
 from pathlib import Path
 
 class IQ_API:
