@@ -1,66 +1,37 @@
-async function login() {
-    const email = document.querySelector(
-        "#login input[type=email]")
-    const password = document.querySelector(
-        "#login input[type=password]")
-    const button = document.querySelector(
-        "#login button.access")
-    button.disabled = true;
-    const [auth, msg] = await connector.login(
-        email.value, password.value)();
-    if (auth) {
-        document.querySelector(
-            "section#login").style.display = "none";
-        document.querySelector(
-            "section#main").style.display = "flex";
-        const accountEmail = email.value;
-        email.value = "";
-        password.value = "";
-
-        // Load other pages
-        console.log("Logged")
-
-        setInterval(async () => {
-            var licensed = false;
-            var index = 0;
-            while (!licensed && index < 2) {
-                [licensed, _] = await connector.autenticar_licenca(accountEmail)()
-                index += 1;
-            }
-            if (!licensed) {
-                confirm("Verifique sua licença!!")
-                window.close();
-            }
-        }, 1000 * 60 * 60 * 24)
-    } else {
-        document.querySelector("#login p"
-            ).innerText = msg
-        email.style.borderColor = "red";
-        password.style.borderColor = "red";
+function notify(text = "", audio = "") {
+    let alerts = JSON.parse(localStorage.getItem("alerts"));
+    
+    if (alerts.notification && text !== "" &&
+        Notification.permission === 'granted') {
+        new Notification("BearBot | Lista", {
+            body: text, icon: "images/favicon.ico",
+            silent: !alerts.notificationSound
+        })
     }
-    button.disabled = false;
+    if (alerts.sound && audio !== "") {
+        new Audio(audio).play()
+    }
 }
-
-function verifyLogin() {
-    let alerts = localStorage.getItem("alerts");
-    let config = localStorage.getItem("config");
-    if (config) {
-        config = JSON.parse(config);
-        document.querySelector(
-            "#login input[type=email]"
-        ).value = config['email']
-        document.querySelector(
-            "#login input[type=password]"
-        ).value = config['senha']
-        login();
+function clickSoundAll() {
+    document.querySelectorAll('button').forEach(element => {
+        element.addEventListener('click', () => {
+            notify("", "./audios/click.mp3")
+        })
+    });
+    document.querySelectorAll('a').forEach(element => {
+        element.addEventListener('click', () => {
+            notify("", "./audios/click.mp3")
+        })
+    })
+}
+function toggleSound() {
+    let alerts = JSON.parse(localStorage.getItem("alerts"));
+    if (alerts.sound) {
+        alerts.sound = false;
+        document.querySelector(".additionalConfig i").innerHTML = "&#xf6a9;";
+    } else {
+        alerts.sound = true;
+        document.querySelector(".additionalConfig i").innerHTML = "&#xf027;";
     }
-    if (!alerts) {
-        localStorage.setItem("alerts", JSON.stringify(
-            {
-                "sound": true,
-                "notificationSound": false,
-                "notification": true
-            }
-        ))
-    }
+    localStorage.setItem('alerts', JSON.stringify(alerts));
 }

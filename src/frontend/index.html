@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title> Bot de Estratégias </title>
+    <title> Bear Bot | Listas </title>
     
     <script type="text/javascript" src="../connector.js"></script>
     <script type="text/javascript" src="./scripts/jquery.js"></script>
@@ -11,23 +11,14 @@
     <script type="text/javascript" src="./scripts/bootstrap.js"></script>
     
     <script type="text/javascript" src="./scripts/globals.js"></script>
-    <script type="text/javascript" src="./scripts/assets.js"></script>
-    <script type="text/javascript" src="./scripts/settings.js"></script>
-    <script type="text/javascript" src="./scripts/operation.js"></script>
-    <script type="text/javascript" src="./scripts/commands.js"></script>
     <script type="text/javascript" src="./scripts/main.js"></script>
 
     <link rel="shortcut icon" href="images/favicon.ico" type="image/x-icon">
     <link rel="stylesheet" href="styles/bootstrap.css">
     <link rel="stylesheet" href="styles/main.css">
-    <link rel="stylesheet" href="styles/history.css">
-    <link rel="stylesheet" href="styles/commands.css">
-    <link rel="stylesheet" href="styles/profile.css">
-    <link rel="stylesheet" href="styles/operation.css">
-    <link rel="stylesheet" href="styles/catalogador.css">
-    <link rel="stylesheet" href="styles/login.css">
-    <link rel="stylesheet" href="styles/settings.css">
     <link rel="stylesheet" href="styles/popup.css">
+    <link rel="stylesheet" href="styles/history.css">
+    <link rel="stylesheet" href="styles/catalogador.css">
 
     <link rel="preconnect" href="https://fonts.gstatic.com">
     <link href="https://fonts.googleapis.com/css2?family=Fira+Sans&display=swap" rel="stylesheet">
@@ -81,6 +72,8 @@
 </body>
 <script>    
     Notification.requestPermission();
-    $("section#login").load("./components/login.html");
+    $("section#login").load("./components/login/index.html");
+    // $("main .operation").load("./components/operation/index.html");
+    // $("section.settings-container").load("./components/settings/index.html");
 </script>
 </html>
