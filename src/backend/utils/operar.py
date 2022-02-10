@@ -5,8 +5,8 @@ from utils.IQ import IQ_API
 from messages import *
 
 class Operacao(IQ_API): 
-    def __init__(self, config, output = print, historico = None, placar = print, 
-                 popup = None, payout = None, chart_control = None):
+    def __init__(self, config, output = print, historico = print, placar = print, 
+                 popup = print, payout = print, chart_control = print):
         self.chart_control = chart_control
 
         self.mudar_payout = payout
@@ -87,11 +87,6 @@ class Operacao(IQ_API):
             self.stoploss = round(self.saldo_inicial * self.stoploss / 100, 2)
             self.stopwin = round(self.saldo_inicial * self.stopwin / 100, 2)
             self.valor = round(self.saldo_inicial * self.valor / 100, 2)
-
-        self.placar(round(self.saldo_inicial, 2), 
-            round(round(self.saldo_inicial + self.ganho_total, 2), 2), 
-            self.stopwin, self.stoploss, round(self.ganho_total, 2), 
-            round(self.perda_total * -1, 2))
 
         self.chat_id = config.get("chat_id", "")
         self.bottoken = config.get("token", "")
