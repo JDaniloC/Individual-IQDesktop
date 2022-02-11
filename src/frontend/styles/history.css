@@ -1,0 +1,70 @@
+aside#history {
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+    justify-content: space-between;
+}
+aside#history > div {
+    height: 100%;
+    overflow: auto;
+}
+aside#history > button {
+    background-color: var(--bt-dark);
+    border: 1px solid #6c757d;
+    color: #FFF;
+    border-radius: 4px;
+    margin-top: 1em;
+    padding: 1em;
+    align-self: center;
+}
+aside#history > button:hover {
+    filter: brightness(1.1);
+}
+aside#history h6 {
+    margin: 0 1em;
+}
+aside#history ul {
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-flow: column-reverse;
+    overflow: auto;
+}
+aside#history ul li {
+    display: flex;
+    justify-content: space-between;
+    font-size: small;
+    line-height: 1.2em;
+    border-bottom: 1px solid var(--bt-light);
+}
+aside#history span p + p {
+    font-size: smaller;
+    color: var(--bt-lighter);
+}
+aside#history span {
+    margin: 1em;
+}
+aside#history span.result {
+    text-align: end;
+    margin-left: auto;
+} 
+aside#history span.result p:first-child {
+    font-weight: 600;
+}
+aside#history span.asset {
+    width: 6em;
+    margin-left: 0;
+}
+aside#history span.result p.win {
+    color: var(--green-light);
+}
+aside#history span.result p.loss {
+    color: var(--red-light);
+}
+aside#history span.result img {
+    width: 13px;
+    margin-left: 0.3em;
+}
+aside#history span p + p {
+    font-weight: 100;
+}

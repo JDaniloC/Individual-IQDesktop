@@ -1,0 +1,72 @@
+from utils.lista_taxa import ListaTaxa as IQOption
+import connector, requests, traceback
+from datetime import datetime
+
+def mostra_erros(err):
+    today = datetime.now()
+    arquivo = open(f"config/{today.strftime('%d-%m-%Y')}.log", 
+        "a", encoding = "utf-8", errors = "??")
+    print(type(err), err, file = arquivo)
+    traceback.print_exc(file = arquivo)
+    arquivo.close()
+
+@connector.expose
+def autenticar_licenca(email):
+    validacao, mensagem = False, "Adquira uma licença!"
+    try:
+        response = requests.get("https://licenciador.vercel.app/api/clients", 
+            params = { "email": email, "botName": "strategies"}).json()
+        if int(response["timestamp"]) > 0:
+            validacao, mensagem = True, response["message"]
+        else:
+            validacao, mensagem = False, "Compre uma licença!"
+    except Exception as e:
+        mostra_erros(e)
+        validacao, mensagem = False, "Servidor em manutenção!"
+    return validacao, mensagem
+
+api, config = None, {
+    "flexible": False,
+    "tipo_soros": "normal", 
+    "licensor_password": "",
+    "periodo_tendencia": 21,
+    "taxas_vela": "retracao",
+    "tipo_operacao": "lista", 
+    "tipo_gale": "martingale",
+    "tipo_martin": "agressivo",
+    "valor": 2, "metatrader": "",
+    "stoploss": 10, "max_gale": 2,
+    "delay": False, "max_soros": 0, 
+    "gale_pct": 100, "max_trades": 3,
+    "tipo_stop": "fixo", "token": "",
+    "porcentagem": False, "minimo": 0, 
+    "ciclos_soros": [], "chat_id": "", 
+    "correcao": 0, "stop_ciclos": True,
+    "tipo_conta": "treino", "toros": 0, 
+    "licensor_email": "", "stopwin": 10,
+    "noticias_pre": 0, "noticias_pos": 0, 
+    "prestopwin": 0, "prestoploss": False,
+    "tendencia": False, "ciclos_gale": [],
+    "tipo_par": "auto", "vez_gale": "vela",
+}
+
+@connector.expose
+def login(email, password):
+    global api
+    config['email'] = email
+    config['senha'] = password
+    validacao, mensagem = autenticar_licenca(email)
+    if validacao:
+        try:
+            api = IQOption(config)
+            return True, mensagem
+        except Exception as e:
+            print(e)
+            return False, "Verifique suas credenciais!"
+    return False, mensagem
+
+@connector.expose
+def init_configuration():
+    pass
+
+connector.start(quiet = False)
