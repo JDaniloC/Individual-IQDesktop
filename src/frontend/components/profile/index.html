@@ -1,0 +1,63 @@
+<div class = "profile-header">
+    <button> 
+        <img src="images/gears.png" alt="config" 
+            onclick = "openSettings()">
+    </button>
+    <img src="images/favicon.ico" alt="perfil" id = "botIcon">
+    <button data-bs-toggle="modal" data-bs-target="#exitquestion">
+        <img src="images/logout.png" alt="logout">
+    </button>
+</div>
+<div class = "profile-infos">
+    <p class = "license"> Sua licença dura 1 dia 12:40! </p>
+    <sub> Conta: TREINO </sub>
+    <p class = "amount"> $ 0,00 </p>
+</div>
+<span class = "stops">
+    <p class = "start"> $0,00 </p>
+    <span>
+        <div></div>
+        <div></div>
+    </span>
+    <div>
+        <p id = "stoploss"> $2,00 </p>
+        <p id = "current"> $0,00 </p>
+        <p id = "stopwin"> $2,00 </p>
+    </div>
+</span>
+
+<div class="modal fade" id="exitquestion" tabindex="-1" 
+    aria-labelledby="exitLabel" aria-hidden="true" style = "color: #000">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="exitLabel"> Fechar o bot </h5>
+          <button type="button" class="btn-close" 
+            data-bs-dismiss="modal" aria-label="Close">
+          </button>
+        </div>
+        <div class="modal-body">
+          Você quer fechar o bot, cancelando todas as operações? <br>
+          Ao deslogar você irá perder todas as suas configurações! <br>
+          Se ainda estiver em operação: <br>
+            A página irá ser redirecionada para a tela de login. <br>
+            Mas sem a possibilidade de entrar na conta novamente <br>
+          Caso contrário, a janela irá fechar: <br>
+            Se a janela não fechar, pressione ou pressione Alt + F4.
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" 
+            data-bs-dismiss="modal" id = "close-modal"> 
+            Cancelar 
+          </button>
+          <button type="button" class="btn btn-primary" 
+            onclick = "closeProgram()" >
+              Sair do bot
+          </button>
+        </div>
+      </div>
+    </div>
+</div>
+
+<link rel="stylesheet" href="components/profile/styles.css">
+<script type="text/javascript" src = "components/profile/scripts.js"></script>

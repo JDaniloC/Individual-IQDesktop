@@ -1,0 +1,72 @@
+<ul class="nav nav-tabs">
+    <li class="nav-item">
+        <a class="nav-link active" href="#"
+           onclick = "showChart()" id = "chart">
+          Gráfico
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" href="#"
+           onclick = "showLogs()" id = "logs">
+          Logs e notícias
+        </a>
+    </li>
+    <li class="nav-item">
+        <a onclick = "showCatalogador()"
+           class="nav-link" href="#"
+           id = "catalogador">
+          Catalogação
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" href="#"
+           onclick = "showFiltragem()" 
+           id = "filtragem">
+          Filtragem
+        </a>
+    </li>
+</ul>
+
+<div class="chart">
+    <header>
+        <div class="operations">
+            <div class="asset" onclick = "showOthers()">
+                <img src="https://static.cdnpub.info/files/storage/public/5b/50/81ba56509.svg" 
+                    alt="asset icon">
+                <div>
+                    <h3 id = "paridade"> EUR/USD </h3>
+                    <p> Digital </p>
+                </div>
+            </div>
+        </div>
+        <div class="asset-chooser">
+            <div class="option-chooser">
+                <button 
+                    onclick = "generateAssets('normal')"> 
+                    Comuns
+                </button>
+                <button 
+                    onclick = "generateAssets('OTC')"> 
+                    Ativos OTC 
+                </button>
+            </div>
+            <ul class="others"></ul>
+        </div>
+
+        <div id="schedule">
+            <i class='fas'>&#xf017;</i>
+            <p> 00:00 </p>
+        </div>
+    </header>
+</div>
+<div class="logsnews">
+    <ul class="logs"></ul>
+    <ul class="news"></ul>
+</div>
+<div class="catalogador"> Em desenvolvimento... </div>
+<div class = "filtragem"> Em desenvolvimento... </div>
+
+<link rel="stylesheet" href="components/operation/styles.css">
+<script type="text/javascript" src = "components/operation/assets.js"></script>
+<script type="text/javascript" src = "components/operation/scripts.js"></script>
+<script type="text/javascript" src = "components/operation/handlers.js"></script>

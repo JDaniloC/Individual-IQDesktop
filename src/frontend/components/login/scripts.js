@@ -32,11 +32,11 @@ async function login() {
         email.value = "";
         password.value = "";
 
-        // $("main .profile").load("./components/profile/index.html", () => {
-        //     document.querySelector(
-        //         ".profile-infos .license"
-        //     ).innerText = msg;
-        // });
+        $("main .profile").load("./components/profile/index.html", () => {
+            document.querySelector(
+                ".profile-infos .license"
+            ).innerText = msg;
+        });
         // $("aside#commands").load("./components/commands/index.html", () => {
         //     clickSoundAll();
         //     loadConfig();

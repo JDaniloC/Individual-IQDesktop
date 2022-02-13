@@ -1,29 +1,8 @@
 from utils.lista_taxa import ListaTaxa as IQOption
-import connector, requests, traceback
+import connector, requests, traceback, json
+from utils.investing import extrair_noticias
+from cryptography.fernet import Fernet
 from datetime import datetime
-
-def mostra_erros(err):
-    today = datetime.now()
-    arquivo = open(f"config/{today.strftime('%d-%m-%Y')}.log", 
-        "a", encoding = "utf-8", errors = "??")
-    print(type(err), err, file = arquivo)
-    traceback.print_exc(file = arquivo)
-    arquivo.close()
-
-@connector.expose
-def autenticar_licenca(email):
-    validacao, mensagem = False, "Adquira uma licença!"
-    try:
-        response = requests.get("https://licenciador.vercel.app/api/clients", 
-            params = { "email": email, "botName": "strategies"}).json()
-        if int(response["timestamp"]) > 0:
-            validacao, mensagem = True, response["message"]
-        else:
-            validacao, mensagem = False, "Compre uma licença!"
-    except Exception as e:
-        mostra_erros(e)
-        validacao, mensagem = False, "Servidor em manutenção!"
-    return validacao, mensagem
 
 api, config = None, {
     "flexible": False,
@@ -50,6 +29,33 @@ api, config = None, {
     "tipo_par": "auto", "vez_gale": "vela",
 }
 
+def sendMessage(*args): connector.addLog(*args)
+def sendToHistory(*args): connector.addHistory(*args)
+def changeProfileScores(*args): connector.changeStops(*args)
+
+def mostra_erros(err):
+    today = datetime.now()
+    arquivo = open(f"config/{today.strftime('%d-%m-%Y')}.log", 
+        "a", encoding = "utf-8", errors = "??")
+    print(type(err), err, file = arquivo)
+    traceback.print_exc(file = arquivo)
+    arquivo.close()
+
+@connector.expose
+def autenticar_licenca(email):
+    validacao, mensagem = False, "Adquira uma licença!"
+    try:
+        response = requests.get("https://licenciador.vercel.app/api/clients", 
+            params = { "email": email, "botName": "strategies"}).json()
+        if int(response["timestamp"]) > 0:
+            validacao, mensagem = True, response["message"]
+        else:
+            validacao, mensagem = False, "Compre uma licença!"
+    except Exception as e:
+        mostra_erros(e)
+        validacao, mensagem = False, "Servidor em manutenção!"
+    return validacao, mensagem
+
 @connector.expose
 def login(email, password):
     global api
@@ -58,7 +64,8 @@ def login(email, password):
     validacao, mensagem = autenticar_licenca(email)
     if validacao:
         try:
-            api = IQOption(config)
+            api = IQOption(config, sendMessage, sendToHistory, 
+                changeProfileScores)
             return True, mensagem
         except Exception as e:
             print(e)
@@ -67,6 +74,22 @@ def login(email, password):
 
 @connector.expose
 def init_configuration():
-    pass
+    # Update settings about title/image/sellers
+    try:
+        with open("config/data.dll", encoding = "utf-8") as infos:
+            chave = Fernet(b'CHAVE_REMOVIDA')
+            arquivo = chave.decrypt("".join(infos.readlines()).encode())
+            informacoes = json.loads(arquivo.decode('utf-8'))
+            connector.updateInfos(informacoes)
+            config["licensor_email"] = informacoes["licensor_email"]
+            config["licensor_password"] = informacoes["licensor_password"]
+    except: pass
+
+    # Add each news in the frontend
+    noticias = extrair_noticias()
+    for noticia in noticias:
+        horario = noticia["horario"].strftime("%H:%M")
+        connector.addNews(horario, noticia['par'], 
+            int(noticia['impacto']) * "⭐️", noticia['text'])
 
 connector.start(quiet = False)
