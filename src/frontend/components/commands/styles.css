@@ -43,7 +43,15 @@ aside#commands > div div {
     display: flex;
     border-radius: 0 0 4px 4px;
     overflow: hidden;
-    flex-wrap: wrap;
+}
+aside#commands #estrategia {
+    flex-direction: column;
+}
+aside#commands #estrategia button:first-child {
+    border-right: none;
+}
+aside#commands #estrategia input:disabled + button {
+    background-color: #777;
 }
 aside#commands > div div button {
     flex: 1;
@@ -62,11 +70,6 @@ aside#commands > div div input:not(:checked) + button {
 aside#commands > div div input:checked + button {
     background-color: green;
     color: #CCC;
-}
-
-aside#commands > div div button:hover {
-    background-color: var(--bt-light);
-    color: #fff;
 }
 aside#commands > div div button:first-child {
     border-right: 1px solid var(--bg-normal);

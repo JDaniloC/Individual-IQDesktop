@@ -6,15 +6,17 @@ from messages import *
 
 class Operacao(IQ_API): 
     def __init__(self, config, output = print, historico = print, placar = print, 
-                 popup = print, payout = print, chart_control = print):
+                 show_popup = print, payout = print, switch_off_trade_btn = print, 
+                 chart_control = print):
+        self.switch_off_trade_btn = switch_off_trade_btn
         self.chart_control = chart_control
+        self.show_popup = show_popup
 
         self.mudar_payout = payout
         self.historico = historico
         self.output = output
         self.placar = placar
         self.config = config
-        self.popup = popup
         self.valor = 2
         self.operacoes_ativas = {}
         
@@ -245,7 +247,7 @@ class Operacao(IQ_API):
                     round(self.perda_total * -1, 2))
                 self.operacoes_ativas[thread_name] = False
                 self.fim_da_operacao = True
-                self.switch_off()
+                self.switch_off_trade_btn()
             return True
         self.fim_da_operacao = False
         return False
@@ -422,7 +424,7 @@ class Operacao(IQ_API):
                 paridade.upper(), tipo.capitalize(), tempo, ordem.upper(),
                 round(entrada, 2), round(lucro, 2), mensagem, in_gale)))
 
-            self.popup(f"{resultado}.svg", 
+            self.show_popup(f"{resultado}.svg", 
                 f"{resultado.capitalize()} da operação: $ {round(lucro, 2)}")
             self.placar(round(inicial, 2), round(atual, 2), 
                 self.stopwin, self.stoploss,

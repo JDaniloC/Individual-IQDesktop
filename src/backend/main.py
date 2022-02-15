@@ -1,10 +1,13 @@
+from websocket._exceptions import WebSocketConnectionClosedException
+import connector, requests, traceback, json, threading, time
 from utils.lista_taxa import ListaTaxa as IQOption
-import connector, requests, traceback, json
 from utils.investing import extrair_noticias
 from cryptography.fernet import Fernet
 from datetime import datetime
+from messages import *
 
-api, config = None, {
+api: IQOption = None
+config: dict = {
     "flexible": False,
     "tipo_soros": "normal", 
     "licensor_password": "",
@@ -32,6 +35,9 @@ api, config = None, {
 def sendMessage(*args): connector.addLog(*args)
 def sendToHistory(*args): connector.addHistory(*args)
 def changeProfileScores(*args): connector.changeStops(*args)
+def switchOffTradeBtn(*args): connector.switchOffTradeBtn(*args)
+def changePayout(*args): connector.changePayout(*args)
+def showPopUp(*args): connector.animatePopUp(*args)
 
 def mostra_erros(err):
     today = datetime.now()
@@ -40,6 +46,11 @@ def mostra_erros(err):
     print(type(err), err, file = arquivo)
     traceback.print_exc(file = arquivo)
     arquivo.close()
+
+def create_app(configuration: dict) -> IQOption:
+    return IQOption(configuration, sendMessage, sendToHistory, 
+        changeProfileScores, showPopUp, changePayout, 
+        switchOffTradeBtn)
 
 @connector.expose
 def autenticar_licenca(email):
@@ -64,8 +75,7 @@ def login(email, password):
     validacao, mensagem = autenticar_licenca(email)
     if validacao:
         try:
-            api = IQOption(config, sendMessage, sendToHistory, 
-                changeProfileScores)
+            api = create_app(config)
             return True, mensagem
         except Exception as e:
             print(e)
@@ -91,5 +101,41 @@ def init_configuration():
         horario = noticia["horario"].strftime("%H:%M")
         connector.addNews(horario, noticia['par'], 
             int(noticia['impacto']) * "⭐️", noticia['text'])
+
+@connector.expose
+def start_trade():
+    def trade_capturing_errors():
+        global api
+        
+        try:
+            api.operar_lista_taxa()
+        except WebSocketConnectionClosedException as e:
+            today = datetime.now()
+            sendMessage(today.strftime("%d/%m/%Y"), 
+                        today.strftime("%H:%M"),
+                        websocket_connection_error_msg())
+            mostra_erros(e)
+            api = create_app(config)
+        except Exception as e:
+            mostra_erros(e)
+
+    atual = str(time.time())
+    api.secao_atual = atual
+    api.operacoes_ativas = {
+        key: False for key in api.operacoes_ativas}
+    api.operacoes_ativas[atual] = True
+
+    api.asset = False
+    api.timeframe = False
+    api.resetar_status()
+
+    threading.Thread(
+        target = trade_capturing_errors,
+        name = atual, daemon = True
+    ).start()
+
+@connector.expose
+def stop_trade():
+    api.verificar_stop(True)
 
 connector.start(quiet = False)
