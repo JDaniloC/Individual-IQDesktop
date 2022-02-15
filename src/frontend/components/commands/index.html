@@ -1,0 +1,79 @@
+<span class="form-check form-switch">
+    <input type="time" name="trade-hour" id="trade-hour">
+    <input class="form-check-input" onchange = "toggleTrade(this)"
+    type="checkbox" id="start_trade">
+    <h6> Operar </h6>
+</span>
+<div id="timeframe">
+    <p> Operação em: </p>
+    <span>M<input type="number" value = "1" min = "1" max = "15" disabled></span>
+    <div>
+        <button onclick="decreaseTimeframe(); saveChanges()"> 
+            - 
+        </button>
+        <button onclick="increaseTimeframe(); saveChanges()"> 
+            + 
+        </button>
+    </div>
+</div>
+<div class="form-floating">
+    <div aria-label="Floating label" id="estrategia">
+        <input type="radio" name = "estrategia" value = "lista" checked hidden>
+        <button onclick="enableCheck(this); saveChanges()"> 
+            Lista/Taxas
+        </button>
+        <input type="radio" name = "estrategia" value = "metatrader" hidden>
+        <button onclick="enableCheck(this); saveChanges()"> 
+            MetaTrader 
+        </button>
+        <input type="radio" name = "estrategia" value = "chinesa" hidden disabled>
+        <button onclick="enableCheck(this); saveChanges()"> 
+            Chinesa
+        </button>
+        <input type="radio" name = "estrategia" value = "berman" hidden disabled>
+        <button onclick="enableCheck(this); saveChanges()"> 
+            Berman
+        </button>
+        <input type="radio" name = "estrategia" value = "donchian" hidden disabled>
+        <button onclick="enableCheck(this); saveChanges()"> 
+            Donchian
+        </button>
+        <input type="radio" name = "estrategia" value = "chart" hidden disabled>
+        <button onclick="enableCheck(this); saveChanges()"> 
+            Value Chart
+        </button>
+    </div>
+</div>
+<div id="amount">
+    <p> Entrada Inicial </p>
+    <span>$<input type="number"  onchange="changePayout(); saveChanges()" 
+        value = "2" min = "1" max = "2000" id = "valor"></span>
+    <div>
+        <button onclick="stepDown(this); changePayout(); saveChanges()"> 
+            - 
+        </button>
+        <button onclick="stepUp(this); changePayout(); saveChanges()"> 
+            + 
+        </button>
+    </div>
+</div>
+<span id="payout">
+    <h6> Profit </h6>
+    <div>
+        <p>+</p>
+        <h1> 80 </h1>
+        <p>%</p>
+    </div>
+    <p> +$1.60 </p>
+</span>
+<span id="direction" class = "no-dir">
+    <img src="images/search.svg" alt="Direction">
+</span>
+
+<script type="text/javascript" src = "components/commands/scripts.js">
+    loadConfig(true);
+    openSettings()
+    closeSettings();
+</script>
+<script type="text/javascript" src = "components/commands/handlers.js"></script>
+<link rel="stylesheet" href="components/commands/styles.css">

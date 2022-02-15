@@ -5,6 +5,7 @@ catalogador/config
 
 # Javascript dependecies
 node_modules/
+backup/
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

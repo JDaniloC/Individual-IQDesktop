@@ -12,7 +12,6 @@ class IQ_API:
         self.asset, self.timeframe, self.payout_cache = False, False, {}
         self.display_time = lambda *args: args
         self.render_chart = lambda *args: args
-        self.switch_off = lambda *args: args
 
         self.cadeado = threading.Lock()
         self.API = IQ_Option(login, senha)
@@ -176,7 +175,7 @@ class IQ_API:
                     self.mostrar_mensagem(payout_below_minimum_msg(tipo, reason))
             return "error", 0, tipo
 
-        self.popup("add.svg", trade_realized_msg(), direcao.lower())
+        self.show_popup("add.svg", trade_realized_msg(), direcao.lower())
         self.mostrar_mensagem(self.format_dir(
             f" 🔸 {paridade} | {tipo.capitalize()} | M{tempo} | $ {round(valor, 2)} | {direcao.upper()}"))
         

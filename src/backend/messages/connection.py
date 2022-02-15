@@ -1,0 +1,3 @@
+def websocket_connection_error_msg():
+    return """A conexão com a IQ foi fechada inesperadamente... 
+    Verifique sua conexão de internet!"""

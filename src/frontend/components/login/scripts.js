@@ -37,13 +37,13 @@ async function login() {
                 ".profile-infos .license"
             ).innerText = msg;
         });
-        // $("aside#commands").load("./components/commands/index.html", () => {
-        //     clickSoundAll();
-        //     loadConfig();
-        //     saveChanges();
-        // });
+        $("aside#commands").load("./components/commands/index.html", () => {
+            clickSoundAll();
+            // loadConfig();
+            // saveChanges();
+        });
         
-        // loadHistory();
+        loadHistory();
         authenticateLicenseEveryDay(accountEmail);
     } else {
         document.querySelector("#login p"

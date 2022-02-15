@@ -1,6 +1,7 @@
 const connector = {
   _call_number: 0,
   _websocket: null,
+  _isConnected: false,
   _exposed_functions: {},
   _call_return_callbacks: {},
 
@@ -74,7 +75,9 @@ const connector = {
       const start = "function ".length, end = name.indexOf("(");
       name = name.substring(start, end).trim();
     }
-
+    if (connector._isConnected) {
+      connector.export_javascript_functions([name])();
+    }
     connector._exposed_functions[name] = func;
   },
 
@@ -126,6 +129,7 @@ const connector = {
         Object.keys(connector._exposed_functions)
       )();
       connector.init_configuration()();
+      connector._isConnected = true;
       verifyLogin();
     });
   }
