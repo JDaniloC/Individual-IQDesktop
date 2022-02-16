@@ -104,6 +104,7 @@ class Operacao(IQ_API):
         self.perda_total = 0
         self.soros_atual = 0
         self.gale_atual = 0
+        self.ocorreu_gale = False
         self.config["ciclos"] = {
             "gales": 0, "soros": 0
         }
@@ -270,6 +271,13 @@ class Operacao(IQ_API):
                     paridade, payout * 100, 
                     self.config.get("minimo", 0)))
             self.gravar_resultado("trend", 0, dados = dados)
+            return False
+        return True
+
+    def verificar_posgale(self):
+        if self.config.get("no_posgale", False) and self.ocorreu_gale:
+            self.ocorreu_gale = False
+            self.mostrar_mensagem(pos_gale_msg())
             return False
         return True
 

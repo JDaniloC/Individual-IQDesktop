@@ -18,3 +18,5 @@ def taxes_trade(asset: str, tax: float) -> str:
 def metatrader_wait() -> str:
     return f"🔹 MetaTrader: Procurando por novas entradas..."
 
+def pos_gale_msg() -> str:
+    return "[❗️] Cancelando entrada devido gale na última operação. [❗️]"

@@ -13,7 +13,7 @@ function setAsset(evt) {
     selected.querySelector("img").src = image;
     selected.querySelector("h3").textContent = title;
     selected.querySelector("p").textContent = option;
-    // saveChanges()
+    saveChanges()
 }
 function placeAsset(container, option, type) {
     const li = document.createElement('li');

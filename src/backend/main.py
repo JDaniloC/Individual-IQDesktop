@@ -1,6 +1,7 @@
 from websocket._exceptions import WebSocketConnectionClosedException
 import connector, requests, traceback, json, threading, time
 from utils.lista_taxa import ListaTaxa as IQOption
+from utils.conversor import convert_lines_to_list
 from utils.investing import extrair_noticias
 from cryptography.fernet import Fernet
 from datetime import datetime
@@ -45,6 +46,7 @@ def mostra_erros(err):
         "a", encoding = "utf-8", errors = "??")
     print(type(err), err, file = arquivo)
     traceback.print_exc(file = arquivo)
+    sendMessage(f"Ocorreu um problema: {type(err)}")
     arquivo.close()
 
 def create_app(configuration: dict) -> IQOption:
@@ -76,6 +78,7 @@ def login(email, password):
     if validacao:
         try:
             api = create_app(config)
+            connector.saveChanges(config)
             return True, mensagem
         except Exception as e:
             print(e)
@@ -108,6 +111,11 @@ def start_trade():
         global api
         
         try:
+            api.config["lista_sinais"] = convert_lines_to_list([
+                "EURUSD PUT M1 23:50", "EURUSD PUT M1 23:51",
+                "EURUSD PUT M1 23:52", "EURUSD PUT M1 23:53",
+                "EURUSD PUT M1 23:56", "EURUSD PUT M1 23:55",
+            ])
             api.operar_lista_taxa()
         except WebSocketConnectionClosedException as e:
             today = datetime.now()
@@ -133,6 +141,10 @@ def start_trade():
         target = trade_capturing_errors,
         name = atual, daemon = True
     ).start()
+
+@connector.expose
+def change_settings(config):
+    api.salvar_variaveis(config)
 
 @connector.expose
 def stop_trade():

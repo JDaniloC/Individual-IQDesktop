@@ -1,0 +1,462 @@
+<div id = "settings" 
+    style = "background-color: var(--bt-dark); pointer-events: all;">
+    <span>
+        <h5> Configurações (Desconecte para salvar) </h5>
+        <select class="form-select btn-secondary" id="porcentagem" 
+            aria-label="Floating label select" 
+            style="height: 3.4em; width: auto;"
+            onchange = "changeValueType()">
+                <option selected value="false"> 
+                    Valor absoluto
+                </option>
+                <option value="true"> Porcentagem </option>
+        </select>
+
+        <button type="button" class="btn-close btn-close-white" 
+        aria-label="Close" onclick="closeSettings()"></button>
+    </span>
+    <ul class="nav nav-tabs">
+        <li class="nav-item">
+            <a class="nav-link active" href="#"
+            onclick = "showGeral()" id = "geral">
+                Geral
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="#"
+            onclick = "showFilters()" id = "filter">
+                Filtros e telegram
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="#"
+            onclick = "showCiclosGales()" id = "gales">
+                Ciclos de gale
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="#"
+            onclick = "showCiclosSoros()" id = "soros">
+                Ciclos de soros
+            </a>
+        </li>
+    </ul>
+    <span id = "settings-geral">
+        <div class="form-floating">
+            <select class="form-select btn-secondary" id="tipo_conta" 
+                aria-label="Floating label select">
+                <option selected value="treino"> Treino </option>
+                <option value="real"> Real </option>
+            </select>
+            <label for="tipo_conta"> Tipo de conta </label>
+        </div>
+        <form class="form-floating">
+            <span class="input-group-text winmode1"> $ </span>
+            <input type="number" class="form-control" id="stopwin" 
+                value="1" min = "1" max = "20000">
+            <label for="stopwin"> Stop Win </label>
+            <span class="input-group-text winmode2" 
+                style = "display:none"> % </span>
+            <span class = "input-stepper">
+                <button type = "button" class="plus"
+                    onclick="stepUp(this)">
+                </button>
+                <button type = "button" class="minus"
+                    onclick="stepDown(this)">
+                </button>
+            </span>
+        </form>
+        <form class="form-floating">
+            <span class="input-group-text lossmode1"> $ </span>
+            <input type="number" class="form-control" id="stoploss" 
+                value="1" min = "1" max = "20000">
+            <label for="stoploss"> Stop Loss </label>
+            <span class="input-group-text lossmode2" 
+                style = "display:none"> % </span>
+            <span class = "input-stepper">
+                <button type = "button" class="plus"
+                    onclick="stepUp(this)">
+                </button>
+                <button type = "button" class="minus"
+                    onclick="stepDown(this)">
+                </button>
+            </span>
+        </form>
+
+        <div class="form-floating">
+            <select class="form-select btn-secondary" id="tipo_stop" 
+                aria-label="Floating label select">
+                <option selected value="fixo"> Fixo </option>
+                <option value="movel"> Móvel </option>
+            </select>
+            <label for="tipo_stop"> Tipo de stoploss </label>
+        </div>  
+        <div class="form-floating">
+            <select class="form-select btn-secondary" id="tipo_par" 
+                aria-label="Floating label select">
+                <option selected value="auto"> 
+                    Maior Payout
+                </option>
+                <option value="binary"> Binária </option>
+                <option value="digital"> Digital </option>
+            </select>
+            <label for="tipo_par"> Tipo de paridade </label>
+        </div>
+        <form class="form-floating">
+            <input type="number" class="form-control" id="minimo" 
+                value="0" min = "0" max = "100">
+            <label for="minimo"> Payout mínimo </label>
+            <span class="input-group-text"> % </span>
+        </form>
+
+        <div class="form-floating">
+            <select class="form-select btn-secondary" id="tipo_gale" 
+                aria-label="Floating label select">
+                <option selected value="martingale"> 
+                    Martingale
+                </option>
+                <option value="sorosgale porcentagem"> 
+                    Sorosgale porcentagem 
+                </option>
+                <option value="sorosgale"> Sorosgale </option>
+                <option value="ciclos"> Ciclos </option>
+                <option value="nenhum"> Mão fixa </option>
+            </select>
+            <label for="tipo_gale"> Gerenciamento </label>
+        </div>
+        <div class="form-floating">
+            <select class="form-select btn-secondary" id="vez_gale" 
+                aria-label="Floating label select">
+                <option selected value="vela"> Vela </option>
+                <option value="entrada"> Entrada </option>
+            </select>
+            <label for="vez_gale"> Gale na próxima </label>
+        </div>
+        <div class="form-floating">
+            <select class="form-select btn-secondary" id="tipo_martin" 
+                aria-label="Floating label select">
+                <option selected value="simples"> 
+                    Simples
+                </option>
+                <option value="seguro"> Seguro </option>
+                <option value="leve"> Leve </option>
+                <option value="agressivo"> Agressivo </option>
+                <option value="percent"> Porcentagem </option>
+            </select>
+            <label for="tipo_martin"> Tipo de martingale </label>
+        </div>
+
+        <form class="form-floating">
+            <input type="number" class="form-control" title="O que são níveis?" 
+                data-bs-toggle="popover" data-bs-content="Controla o máximo de gales 
+                (aumenta o valor) ou de sorosgales (níveis) de acordo com o gerenciamento."
+                id="max_gale" value="0" min = "0" max = "10">
+            <label for="max_gale" style = "white-space: nowrap;"> 
+                Máximo de gales/níveis
+            </label>
+            <span class = "input-stepper">
+                <button type = "button" class="plus"
+                    onclick="stepUp(this)">
+                </button>
+                <button type = "button" class="minus"
+                    onclick="stepDown(this)">
+                </button>
+            </span>
+        </form>
+
+        <form class="form-floating">
+            <input type="number" class="form-control" id="gale_pct" 
+                title="Como funciona?" data-bs-toggle="popover"
+                data-bs-content="Selecione o martingale/sorosgale porcentagem.
+                onde no martingale, 100% significa recuperar a perda, 
+                acima disso é lucro. Já no sorosgale o 0% recupera a perda."
+                value="100" min = "100" step = "10">
+            <label for="gale_pct"> Gale Porcentagem </label>
+            <span class="input-group-text"> % </span>
+        </form>
+        <div class="form-floating">
+            <select class="form-select btn-secondary" id="tipo_soros" 
+                aria-label="Floating label select">
+                <option selected value="normal"> Normal </option>
+                <option value="ciclos"> Ciclos </option>
+            </select>
+            <label for="tipo_soros"> Tipo de soros </label>
+        </div>
+
+        <form class="form-floating">
+            <input type="number" class="form-control" id="max_soros" 
+                value="0" min = "0" max = "10">
+            <label for="max_soros"> Máximo de soros </label>
+            <span class = "input-stepper">
+                <button type = "button" class="plus"
+                    onclick="stepUp(this)">
+                </button>
+                <button type = "button" class="minus"
+                    onclick="stepDown(this)">
+                </button>
+            </span>
+        </form>
+        <div class="form-floating" style = "display: flex">
+            <span class="input-group-text align-items-center"> 
+                <input type="checkbox" name="flexible" id="flexible"> 
+            </span>
+            <select class="form-select btn-secondary" data-bs-trigger="focus" 
+                data-bs-toggle="popover" title="Operação de taxas" 
+                data-bs-content="Para ativar a M5 flexível nas binárias, ative ao lado."
+                aria-label="Floating label select" id="taxas_vela">
+                <option selected value="retracao"> Retração </option>
+                <option value="reversao"> Reversão </option>
+            </select>
+            <label for="taxas_vela"> Taxas: Operar pela </label>
+        </div>
+        <form class="form-floating">
+            <input type="text" class="form-control" id="metatrader"
+                title="O que é?" data-bs-toggle="popover"
+                data-bs-content="É o caminho da pasta do MQL para 
+                consumir as entradas do MetaTrader.">
+            <label for="metatrader"> Pasta MQL </label>
+        </form>
+    </span>
+    <span id="settings-filter">
+        <form class="form-floating" style = "width: 14em;">
+            <input type="number" class="form-control" id="noticias_pre" 
+                value="0" min = "0" data-bs-trigger="focus"     
+                title="Como funciona?" data-bs-toggle="popover"
+                data-bs-content="Defina quantos minutos antes e depois o bot 
+                deve prestar atenção para não entrar.">
+            <input type="number" class="form-control" id="noticias_pos"  
+                value="0" min = "0" style = "
+                border-right: 1px solid #6c757d;
+                border-radius: 0 4px 4px 0;
+                border-left: none;">
+            <label for="noticias_hora"> 
+                Notícias (em minutos)
+            </label>
+        </form>
+        <form class="form-floating">
+            <input type="number" class="form-control" id="toros" 
+                value="0" min = "0" max = "3">
+            <label for="toros"> Quantos touros? </label>
+            <span class = "input-stepper">
+                <button type = "button" class="plus"
+                    onclick="stepUp(this)">
+                </button>
+                <button type = "button" class="minus"
+                    onclick="stepDown(this)">
+                </button>
+            </span>
+        </form>
+        <form class="form-floating" style = "flex: 1 1 35%; cursor: pointer">
+            <span class="input-group-text align-items-center"> 
+                <input type="checkbox" name="tendencia" id="tendencia"> 
+            </span>
+            <input type="number" class="form-control" data-bs-trigger="focus" 
+                data-bs-toggle="popover" title="Como ativar as tendências?" 
+                data-bs-content="Para ativar o filtro de tendência ative o botão ao lado"
+                id="periodo_tendencia" value="0" min = "0" max = "150">
+            <label for="periodo_tendencia"> Período de tendência </label>
+            <span class = "input-stepper">
+                <button type = "button" class="plus"
+                    onclick="stepUp(this)">
+                </button>
+                <button type = "button" class="minus"
+                    onclick="stepDown(this)">
+                </button>
+            </span>
+        </form>
+
+        <form class="form-floating">
+            <input type="number" class="form-control" id="correcao" 
+            value="0" min = "-3" max = "5" data-bs-trigger="focus" 
+            data-bs-toggle="popover" title="Como funciona?" 
+            data-bs-content = "Quanto maior o número de segundos, antes irá entrar.">
+            <label for="correcao"> Antecipar entrada </label>
+            <span class = "input-stepper">
+                <button type = "button" class="plus"
+                    onclick="stepUp(this)">
+                </button>
+                <button type = "button" class="minus"
+                    onclick="stepDown(this)">
+                </button>
+            </span>
+        </form>
+        <form class="form-floating" style = "flex: 1 1 35%;">
+            <span class="input-group-text align-items-center"> 
+                <input type="checkbox" name="delaye" id="delaye"> 
+            </span>
+            <input type="number" class="form-control" id="delay" value="0" 
+                min = "-30" max = "30" data-bs-trigger="focus" 
+                data-bs-toggle="popover" title="Como funciona?" 
+                data-bs-content = "Segundos para pegar o resultado por taxa, 
+                funciona apenas se ativar o botão ao lado.">
+            <label for="delay"> Antecipar Resultado </label>
+            <span class = "input-stepper">
+                <button type = "button" class="plus"
+                    onclick="stepUp(this)">
+                </button>
+                <button type = "button" class="minus"
+                    onclick="stepDown(this)">
+                </button>
+            </span>
+        </form>
+        <form class="form-floating">
+            <span class="input-group-text align-items-center"> 
+                <input type="checkbox" name="prestoploss" id="prestoploss"> 
+            </span>
+            <input type="number" class="form-control" id="prestopwin" value="0" min = "0" max = "90"
+            data-bs-trigger="focus" data-bs-toggle="popover" title="Pré-stops" 
+            data-bs-content="O pré stoploss (botão ativável) para as operações 
+            em caso de que a entrada ultrapasse o stoploss. No caso do stopwin 
+            você determina a porcentagem de tolerância.">
+            <span class="input-group-text"> % </span>
+            <label for="prestopwin"> Pré-Stops </label>
+        </form>
+
+        <form class="form-floating">
+            <input type="number" class="form-control"
+                title="Para que serve?" data-bs-toggle="popover"
+                data-bs-content="Significa quantas velas serão analisadas"
+                id="vchart_candles" value="7" min = "1">
+            <label for="vchart_candles"> Price Action: velas </label>
+            <span class = "input-stepper">
+                <button type = "button" class="plus"
+                    onclick="stepUp(this)">
+                </button>
+                <button type = "button" class="minus"
+                    onclick="stepDown(this)">
+                </button>
+            </span>
+        </form>
+        <form class="form-floating">
+            <input type="number" class="form-control" 
+                title="Para que serve?" data-bs-toggle="popover"
+                data-bs-content="?"
+                id="vchart_high" value="10" min = "1">
+            <label for="vchart_high"> Price Action: l. superior </label>
+            <span class = "input-stepper">
+                <button type = "button" class="plus"
+                    onclick="stepUp(this)">
+                </button>
+                <button type = "button" class="minus"
+                    onclick="stepDown(this)">
+                </button>
+            </span>
+        </form>
+        <form class="form-floating">
+            <input type="number" class="form-control" id="vchart_low" 
+                title="Para que serve?" data-bs-toggle="popover"
+                data-bs-content="?"
+                value="-10" max = "0">
+            <label for="vchart_low"> Price Action: l. inferior </label>
+            <span class = "input-stepper">
+                <button type = "button" class="plus"
+                    onclick="stepUp(this)">
+                </button>
+                <button type = "button" class="minus"
+                    onclick="stepDown(this)">
+                </button>
+            </span>
+        </form>
+        <form class="form-floating" style = "flex: 1 1 35%">
+            <input type="number" class="form-control" 
+                title="Para que serve?" data-bs-toggle="popover"
+                data-bs-content="?"
+                id="vchart_pct" value="100" min = "1">
+            <label for="vchart_pct"> Price Action: porcentagem </label>
+            <span class = "input-stepper">
+                <button type = "button" class="plus"
+                    onclick="stepUp(this)">
+                </button>
+                <button type = "button" class="minus"
+                    onclick="stepDown(this)">
+                </button>
+            </span>
+        </form>
+
+        <form class="form-floating">
+            <select class="form-select btn-secondary" data-bs-trigger="focus" 
+                data-bs-toggle="popover" title="Notificações" 
+                data-bs-content="Para ativar o som das Notificações ative o botão ao lado"
+                id="notification" aria-label="Floating label select">
+                <option selected value="true"> Sim </option>
+                <option value="false"> Não </option>
+            </select>
+            <span class="input-group-text align-items-center"> 
+                <input type="checkbox" name="notificationSound" id="notificationSound"> 
+            </span>
+            <label for="notification"> Notificações </label>
+        </form>
+
+        <form class="form-floating" style = "flex: 1 1 35%">
+            <input type="number" class="form-control" 
+                title="Para que serve?" data-bs-toggle="popover"
+                data-bs-content="?"
+                id="berman_bbands" value="20" min = "1">
+            <label for="berman_bbands"> Berman: período bbands </label>
+            <span class = "input-stepper">
+                <button type = "button" class="plus"
+                    onclick="stepUp(this)">
+                </button>
+                <button type = "button" class="minus"
+                    onclick="stepDown(this)">
+                </button>
+            </span>
+        </form>
+        <form class="form-floating" data-bs-placement="top" 
+            data-bs-trigger="focus" data-bs-toggle="popover" 
+            title="Como consigo este token?" 
+            data-bs-content="Este é o token do bot do telegram, 
+            obtido pelo @BotFather, você precisa criar o seu próprio bot.">
+            <input type="text" class="form-control" id="token">
+            <label for="token"> Token </label>
+        </form>
+        <form class="form-floating" data-bs-placement="top" 
+            data-bs-trigger="focus" data-bs-toggle="popover" 
+            title="O que é ChatID?" data-bs-content="O seu ID do telegram 
+            para receber as mensagens no telegram, para pegar: @getmyid_bot." 
+            style = "width: 8em; cursor: pointer;">
+            <input type="text" class="form-control" id="chat_id">
+            <label for="chat_id"> Chat ID </label>
+        </form>
+    </span>
+    <span id="settings-ciclosgale">
+        <table class="table table-bordered table-responsive-x1">
+            <thead>
+              <tr>
+                <th scope="col">Ciclos\Mãos</th>
+              </tr>
+            </thead>
+            <tbody>
+            </tbody>
+        </table>
+    </span>
+    <span id="settings-ciclossoros">
+        <span style = "flex-direction: column; align-items: center;">
+            <table class="table table-bordered table-responsive-x1">
+                <thead>
+                  <tr>
+                    <th scope="col">Ciclo\Gale</th>
+                  </tr>
+                </thead>
+                <tbody>
+                </tbody>
+            </table>
+            <div>
+                Resetar ao receber loss?
+                <input type="checkbox" name="stop_ciclos" id="stop_ciclos" 
+                    data-bs-toggle="popover" title="Como funciona?"
+                    data-bs-content="Com este botão ativo, toda vez que receber um loss, 
+                    irá reiniciar os ciclos." data-bs-trigger="focus"
+                    style = "margin-left: 1em;">
+            </div>
+        </span>
+    </span>
+    <button onclick = "saveChanges()">
+        Salvar configuração
+    </button>
+</div>
+
+<link rel="stylesheet" href="components/settings/styles.css">
+<script type="text/javascript" src = "components/settings/handlers.js"></script>
+<script type="text/javascript" src = "components/settings/scripts.js"></script>
+<script type="text/javascript" src = "components/settings/initializer.js"></script>

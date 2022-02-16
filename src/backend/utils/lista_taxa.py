@@ -62,17 +62,18 @@ class ListaTaxa(Operacao):
             horas, minutos = comando["hora"]
             timeframe = comando['timeframe'] if comando['timeframe'] != 0 else self.tempo
             segundos = 0
+            
+            paridade = comando['par']
+            direcao = comando['ordem']
+            valor = self.valor
+            dados = [time.time(), paridade, self.valor,
+                direcao.upper(), f"M{timeframe}"]
 
             if self.esperarAte(horas, minutos, segundos, data, 
                 self.config['correcao'] + 1, self.mostrar_mensagem):
 
-                paridade = comando['par']
-                direcao = comando['ordem']
-                valor = self.valor
-
                 tipo, payout = self.recebe_payout(paridade, timeframe)
-                dados = [time.time(), paridade, self.valor,
-                        direcao.upper(), f"{tipo.capitalize()} M{timeframe}"]
+                dados[4] = f"{tipo.capitalize()} M{timeframe}"
                 following_trend = self.verificar_tendencia(
                     paridade, direcao, timeframe, dados)
                 following_news = self.verificar_noticias(paridade)
@@ -95,7 +96,7 @@ class ListaTaxa(Operacao):
                     self.valor = self.valor_inicial
                 self.mostrar_mensagem(remaining_trades(len(self.lista_sinais) - index))
             else:
-                self.modifica_tabela("hour", index)
+                self.gravar_resultado("hour", 0, dados)
                 self.mostrar_mensagem(trade_hour_passed(comando['par'], 
                     f"{formatHour(horas)}:{formatHour(minutos)}"))
         
@@ -105,7 +106,9 @@ class ListaTaxa(Operacao):
             thread.join()
 
         time.sleep(1)
-        self.verificar_stop()
+        if not self.verificar_stop():
+            self.verificar_stop(True)
+            self.verificar_stop()
         self.operacoes_ativas[secao_atual] = False
 
     def esperar_taxa(self, paridade, taxas, inicio):
@@ -148,6 +151,8 @@ class ListaTaxa(Operacao):
                     following_news = self.verificar_noticias(paridade)
                     following_payout = self.verificar_payout(paridade, payout)
 
+                    dados = (time.time(), paridade, direcao, timeframe)
+
                     if following_payout and following_news and following_trend:
                         self.mostrar_mensagem(taxes_trade(paridade, taxa))
 
@@ -169,12 +174,12 @@ class ListaTaxa(Operacao):
                             target = self.realizar_trade, 
                             name = f"{time.time()}", 
                             args = (self.valor, paridade, direcao, 
-                                timeframe, payout, tipo, index + inicio),
+                                timeframe, payout, tipo, dados),
                             daemon = True)
                         self.espera.append(thread)
                         thread.start()
                     else:
-                        self.modifica_tabela("hour", index + inicio)
+                        self.gravar_resultado("hour", 0, dados)
 
                     try: taxas.pop(index)
                     except: traceback.print_exc()
@@ -208,6 +213,7 @@ class ListaTaxa(Operacao):
                 paridade = paridade.strip().upper()
                 direcao = direcao.upper()
 
+                dados = [timestamp, paridade, direcao, f"M{timeframe}"]
                 if delay <= timestamp and [
                     paridade, timestamp] not in ultimos:
                     ativos = sum(list(self.current_trades.values()))
@@ -218,13 +224,13 @@ class ListaTaxa(Operacao):
                     ultimos.append([paridade, timestamp])
                     tipo, payout = self.recebe_payout(paridade, timeframe)
 
-                    dados = (timestamp, paridade, direcao, timeframe)
+                    dados[4] = f"{tipo} {timeframe}"
                     if not self.verificar_tendencia(paridade, 
-                        direcao, timeframe, dados = dados):
+                        direcao, timeframe, dados):
                         continue
 
                     if not self.verificar_noticias(paridade):
-                        self.modifica_tabela("trend", dados = dados)
+                        self.gravar_resultado("trend", 0, dados)
                         continue
 
                     if self.config["minimo"] / 100 <= payout:
@@ -237,7 +243,7 @@ class ListaTaxa(Operacao):
                             args = (self.valor, paridade, direcao, timeframe, 
                             payout, tipo, 0, dados), daemon = True).start()
                     else:
-                        self.modifica_tabela("trend", dados = dados)
+                        self.gravar_resultado("trend", 0, dados)
                         self.mostrar_mensagem(f"{paridade} não atende o payout mínimo {payout * 100}% < {self.config['minimo']}%")
         self.verificar_stop()
         self.operacoes_ativas[secao_atual] = False

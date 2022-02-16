@@ -36,7 +36,6 @@ function closeFullscreen() {
 }
 
 function closeProgram() {
-    connector.close_bot();
     localStorage.removeItem("config");
     closeFullscreen();
     $("#close-modal").click()

@@ -39,8 +39,8 @@ async function login() {
         });
         $("aside#commands").load("./components/commands/index.html", () => {
             clickSoundAll();
-            // loadConfig();
-            // saveChanges();
+            loadConfig();
+            saveChanges();
         });
         
         loadHistory();
