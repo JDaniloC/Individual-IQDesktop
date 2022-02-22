@@ -120,7 +120,7 @@ def pegar_comando_taxas(original_text: str) -> dict:
         "tipo": "taxas",
         "ordem": direction,
         "timeframe": timeframe,
-        "timestamp": datetime_brazil()
+        "timestamp": datetime_brazil().timestamp()
     }
 
 def convert_lines_to_list(entradas):

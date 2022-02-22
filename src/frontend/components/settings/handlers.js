@@ -18,9 +18,8 @@ function saveChanges(config = {}) {
     config = JSON.parse(localStorage.getItem('config') || "{}");
     alerts = JSON.parse(localStorage.getItem('alerts'));
 
-    const paridade = document.querySelector("#paridade"
-        ).innerText.replace("/", "").replace(" (OTC)", "-OTC")
-    config.paridade = paridade
+    config.paridade = document.querySelector("#paridade"
+    ).innerText.replace("/", "").replace(" (OTC)", "-OTC")
     config.delay = parseInt(getValue("#delay", config.delay))
     config.toros = parseInt(getValue("#toros", config.toros))
     config.valor = parseFloat(getValue("#valor", config.valor))
@@ -40,38 +39,27 @@ function saveChanges(config = {}) {
     config.tipo_martin = getValue("#tipo_martin", config.tipo_martin)
     config.lista_sinais = getValue("#lista_sinais", config.lista_sinais)
 
-    config.vchart_candles = parseInt(getValue(
-        "#vchart_candles", config.vchart_candles))
-    config.vchart_high = parseInt(getValue(
-        "#vchart_high", config.vchart_high))
-    config.vchart_low = parseInt(getValue(
-        "#vchart_low", config.vchart_low))
-    config.vchart_pct = parseInt(getValue(
-        "#vchart_pct", config.vchart_pct))
-    config.correcao = parseInt(getValue(
-        "#correcao", config.correcao))
-    config.max_gale = parseInt(getValue(
-        "#max_gale", config.max_gale))
-    config.max_soros = parseInt(getValue(
-        "#max_soros", config.max_soros))
-    config.gale_pct = parseInt(getValue(
-        "#gale_pct", config.gale_pct))
-    config.prestopwin = parseInt(getValue(
-        "#prestopwin", config.prestopwin))
-    config.berman_bbands = parseInt(getValue(
-        "#berman_bbands", config.berman_bbands))
-    config.stopwin = parseFloat(getValue(
-        "#settings #stopwin", config.stopwin))
-    config.stoploss = parseFloat(getValue(
-        "#settings #stoploss", config.stoploss))
-    config.noticias_pre = parseInt(getValue(
-        "#noticias_pre", config.noticias_pre))
-    config.noticias_pos = parseInt(getValue(
-        "#noticias_pos", config.noticias_pos))
+    config.vchart_candles = parseInt(getValue("#vchart_candles", config.vchart_candles))
+    config.vchart_high = parseInt(getValue("#vchart_high", config.vchart_high))
+    config.vchart_low = parseInt(getValue("#vchart_low", config.vchart_low))
+    config.vchart_pct = parseInt(getValue("#vchart_pct", config.vchart_pct))
+    config.prestopwin = parseInt(getValue("#prestopwin", config.prestopwin))
+    config.max_soros = parseInt(getValue("#max_soros", config.max_soros))
+    config.correcao = parseInt(getValue("#correcao", config.correcao))
+    config.max_gale = parseInt(getValue("#max_gale", config.max_gale))
+    config.gale_pct = parseInt(getValue("#gale_pct", config.gale_pct))
+    config.chinesa_1 = parseInt(getValue("#chinesa_1", config.chinesa_1))
+    config.chinesa_2 = parseInt(getValue("#chinesa_2", config.chinesa_2))
+    config.berman_ema = parseInt(getValue("#berman_ema", config.berman_ema))
+    config.chinesa_mad = parseInt(getValue("#chinesa_mad", config.chinesa_mad))
+    config.berman_bbands = parseInt(getValue("#berman_bbands", config.berman_bbands))
+    config.stoploss = parseFloat(getValue("#settings #stoploss", config.stoploss))
+    config.stopwin = parseFloat(getValue("#settings #stopwin", config.stopwin))
+    config.noticias_pre = parseInt(getValue("#noticias_pre", config.noticias_pre))
+    config.noticias_pos = parseInt(getValue("#noticias_pos", config.noticias_pos))
+    config.timeframe = parseInt(getValue("#timeframe input", config.timeframe))
     config.periodo_tendencia = parseInt(getValue(
         "#periodo_tendencia", config.periodo_tendencia))
-    config.timeframe = parseInt(getValue(
-        "#timeframe input", config.timeframe))
 
     try {
         config.ciclos_gale = getCiclos("#settings-ciclosgale ")

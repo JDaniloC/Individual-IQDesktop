@@ -13,7 +13,7 @@
         </select>
 
         <button type="button" class="btn-close btn-close-white" 
-        aria-label="Close" onclick="closeSettings()"></button>
+            aria-label="Close" onclick="closeSettings()"></button>
     </span>
     <ul class="nav nav-tabs">
         <li class="nav-item">
@@ -25,7 +25,13 @@
         <li class="nav-item">
             <a class="nav-link" href="#"
             onclick = "showFilters()" id = "filter">
-                Filtros e telegram
+                Filtros e outros
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" href="#"
+            onclick = "showStrategies()" id = "strategies">
+                Estratégias
             </a>
         </li>
         <li class="nav-item">
@@ -85,6 +91,11 @@
 
         <div class="form-floating">
             <select class="form-select btn-secondary" id="tipo_stop" 
+                title="Qual a diferença?" data-bs-toggle="popover" 
+                data-bs-content="O stop loss fixo irá parar o bot quando
+                chegar a um valor estritamente negativo, já o móvel pode
+                parar ainda com um balanço positivo, uma vez que vai
+                somando as perdas."
                 aria-label="Floating label select">
                 <option selected value="fixo"> Fixo </option>
                 <option value="movel"> Móvel </option>
@@ -102,12 +113,6 @@
             </select>
             <label for="tipo_par"> Tipo de paridade </label>
         </div>
-        <form class="form-floating">
-            <input type="number" class="form-control" id="minimo" 
-                value="0" min = "0" max = "100">
-            <label for="minimo"> Payout mínimo </label>
-            <span class="input-group-text"> % </span>
-        </form>
 
         <div class="form-floating">
             <select class="form-select btn-secondary" id="tipo_gale" 
@@ -138,8 +143,8 @@
                 <option selected value="simples"> 
                     Simples
                 </option>
-                <option value="seguro"> Seguro </option>
                 <option value="leve"> Leve </option>
+                <option value="seguro"> Seguro </option>
                 <option value="agressivo"> Agressivo </option>
                 <option value="percent"> Porcentagem </option>
             </select>
@@ -148,8 +153,8 @@
 
         <form class="form-floating">
             <input type="number" class="form-control" title="O que são níveis?" 
-                data-bs-toggle="popover" data-bs-content="Controla o máximo de gales 
-                (aumenta o valor) ou de sorosgales (níveis) de acordo com o gerenciamento."
+                data-bs-toggle="popover" data-bs-content="Controla o máximo de 
+                gales ou de sorosgales (níveis) de acordo com o gerenciamento."
                 id="max_gale" value="0" min = "0" max = "10">
             <label for="max_gale" style = "white-space: nowrap;"> 
                 Máximo de gales/níveis
@@ -196,34 +201,162 @@
                 </button>
             </span>
         </form>
-        <div class="form-floating" style = "display: flex">
-            <span class="input-group-text align-items-center"> 
-                <input type="checkbox" name="flexible" id="flexible"> 
-            </span>
-            <select class="form-select btn-secondary" data-bs-trigger="focus" 
-                data-bs-toggle="popover" title="Operação de taxas" 
-                data-bs-content="Para ativar a M5 flexível nas binárias, ative ao lado."
-                aria-label="Floating label select" id="taxas_vela">
-                <option selected value="retracao"> Retração </option>
-                <option value="reversao"> Reversão </option>
-            </select>
-            <label for="taxas_vela"> Taxas: Operar pela </label>
-        </div>
+    </span>
+
+    <span id = "settings-strategies">
         <form class="form-floating">
-            <input type="text" class="form-control" id="metatrader"
-                title="O que é?" data-bs-toggle="popover"
-                data-bs-content="É o caminho da pasta do MQL para 
-                consumir as entradas do MetaTrader.">
-            <label for="metatrader"> Pasta MQL </label>
+            <input type="number" class="form-control" data-bs-trigger="focus" 
+                data-bs-toggle="popover" title="O que significa?" 
+                data-bs-content="É o período da primeira SSMA na estratégia chinesa"
+                id="chinesa_1" value="3" min = "1">
+            <label for="chinesa_1"> Chinesa: SSMA 1 </label>
+            <span class = "input-stepper">
+                <button type = "button" class="plus"
+                    onclick="stepUp(this)">
+                </button>
+                <button type = "button" class="minus"
+                    onclick="stepDown(this)">
+                </button>
+            </span>
+        </form>
+        <form class="form-floating">
+            <input type="number" class="form-control" data-bs-trigger="focus" 
+                data-bs-toggle="popover" title="O que significa?" 
+                data-bs-content="É o período do segundo SSMA na estratégia chinesa"
+                id="chinesa_2" value="50" min = "1">
+            <label for="chinesa_2"> Chinesa: SSMA 2 </label>
+            <span class = "input-stepper">
+                <button type = "button" class="plus"
+                    onclick="stepUp(this)">
+                </button>
+                <button type = "button" class="minus"
+                    onclick="stepDown(this)">
+                </button>
+            </span>
+        </form>
+        <form class="form-floating">
+            <input type="number" class="form-control" data-bs-trigger="focus" 
+                data-bs-toggle="popover" title="O que significa?" 
+                data-bs-content="É o período da moving average deviation
+                na estratégia chinesa"
+                id="chinesa_mad" value="20" min = "1">
+            <label for="chinesa_mad"> Chinesa: MA Dev </label>
+            <span class = "input-stepper">
+                <button type = "button" class="plus"
+                    onclick="stepUp(this)">
+                </button>
+                <button type = "button" class="minus"
+                    onclick="stepDown(this)">
+                </button>
+            </span>
+        </form>
+        <form class="form-floating" style = "flex: 1 1 35%">
+            <input type="number" class="form-control" 
+                title="Para que serve?" data-bs-toggle="popover"
+                data-bs-content="Delimita o período (quantas velas)
+                do indicador Bollinger Bands."
+                id="berman_bbands" value="20" min = "1">
+            <label for="berman_bbands"> Berman: período BBANDS </label>
+            <span class = "input-stepper">
+                <button type = "button" class="plus"
+                    onclick="stepUp(this)">
+                </button>
+                <button type = "button" class="minus"
+                    onclick="stepDown(this)">
+                </button>
+            </span>
+        </form>
+        <form class="form-floating" style = "flex: 1 1 35%">
+            <input type="number" class="form-control" 
+                title="Para que serve?" data-bs-toggle="popover"
+                data-bs-content="Delimita o período (quantas velas)
+                do indicador Bollinger Bands."
+                id="berman_ema" value="100" min = "1">
+            <label for="berman_ema"> Berman: período EMA </label>
+            <span class = "input-stepper">
+                <button type = "button" class="plus"
+                    onclick="stepUp(this)">
+                </button>
+                <button type = "button" class="minus"
+                    onclick="stepDown(this)">
+                </button>
+            </span>
+        </form>
+        <form class="form-floating">
+            <input type="number" class="form-control"
+                title="Para que serve?" data-bs-toggle="popover"
+                data-bs-content="Significa quantas velas serão 
+                analisadas para fazer o cálculo do price action"
+                id="vchart_candles" value="7" min = "1">
+            <label for="vchart_candles"> Price Action: velas </label>
+            <span class = "input-stepper">
+                <button type = "button" class="plus"
+                    onclick="stepUp(this)">
+                </button>
+                <button type = "button" class="minus"
+                    onclick="stepDown(this)">
+                </button>
+            </span>
+        </form>
+        <form class="form-floating">
+            <input type="number" class="form-control" 
+                title="Para que serve?" data-bs-toggle="popover"
+                data-bs-content="Se o preço bater X pontos acima do
+                preço médio no price action, irá ocorrer uma entrada."
+                id="vchart_high" value="10" min = "1">
+            <label for="vchart_high"> Price Action: l. superior </label>
+            <span class = "input-stepper">
+                <button type = "button" class="plus"
+                    onclick="stepUp(this)">
+                </button>
+                <button type = "button" class="minus"
+                    onclick="stepDown(this)">
+                </button>
+            </span>
+        </form>
+        <form class="form-floating">
+            <input type="number" class="form-control" id="vchart_low" 
+                title="Para que serve?" data-bs-toggle="popover"
+                data-bs-content="Se o preço bater X pontos abaixo do
+                preço médio no price action, irá ocorrer uma entrada."
+                value="-10" max = "0">
+            <label for="vchart_low"> Price Action: l. inferior </label>
+            <span class = "input-stepper">
+                <button type = "button" class="plus"
+                    onclick="stepUp(this)">
+                </button>
+                <button type = "button" class="minus"
+                    onclick="stepDown(this)">
+                </button>
+            </span>
+        </form>
+        <form class="form-floating" style = "flex: 1 1 35%">
+            <input type="number" class="form-control" 
+                title="Para que serve?" data-bs-toggle="popover"
+                data-bs-content="Delimita a porcentagem de quão próximo
+                das linhas superiores/inferiores do price action, deve
+                chegar para ocorrer a entrada."
+                id="vchart_pct" value="100" min = "1">
+            <label for="vchart_pct"> Price Action: porcentagem </label>
+            <span class="input-group-text"> % </span>
+            <span class = "input-stepper">
+                <button type = "button" class="plus"
+                    onclick="stepUp(this)">
+                </button>
+                <button type = "button" class="minus"
+                    onclick="stepDown(this)">
+                </button>
+            </span>
         </form>
     </span>
+
     <span id="settings-filter">
         <form class="form-floating" style = "width: 14em;">
             <input type="number" class="form-control" id="noticias_pre" 
                 value="0" min = "0" data-bs-trigger="focus"     
                 title="Como funciona?" data-bs-toggle="popover"
-                data-bs-content="Defina quantos minutos antes e depois o bot 
-                deve prestar atenção para não entrar.">
+                data-bs-content="O bot irá ver se ocorreu uma notícia
+                nos minutos especificado antes/depois para não entrar.">
             <input type="number" class="form-control" id="noticias_pos"  
                 value="0" min = "0" style = "
                 border-right: 1px solid #6c757d;
@@ -266,6 +399,12 @@
         </form>
 
         <form class="form-floating">
+            <input type="number" class="form-control" id="minimo" 
+                value="0" min = "0" max = "100">
+            <label for="minimo"> Payout mínimo </label>
+            <span class="input-group-text"> % </span>
+        </form>
+        <form class="form-floating">
             <input type="number" class="form-control" id="correcao" 
             value="0" min = "-3" max = "5" data-bs-trigger="focus" 
             data-bs-toggle="popover" title="Como funciona?" 
@@ -303,80 +442,21 @@
             <span class="input-group-text align-items-center"> 
                 <input type="checkbox" name="prestoploss" id="prestoploss"> 
             </span>
-            <input type="number" class="form-control" id="prestopwin" value="0" min = "0" max = "90"
-            data-bs-trigger="focus" data-bs-toggle="popover" title="Pré-stops" 
-            data-bs-content="O pré stoploss (botão ativável) para as operações 
-            em caso de que a entrada ultrapasse o stoploss. No caso do stopwin 
-            você determina a porcentagem de tolerância.">
+            <input type="number" class="form-control" id="prestopwin" 
+                value="0" min = "0" max = "90" data-bs-trigger="focus" 
+                data-bs-toggle="popover" title="Pré-stops" 
+                data-bs-content="O pré stop loss (botão ativável) para as operações 
+                em caso de que a entrada ultrapasse o stop loss. No caso do stop win 
+                você determina a porcentagem de tolerância.">
             <span class="input-group-text"> % </span>
             <label for="prestopwin"> Pré-Stops </label>
         </form>
 
         <form class="form-floating">
-            <input type="number" class="form-control"
+            <select class="form-select btn-secondary" data-bs-trigger="focus"
                 title="Para que serve?" data-bs-toggle="popover"
-                data-bs-content="Significa quantas velas serão analisadas"
-                id="vchart_candles" value="7" min = "1">
-            <label for="vchart_candles"> Price Action: velas </label>
-            <span class = "input-stepper">
-                <button type = "button" class="plus"
-                    onclick="stepUp(this)">
-                </button>
-                <button type = "button" class="minus"
-                    onclick="stepDown(this)">
-                </button>
-            </span>
-        </form>
-        <form class="form-floating">
-            <input type="number" class="form-control" 
-                title="Para que serve?" data-bs-toggle="popover"
-                data-bs-content="?"
-                id="vchart_high" value="10" min = "1">
-            <label for="vchart_high"> Price Action: l. superior </label>
-            <span class = "input-stepper">
-                <button type = "button" class="plus"
-                    onclick="stepUp(this)">
-                </button>
-                <button type = "button" class="minus"
-                    onclick="stepDown(this)">
-                </button>
-            </span>
-        </form>
-        <form class="form-floating">
-            <input type="number" class="form-control" id="vchart_low" 
-                title="Para que serve?" data-bs-toggle="popover"
-                data-bs-content="?"
-                value="-10" max = "0">
-            <label for="vchart_low"> Price Action: l. inferior </label>
-            <span class = "input-stepper">
-                <button type = "button" class="plus"
-                    onclick="stepUp(this)">
-                </button>
-                <button type = "button" class="minus"
-                    onclick="stepDown(this)">
-                </button>
-            </span>
-        </form>
-        <form class="form-floating" style = "flex: 1 1 35%">
-            <input type="number" class="form-control" 
-                title="Para que serve?" data-bs-toggle="popover"
-                data-bs-content="?"
-                id="vchart_pct" value="100" min = "1">
-            <label for="vchart_pct"> Price Action: porcentagem </label>
-            <span class = "input-stepper">
-                <button type = "button" class="plus"
-                    onclick="stepUp(this)">
-                </button>
-                <button type = "button" class="minus"
-                    onclick="stepDown(this)">
-                </button>
-            </span>
-        </form>
-
-        <form class="form-floating">
-            <select class="form-select btn-secondary" data-bs-trigger="focus" 
-                data-bs-toggle="popover" title="Notificações" 
-                data-bs-content="Para ativar o som das Notificações ative o botão ao lado"
+                data-bs-content="O botão à direita significa se 
+                a notificação irá emitir som ou não."
                 id="notification" aria-label="Floating label select">
                 <option selected value="true"> Sim </option>
                 <option value="false"> Não </option>
@@ -387,20 +467,29 @@
             <label for="notification"> Notificações </label>
         </form>
 
-        <form class="form-floating" style = "flex: 1 1 35%">
-            <input type="number" class="form-control" 
-                title="Para que serve?" data-bs-toggle="popover"
-                data-bs-content="?"
-                id="berman_bbands" value="20" min = "1">
-            <label for="berman_bbands"> Berman: período bbands </label>
-            <span class = "input-stepper">
-                <button type = "button" class="plus"
-                    onclick="stepUp(this)">
-                </button>
-                <button type = "button" class="minus"
-                    onclick="stepDown(this)">
-                </button>
+        <div class="form-floating" style = "display: flex; flex: 1 1 35%;">
+            <span class="input-group-text align-items-center"> 
+                <input type="checkbox" name="flexible" id="flexible"> 
             </span>
+            <select class="form-select btn-secondary" data-bs-trigger="focus" 
+                data-bs-toggle="popover" title="Operação de taxas" 
+                data-bs-content="Para ativar a M5 flexível nas binárias, 
+                ou seja, permitindo entrar em M1-M4 se a taxa não bater
+                no momento certo de M5. Retração significa que ao bater
+                a operação ocorre logo em seguida, e reversão espera a 
+                vela acabar para realizar a entrada."
+                aria-label="Floating label select" id="taxas_vela">
+                <option selected value="retracao"> Retração </option>
+                <option value="reversao"> Reversão </option>
+            </select>
+            <label for="taxas_vela"> Taxas: Operar pela </label>
+        </div>
+        <form class="form-floating">
+            <input type="text" class="form-control" id="metatrader"
+                title="O que é?" data-bs-toggle="popover"
+                data-bs-content="É o caminho da pasta do MQL para 
+                consumir as entradas do MetaTrader.">
+            <label for="metatrader"> Pasta MQL </label>
         </form>
         <form class="form-floating" data-bs-placement="top" 
             data-bs-trigger="focus" data-bs-toggle="popover" 

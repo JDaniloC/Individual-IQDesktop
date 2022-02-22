@@ -16,6 +16,7 @@ function removeAllActiveSettings() {
 function resetShowSettings() {
     setDisplay("#settings #settings-geral", "none");
     setDisplay("#settings #settings-filter", "none");
+    setDisplay("#settings #settings-strategies", "none");
     setDisplay("#settings #settings-ciclosgale", "none");
     setDisplay("#settings #settings-ciclossoros", "none");
 }
@@ -27,6 +28,15 @@ function showGeral() {
 
     resetShowSettings()
     setDisplay("#settings #settings-geral", "flex");
+}
+function showStrategies() {
+    removeAllActiveSettings()
+    document.querySelector(
+        "#settings a#strategies"
+    ).classList.add("active");
+
+    resetShowSettings()
+    setDisplay("#settings #settings-strategies", "flex");
 }
 function showFilters() {
     removeAllActiveSettings()

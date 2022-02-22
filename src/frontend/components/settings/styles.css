@@ -75,7 +75,10 @@ div#settings > button:hover {
     filter: brightness(2)
 }
 
-div#settings #settings-filter {
+div#settings #settings-filter,
+div#settings #settings-strategies,
+div#settings #settings-ciclosgale,
+div#settings #settings-ciclossoros {
     display: none;
 }
 div#settings input#noticias_hora {
@@ -87,12 +90,6 @@ div#settings input#noticias_minuto {
 }
 div#settings label[for=prestopwin] {
     transform: scale(0.85) translateY(-0.5rem) translateX(2rem);
-}
-div#settings #settings-ciclosgale {
-    display: none;
-}
-div#settings #settings-ciclossoros {
-    display: none;
 }
 div#settings table {
     font-size: .7em;

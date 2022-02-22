@@ -40,16 +40,15 @@ class ListaTaxa(Operacao):
                 else:
                     par_taxa[paridade].append(valor)
         
-        self.tempo, index = self.config.get("tempo", 5), 0
+        self.tempo = self.config.get("timeframe", 5)
         for paridade, infos in par_taxa.items():
             thread = threading.Thread(
                 target = self.esperar_taxa, 
                 name = f"{time.time()}", 
-                args = (paridade, infos, index),
+                args = (paridade, infos),
                 daemon = True)
             self.espera.append(thread)
             thread.start()
-            index += 1
 
         # Lista
         if len(self.lista_sinais) == 0:
@@ -111,7 +110,7 @@ class ListaTaxa(Operacao):
             self.verificar_stop()
         self.operacoes_ativas[secao_atual] = False
 
-    def esperar_taxa(self, paridade, taxas, inicio):
+    def esperar_taxa(self, paridade, taxas):
         '''
         1 - Verifica se a taxa atual ultrapassou alguma das especificadas
         2 - Cria uma thread para o método operar
@@ -201,6 +200,7 @@ class ListaTaxa(Operacao):
 
         ultimos = []
         self.mostrar_mensagem(metatrader_wait())
+        self.mostrar_mensagem(searching_metatrader_trades(self.path_to_metatrader()))
         while secao_atual == self.secao_atual and not self.verificar_stop():   
             time.sleep(0.5)
             entradas = self.entradas_metatrader()

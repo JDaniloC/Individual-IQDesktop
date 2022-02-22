@@ -102,6 +102,7 @@ main .operation .lista ul {
     padding: 10px;
     max-height: calc(100vh - 29em);
     overflow-y: auto;
+    height: 100%;
 }
 main .operation .lista li {
     list-style: none;
