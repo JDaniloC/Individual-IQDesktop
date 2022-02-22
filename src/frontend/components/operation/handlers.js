@@ -72,3 +72,17 @@ function cleanHistory() {
     document.querySelector("aside#history ul").innerHTML = ""
     localStorage.setItem("history", "[]");
 }
+function verifyList() {
+    const text = document.querySelector("#lista_sinais").value;
+    connector.verify_list(text);
+}
+connector.expose(showListVerified)
+function showListVerified(list) {
+    const verifiedComponent = document.querySelector("ul#verified")
+    verifiedComponent.innerHTML = ""
+    for (const line of list) {
+        verifiedComponent.innerHTML += `
+        <li> ${line} </li>
+        `
+    }
+}

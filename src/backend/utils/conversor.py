@@ -123,7 +123,7 @@ def pegar_comando_taxas(original_text: str) -> dict:
         "timestamp": datetime_brazil()
     }
 
-def convert_lines_to_list(entradas, taxa = False):
+def convert_lines_to_list(entradas):
     '''
     Abre o arquivo entradas.txt.
     Usa a função pegar_comando em cada comando
@@ -132,11 +132,45 @@ def convert_lines_to_list(entradas, taxa = False):
     comandos = []
     for entrada in entradas:
         if entrada not in ['', '\n']:
-            if not taxa: comando = pegar_comando_lista(entrada)
-            else: comando = pegar_comando_taxas(entrada)
+            comando = pegar_comando_lista(entrada)
+            if comando == {}:
+                comando = pegar_comando_taxas(entrada)
             if comando != {}:
                 comandos.append(comando)
     comandos.sort(key = lambda x: x["timestamp"])
     for entrada in comandos:
         del entrada["timestamp"]
     return comandos
+
+def strDateHour(number:int) -> str:
+    '''
+    Converte números de 1 dígito para 2 dígitos:
+        0:0 -> 00:00
+        2/1/2000 -> 02/01/2000
+    '''
+    return str(number) if len(str(number)) != 1 else "0" + str(number)
+
+def convert_list_to_text(lista):
+    '''
+    Transform a list of dicts into a string
+    '''
+    lista_entradas = []
+    for linha in lista:
+        if linha["tipo"] == "taxas": 
+            lista_entradas.append(f"""
+📊 Ativo: {linha['par']} <br>
+📈 Taxa: {linha['taxa']}
+""")
+            continue
+        direcao = linha["ordem"].lower()
+        timeframe = "Padrão"
+        if linha['timeframe'] != 0:
+            timeframe = f"M{linha['timeframe']}"
+        lista_entradas.append(f'''
+📊 Ativo: {linha["par"]} <br>
+📅 Dia: {"/".join(list(map(strDateHour, linha["data"])))} <br>
+⏱ Hora: {":".join(list(map(strDateHour, linha["hora"])))} <br>
+{'⬆' if direcao == "call" else '⬇'} Direção: {direcao.upper()} <br> 
+⏰ Período: {timeframe}
+''')
+    return lista_entradas
