@@ -1,6 +1,8 @@
+import time, numpy, threading, csv, pandas, finta
 from iqoptionapi.stable_api import IQ_Option
 from datetime import datetime, timedelta
-import time, numpy, threading, csv
+from talib.abstract import BBANDS, EMA
+from functools import reduce
 from pathlib import Path
 from messages import *
 
@@ -234,7 +236,7 @@ class IQ_API:
         # Calcula a SMA
         pesos = numpy.repeat(1.0, periodo) / periodo
         if len(pesos) == 0:
-            self.mostrar_mensagem(verify_tendency_period())
+            self.mostrar_mensagem(verify_tendency_period_msg())
             return True
         
         mov_avg = numpy.convolve(
@@ -286,15 +288,18 @@ class IQ_API:
 
         return result
 
+    def path_to_metatrader(self):
+        date = datetime.now()
+        metatrader_path = self.config.get('metatrader', "")
+        log_file = Path(metatrader_path) / 'Files' / f'{date.strftime("%Y%m%d")}_retorno.csv'
+        return log_file
+
     def entradas_metatrader(self):
         '''
         Abre o arquivo na pasta do metatrader
         E devolve a lista de entradas.
         '''
-        date = datetime.now()
-        metatrader_path = self.config.get('metatrader', "")
-        log_file = Path(metatrader_path) / 'Files' / f'{date.strftime("%Y%m%d")}_retorno.csv'
-        self.mostrar_mensagem(searching_metatrader_trades())
+        log_file = self.path_to_metatrader()
         procurando = False
         while not procurando:
             try:
@@ -317,6 +322,168 @@ class IQ_API:
     def format_candles(self, text):
         return text.replace("CALL", "🟢"
             ).replace("PUT", "🔴").replace("DOJI", "⚪️")
+
+    def berman_strategy(self, paridade: str, ema_period: int, 
+                        bbands_period: int) -> tuple:
+        quantidade = 1000
+        velas = self.API.get_candles(
+            paridade, self.tempo * 60, 
+            quantidade, time.time())
+        if velas is None or len(velas) == 0:
+            return 0, 0, 0, 0
+
+        dados = {
+            'open': numpy.empty(quantidade),
+            'high': numpy.empty(quantidade), 
+            'low': numpy.empty(quantidade),
+            'close': numpy.empty(quantidade),
+            'volume': numpy.empty(quantidade)
+        }
+        
+        for x in range(quantidade):
+            for key in dados:
+                new_key = key.replace(
+                    "high", "max"
+                ).replace("low", "min")
+                dados[key][x] = velas[x][new_key]
+
+        emma_result = EMA(dados, timeperiod=ema_period)
+        up, _, low = BBANDS(dados, matype=0, nbdevdn=2.5,
+            timeperiod=bbands_period, nbdevup=2.5)
+        
+        up = round(up[len(up) - 2], 5)
+        low = round(low[len(low) - 2], 5)
+        taxa_atual = round(velas[-1]['close'], 5)
+        emma = round(emma_result[-1], 5)
+
+        return taxa_atual, up, low, emma
+
+    def get_dataframe_candles(self, asset: str, 
+            timeframe: int, periods: int = 200
+        ) -> pandas.DataFrame:
+        """
+        Recebe X velas e transforma em um dataframe
+        Por fim renomeia as colunas max e min
+        """
+        velas = self.API.get_candles(
+            asset, timeframe * 60, 
+            periods, time.time())
+        
+        dataframe = pandas.DataFrame(velas)
+        dataframe.rename(columns={ 
+            "max": "high", "min": "low" 
+        }, inplace=True)
+        
+        return dataframe
+        
+    def update_abertas(self) -> tuple:
+        try:
+            abertas = self.API.get_all_open_time()
+            turbo, last_update = abertas["turbo"], time.time()
+            paridades = set([x for x in turbo if turbo[x]["open"]])
+        except:
+            self.mostrar_mensagem(cannot_get_candles_msg())
+            self.API.connect()
+            last_update, paridades = time.time() + 500, []
+        return last_update, paridades
+
+    @staticmethod
+    def moving_average_deviation(
+        dataframe: pandas.DataFrame, 
+        periods: int = 20) -> str:
+        '''
+        Devolve a direção do indicador moving average deviation
+        Com base na diferença do penúltimo com o último MAD
+        '''
+        src = finta.TA.SSMA(dataframe, periods)
+        
+        diff_right_now = dataframe.iloc[-1]['close'] - src.iloc[-1]
+        diff_before_now = dataframe.iloc[-2]['close'] - src.iloc[-2]
+        is_increasing = diff_right_now >= diff_before_now
+
+        return 'CALL' if is_increasing else 'PUT'			
+        
+    @staticmethod
+    def indicator_lines_collision(
+            first: pandas.core.series.Series, 
+            second: pandas.core.series.Series
+        ) -> tuple:
+        """
+        Devolve se as linhas colidiram e o sentido
+        """
+        BEFORE, NOW = -2, -1
+        is_greater_before = first.iloc[BEFORE] > second.iloc[BEFORE]
+        is_less_right_now = first.iloc[NOW] <= second.iloc[NOW]
+        is_decreasing = is_greater_before and is_less_right_now
+
+        if is_decreasing:
+            return True, "PUT"
+
+        is_less_before = first.iloc[BEFORE] < second.iloc[BEFORE]
+        is_greater_now = first.iloc[NOW] >= second.iloc[NOW]
+        is_increasing = is_less_before and is_greater_now
+
+        if is_increasing:
+            return True, "CALL"
+
+        return False, "DOJI"
+
+    @staticmethod
+    def get_SSMA(dataframe: pandas.DataFrame, period: int):
+        return finta.TA.SSMA(dataframe, period)
+
+    @staticmethod
+    def list_sma(candles, periodo):
+        candles = candles[:periodo]
+        candle_sum = reduce((lambda last, x: last + x), candles)
+        return candle_sum / len(candles)
+
+    def candle_chart_range(self, candle_amount: int, 
+                            high: list, low: list, close: list) -> float:
+        def access(array, index):
+            if abs(round(index)) >= len(array):
+                return 0
+            return array[abs(round(index))]
+        
+        if candle_amount > 7:
+            quadrantes = round(candle_amount / 5)
+            high_sorted = sorted(high[quadrantes:], reverse=True)
+            low_sorted = sorted(low[quadrantes:])
+
+            if len(high_sorted) < 1 or len(low_sorted) < 1: return 0
+
+            has_one_quadrante = quadrantes == 1
+            previous = high_sorted[0] - low_sorted[0]
+
+            var_1 = abs(close[0] - close[quadrantes]) if (
+                previous == 0 and has_one_quadrante) else -quadrantes
+            previous = access(high_sorted, -quadrantes+1) - access(low_sorted, -quadrantes)
+
+            var_2 = abs(access(close, -quadrantes) - access(close, -quadrantes*2)) if (
+                previous == 0 and has_one_quadrante) else previous
+            previous = access(high_sorted, -quadrantes*2) - access(low_sorted, -quadrantes*2)
+            
+            var_3 = abs(access(close, -quadrantes*2) - access(close, -quadrantes*3)) if (
+                previous == 0 and has_one_quadrante) else previous
+            previous = access(high_sorted, -quadrantes*3) - access(low_sorted, -quadrantes*3)
+            
+            var_4 = abs(access(close, -quadrantes*3) - access(close, -quadrantes*4)) if (
+                previous == 0 and has_one_quadrante) else previous
+            previous = access(high_sorted, -quadrantes*4) - access(low_sorted, -quadrantes*4)
+            
+            var_5 = abs(access(close, -quadrantes*4) - access(close, -quadrantes*5)) if (
+                previous == 0 and has_one_quadrante) else previous
+            
+            left_range = ((var_1 + var_2 + var_3 + var_4 + var_5) / 5) * .2
+        else:
+            candle_delta = [abs(x - close[1]) for x in close]
+            var0 = candle_delta if (
+                candle_delta[0] > (high[0] - low[0]) or high[0] == low[0]
+            ) else [high[x] - low[x] for x in range(len(high))]
+            
+            left_range = self.list_sma(var0, 5) * .2
+        
+        return left_range
 
     @staticmethod
     def martingale(tipo_martin, payout, 

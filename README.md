@@ -30,6 +30,12 @@ Certifique-se que você tem o python 3.7 ou acima, e rode o comando abaixo para 
 
 `pip install requirements.txt`
 
+Se você estiver usando Windows, faça o download do [TA_Lib](https://www.lfd.uci.edu/~gohlke/pythonlibs/#ta-lib) e se o nome do arquivo fosse `TA_Lib-0.4.24-cp310-cp310-win_amd64.whl`, então rode:
+`pip install TA_Lib-0.4.24-cp310-cp310-win_amd64.whl`
+
+Se você estiver usando Linux, rode o seguinte comando:
+`chmod +x ./talib.sh && ./talib.sh`
+
 Então inicie o projeto com o comando `python main.py`
 
 Ou rode `python setup.py build` para compilar o bot.

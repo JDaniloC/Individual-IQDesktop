@@ -1,7 +1,7 @@
 from utils.conversor import convert_lines_to_list, convert_list_to_text
 from websocket._exceptions import WebSocketConnectionClosedException
 import connector, requests, traceback, json, threading, time
-from utils.lista_taxa import ListaTaxa as IQOption
+from utils.estrategias import Estrategias as IQOption
 from utils.investing import extrair_noticias
 from cryptography.fernet import Fernet
 from datetime import datetime
@@ -114,8 +114,20 @@ def start_trade():
         try:
             
             api.config["comandos"] = verify_list(
-                api.config["lista_sinais"].split("\n"))
-            api.operar_lista_taxa()
+                api.config["lista_sinais"])
+            estrategia = api.config["estrategia"]
+            if estrategia == "lista":
+                api.operar_lista_taxa()
+            elif estrategia == "metatrader":
+                api.operar_metatrader()
+            elif estrategia == "chinesa":
+                api.operar_chinesa()
+            elif estrategia == "berman":
+                api.operar_berman()
+            elif estrategia == "donchian":
+                api.operar_donchian()
+            elif estrategia == "chart":
+                api.operar_value_chart()
         except WebSocketConnectionClosedException as e:
             today = datetime.now()
             sendMessage(today.strftime("%d/%m/%Y"), 

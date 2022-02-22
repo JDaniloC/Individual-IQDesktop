@@ -64,8 +64,11 @@ def abort_cataloguer_msg() -> str:
 def cataloguer_error_msg(reason: str) -> str:
     return f"Motivo de estar sem resultados: {reason}"
 
-def verify_tendency_period() -> str:
+def verify_tendency_period_msg() -> str:
     return "❌ Verifique o período da tendência!"
 
 def searching_metatrader_trades(path: str) -> str:
-    return f"🔹 Buscando trades do MetaTrader no path: {path}"
+    return f"🔹 Buscando entradas no arquivo: {path}"
+
+def cannot_get_candles_msg() -> str:
+    return "❌ Não consegui pegar os velas..."

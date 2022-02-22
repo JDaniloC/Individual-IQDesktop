@@ -69,6 +69,7 @@ let mainWindow = null
 const createWindow = () => {
     mainWindow = new BrowserWindow({
         width: 1400, height: 800, autoHideMenuBar: true,
+        icon: path.join(__dirname, 'frontend/images/favicon.ico'),
         webPreferences: {
             preload: path.join(__dirname, 'preload.js')
         }
