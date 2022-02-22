@@ -19,100 +19,6 @@ main .operation #schedule {
     border-radius: 4px;
 }
 
-main .operation ul.nav {
-    margin-top: 1em;
-}
-main .operation .chart {
-    display: flex;
-    position: relative;
-    align-items: center;
-    font-size: x-large;
-    height: inherit;
-    flex: 1;
-    top: 1em;
-}
-main .operation > .chart {
-    margin: 1em 0px;
-    overflow: auto;
-}
-
-main .operation .chart footer {
-    justify-content: space-around;
-    position: fixed;
-    font-size: 1vw;
-    display: flex;
-    bottom: 6vh;
-    left: 199px;
-    right: 127px;
-
-    overflow: auto;
-    white-space: nowrap;
-}
-
-main .operation .chart span {
-    flex: 1 1 30%;
-    min-height: 0.3em;
-    margin: 0 0.2em;
-}
-
-main .operation .chart span.call {
-    background-color: #2cac40;
-}
-
-main .operation .chart span.doji {
-    background-color: #ccc;
-}
-
-main .operation .chart span.put {
-    background-color: #db4931;
-}
-
-.chart span > div {
-    position: absolute;
-    font-size: 18px;
-    bottom: -25px;
-    margin: 0 0.2em;
-}
-
-main .chart .quadrante::before {
-    content: "";
-    position: absolute;
-    background-color: yellow;
-    height: 1rem;
-    width: 100%;
-    top: -2vh;
-}
-
-main .chart .gale::after {
-    content: "🐔";
-    position: absolute;
-    font-size: .7rem;
-    top: -2vh;
-    width: 100%;
-    display: flex;
-    justify-content: center;
-}
-
-main .chart .hit::after {
-    content: "❌";
-    position: absolute;
-    font-size: .7rem;
-    top: -2vh;
-    width: 100%;
-    display: flex;
-    justify-content: center;
-}
-
-main .chart .win::after {
-    content: "✔️";
-    position: absolute;
-    font-size: .7rem;
-    top: -2vh;
-    width: 100%;
-    display: flex;
-    justify-content: center;
-}
-
 main .operation .logsnews {
     display: none;
     height: calc(100vh - 23.7em);
@@ -162,121 +68,44 @@ main .operation .logs li div {
     margin-right: 1em;
     text-align: end;
 }
+main .operation .lista {
+    display: flex;
+}
+main .operation .lista textarea {
+    display: block;
+    width: 50%;
+    height: calc(100vh - 20em);
+    min-height: 100px;
+    max-height: calc(100vh - 28em);
+    padding: 8px;
+    resize: vertical;
 
-main .operation header {
-    position: fixed;
-    font-size: 10px;
-    font-weight: 600;
-    z-index: 1;
-    top: 34em;
+    font-size: 14px;
+    line-height: 20px;
+    color: #24292f;
+    vertical-align: middle;
+    background-color: #ffffff;
+    background-repeat: no-repeat;
+    background-position: right 8px center;
+    border: 1px solid #d0d7de;
+    border-radius: 0 0 6px 6px;
+    outline: none;
+    box-shadow: inset 0 1px 0 rgba(208,215,222,0.2);
 }
-main .operation header .asset div p {
-    color: #999;
-    font-size: 1.5em;
-}
-main .operation header h3 {
-    font-size: 2em;
-    margin-bottom: 0;
-}
-main .operation header > .operations {
-    display: flex;
-    flex-wrap: wrap;
-}
-main .operation header .asset {
-    background-color: transparent;
-    width: max-content;
-    margin: 0.8em;
-    display: flex;
-    padding: 0 1em;
-    cursor: pointer;
-}
-main .operation header img {
-    height: 4em;
-}
-main .operation header .asset * + div {
-    margin-left: 1em;
-}
-
-main .operation header .asset-chooser {
-    display: none;
-    position: absolute;
-    left: 1em;
-    z-index: 2;
-    border-radius: 4px;
-    padding: 1em 1em 1em 0em;
-    max-height: calc(100vh - 45em);
-    background-color: var(--bg-deep);
-}
-main .operation header .asset-chooser .option-chooser {
-    display: flex;
+main .operation .lista div {
     flex-direction: column;
-    border-radius: 4px;
-    margin: 0 0.5em;
-    height: fit-content;
-    width: 15em;
-    background-color: var(--bt-dark);
-}
-main .operation header .option-chooser span {
     display: flex;
-    flex-direction: column;
-    align-items: center;
-    margin-top: 1em;
-    padding-left: 1.5em;
+    width: 50%;
+    height: 100%;
 }
-main .operation header .option-chooser span input {
-    width: 70%;
-    height: 3em;
-    margin-left: -1.5em;
+main .operation .lista ul {
+    padding: 10px;
+    max-height: calc(100vh - 29em);
+    overflow-y: auto;
 }
-main .operation header .option-chooser span h6 {
-    margin-left: -1em;
-    margin-top: 1em;
-}
-main .operation header .asset-chooser .option-chooser button {   
-    color: #fff;
-    background-color: var(--bt-dark);
-    padding: 1em 2em;
-    border: none;
-    font-size: 1.5em;
-    font-weight: bold;
-    cursor: pointer;
-    border-radius: 4px;
-    text-align: initial;
-}
-main .operation header .asset-chooser .option-chooser button.active {
-    background-color: var(--bt-normal);
-}
-main .operation header .asset-chooser .option-chooser button:hover {
-    filter: brightness(1.2);
-}
-
-main .operation header .asset-chooser ul.others {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    background-color: var(--bg-deep);
-    border-radius: 1px;
-    width: 45em;
-    max-height: 45em;
-    overflow: auto;
-    padding-left: 1em;
-}
-main .operation header .asset-chooser ul.others li {
-    cursor: pointer;
-    display: flex;
-    padding: 1em;
-    flex: 1;
-    border-bottom: 1px solid #aaa;
-}
-main .operation header .asset-chooser ul.others li:hover {
-    background-color: var(--bt-dark);
-}
-
-main .operation header .asset-chooser ul.others li img {
-    margin-right: 1em;
-}
-main .operation header sub#license {
-    width: 100%;
-    font-size: 10px;
-    text-align: right;
+main .operation .lista li {
+    list-style: none;
+    border-bottom: 1px solid #CCC;
+    text-align: center;
+    padding: 10px 0;
 }

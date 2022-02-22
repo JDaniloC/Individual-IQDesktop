@@ -1,6 +1,12 @@
 <ul class="nav nav-tabs">
     <li class="nav-item">
         <a class="nav-link active" href="#"
+           onclick = "showLista()" id = "lista">
+          Lista
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link" href="#"
            onclick = "showChart()" id = "chart">
           Gráfico
         </a>
@@ -18,15 +24,20 @@
           Catalogação
         </a>
     </li>
-    <li class="nav-item">
-        <a class="nav-link" href="#"
-           onclick = "showFiltragem()" 
-           id = "filtragem">
-          Filtragem
-        </a>
-    </li>
 </ul>
 
+<div class = "lista">
+    <textarea name="lista_sinais" id="lista_sinais"
+        placeholder="Escreva a lista de sinais"
+    ></textarea>
+    <div>
+        <ul id="verified"></ul>
+        <button class="btn btn-primary"
+            onclick = "verifyList()">
+            Verificar sinais
+        </button>
+    </div>
+</div>
 <div class="chart">
     <header>
         <div class="operations">
@@ -64,9 +75,9 @@
     <ul class="news"></ul>
 </div>
 <div class="catalogador"> Em desenvolvimento... </div>
-<div class = "filtragem"> Em desenvolvimento... </div>
 
 <link rel="stylesheet" href="components/operation/styles.css">
+<link rel="stylesheet" href="components/operation/chart.css">
 <script type="text/javascript" src = "components/operation/assets.js"></script>
-<script type="text/javascript" src = "components/operation/scripts.js"></script>
+<script type="text/javascript" src = "components/operation/scripts.js"> </script>
 <script type="text/javascript" src = "components/operation/handlers.js"></script>

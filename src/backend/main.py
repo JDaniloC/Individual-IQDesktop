@@ -1,7 +1,7 @@
+from utils.conversor import convert_lines_to_list, convert_list_to_text
 from websocket._exceptions import WebSocketConnectionClosedException
 import connector, requests, traceback, json, threading, time
 from utils.lista_taxa import ListaTaxa as IQOption
-from utils.conversor import convert_lines_to_list
 from utils.investing import extrair_noticias
 from cryptography.fernet import Fernet
 from datetime import datetime
@@ -10,6 +10,7 @@ from messages import *
 api: IQOption = None
 config: dict = {
     "flexible": False,
+    "lista_sinais": "",
     "tipo_soros": "normal", 
     "licensor_password": "",
     "periodo_tendencia": 21,
@@ -111,11 +112,9 @@ def start_trade():
         global api
         
         try:
-            api.config["lista_sinais"] = convert_lines_to_list([
-                "EURUSD PUT M1 23:50", "EURUSD PUT M1 23:51",
-                "EURUSD PUT M1 23:52", "EURUSD PUT M1 23:53",
-                "EURUSD PUT M1 23:56", "EURUSD PUT M1 23:55",
-            ])
+            
+            api.config["comandos"] = verify_list(
+                api.config["lista_sinais"].split("\n"))
             api.operar_lista_taxa()
         except WebSocketConnectionClosedException as e:
             today = datetime.now()
@@ -149,5 +148,13 @@ def change_settings(config):
 @connector.expose
 def stop_trade():
     api.verificar_stop(True)
+
+@connector.expose
+def verify_list(text: str) -> list:
+    converted = convert_lines_to_list(
+        text.split("\n"))
+    result = convert_list_to_text(converted)
+    connector.showListVerified(result)
+    return converted
 
 connector.start(quiet = False)
