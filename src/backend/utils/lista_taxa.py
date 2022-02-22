@@ -24,7 +24,7 @@ class ListaTaxa(Operacao):
             self.stopwin, self.stoploss, 0, 0)
         self.valor = self.valor_inicial
         secao_atual = threading.current_thread().getName()
-        self.lista_sinais = self.config.get("lista_sinais", [])
+        self.lista_sinais = self.config.get("comandos", [])
 
         self.espera, par_taxa = [], {}
         for comando in self.lista_sinais:

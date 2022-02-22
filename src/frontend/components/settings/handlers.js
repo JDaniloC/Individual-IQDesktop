@@ -38,6 +38,7 @@ function saveChanges(config = {}) {
     config.metatrader = getValue("#metatrader", config.metatrader)
     config.taxas_vela = getValue("#taxas_vela", config.taxas_vela)
     config.tipo_martin = getValue("#tipo_martin", config.tipo_martin)
+    config.lista_sinais = getValue("#lista_sinais", config.lista_sinais)
 
     config.vchart_candles = parseInt(getValue(
         "#vchart_candles", config.vchart_candles))
@@ -136,6 +137,7 @@ function loadConfig(first = false) {
     setValue(config.noticias_pos, "#noticias_pos")
     setValue(config.noticias_pre, "#noticias_pre")
     setValue(config.stopwin, "#settings #stopwin")
+    setValue(config.lista_sinais, "#lista_sinais")
     setValue(config.tipo_martin, "#tipo_martin")
     setValue(config.vchart_high, "#vchart_high")
     setValue(config.metatrader, "#metatrader")

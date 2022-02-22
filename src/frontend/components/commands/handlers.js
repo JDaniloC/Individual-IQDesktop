@@ -2,6 +2,7 @@ var waitingTime;
 
 function toggleTrade(input, fromSwitch = false) {
     if (input.checked) {
+        saveChanges();
         const waitTime = document.querySelector("#trade-hour").value;
         if (!waitTime) {
             connector.start_trade()

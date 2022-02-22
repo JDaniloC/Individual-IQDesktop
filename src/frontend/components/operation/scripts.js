@@ -17,8 +17,8 @@ function showLogs() {
     ).classList.add("active");
 
     setDisplay(".operation .chart", "none");
+    setDisplay(".operation .lista", "none");
     setDisplay(".operation .logsnews", "flex");
-    setDisplay(".operation .filtragem", "none");
     setDisplay(".operation .catalogador", "none");
 }
 function showChart() {
@@ -28,8 +28,8 @@ function showChart() {
     ).classList.add("active");
 
     setDisplay(".operation .catalogador", "none");
-    setDisplay(".operation .filtragem", "none");
     setDisplay(".operation .logsnews", "none");
+    setDisplay(".operation .lista", "none");
     setDisplay(".operation .chart", "flex");
 }
 function showCatalogador() {
@@ -39,18 +39,18 @@ function showCatalogador() {
     ).classList.add("active");
 
     setDisplay(".operation .chart", "none");
+    setDisplay(".operation .lista", "none");
     setDisplay(".operation .logsnews", "none");
-    setDisplay(".operation .filtragem", "none");
     setDisplay(".operation .catalogador", "flex");
 }
-function showFiltragem() {
+function showLista() {
     removeAllActive();
     document.querySelector(
-        ".operation a#filtragem"
+        ".operation a#lista"
     ).classList.add("active");
 
     setDisplay(".operation .chart", "none");
+    setDisplay(".operation .lista", "flex");
     setDisplay(".operation .logsnews", "none");
-    setDisplay(".operation .filtragem", "flex");
     setDisplay(".operation .catalogador", "none");
 }
