@@ -3,6 +3,7 @@ from websocket._exceptions import WebSocketConnectionClosedException
 import connector, requests, traceback, json, threading, time
 from utils.estrategias import Estrategias as IQOption
 from utils.investing import extrair_noticias
+from utils.catalogador import Catalogador
 from cryptography.fernet import Fernet
 from datetime import datetime
 from messages import *
@@ -38,6 +39,8 @@ def sendMessage(*args): connector.addLog(*args)
 def sendToHistory(*args): connector.addHistory(*args)
 def changeProfileScores(*args): connector.changeStops(*args)
 def switchOffTradeBtn(*args): connector.switchOffTradeBtn(*args)
+def sendToListArea(*args): connector.addToListArea(*args)
+def sendToCatalog(*args): connector.addToCatalog(*args)
 def changePayout(*args): connector.changePayout(*args)
 def showPopUp(*args): connector.animatePopUp(*args)
 
@@ -112,7 +115,6 @@ def start_trade():
         global api
         
         try:
-            
             api.config["comandos"] = verify_list(
                 api.config["lista_sinais"])
             estrategia = api.config["estrategia"]
@@ -168,5 +170,14 @@ def verify_list(text: str) -> list:
     result = convert_list_to_text(converted)
     connector.showListVerified(result)
     return converted
+
+@connector.expose
+def catalogar(timeframe: int, dias: int, porcentagem: int, martingale: int, 
+              limite: int, inicio: str, final: str, assets: list):
+    sendToCatalog("Iniciando catalogação...")
+    cataloguer = Catalogador(api.API, sendToCatalog)
+    _, text = cataloguer.catalogar(timeframe, dias, porcentagem, 
+        martingale, limite, inicio, final, assets)
+    sendToListArea(text)
 
 connector.start(quiet = False)

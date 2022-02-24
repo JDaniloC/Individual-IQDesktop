@@ -86,3 +86,7 @@ function showListVerified(list) {
         `
     }
 }
+connector.expose(addToListArea)
+function addToListArea(text) {
+    document.querySelector("#lista_sinais").value = text;
+}

@@ -1,0 +1,79 @@
+.catalogador  {
+    display: none;
+}
+.catalogador  h6 {
+    align-self: center;
+    text-align: center;
+    border-bottom: 0.1px solid;
+    padding-bottom: .5em;
+    width: 80%;
+}
+.catalogador  hr {
+    margin: 1em;
+}
+.catalogador aside {
+    display: flex;
+    max-width: 10em;
+    flex-direction: column;
+}
+.catalogador > div {
+    flex: 1;
+    display: flex;
+    flex-wrap: wrap;
+    overflow-y: scroll;
+    max-height: calc(100vh - 23.7em);
+}
+.catalogador > div span {
+    flex: 1 1 20%;
+    margin: 0.1em;
+    display: flex;
+    text-align: center;
+}
+.catalogador > div span label {
+    cursor: pointer;
+    padding: 1em;
+    flex: 1;
+    
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.catalogador > div label:hover,
+.catalogador input[type=radio] + label:hover {
+    cursor: pointer;
+    background: var(--bt-light);
+}
+.catalogador > div input:checked + label,
+.catalogador input[type=radio] + label:hover {
+    cursor: pointer;
+    background: var(--bt-lighter);
+}
+.catalogador aside div {
+    display: flex;
+}
+.catalogador aside label {
+    border-radius: 4px;
+    padding: .3em .5em;
+    text-align: center;
+}
+.catalogador aside label + input {
+    width: 100%;
+}
+.catalogador .hours input {
+    width: 50%;
+    text-align: center;
+}
+.catalogador .cat_logs {
+    padding: 10px;
+}
+.catalogador .cat_logs p {
+    width: 100%;
+    text-align: center;
+}
+.catalogador .cat_logs li {
+    list-style: none;
+    border-bottom: 1px solid #CCC;
+    text-align: center;
+    padding: 10px 0;
+    margin: auto;
+}

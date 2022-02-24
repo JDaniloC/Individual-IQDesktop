@@ -123,14 +123,13 @@ def pegar_comando_taxas(original_text: str) -> dict:
         "timestamp": datetime_brazil().timestamp()
     }
 
-def convert_lines_to_list(entradas):
+def convert_lines_to_list(message: str, remove_timestamp: bool = True):
     '''
-    Abre o arquivo entradas.txt.
     Usa a função pegar_comando em cada comando
     E devolve uma lista de cada um deles
     '''
     comandos = []
-    for entrada in entradas:
+    for entrada in message:
         if entrada not in ['', '\n']:
             comando = pegar_comando_lista(entrada)
             if comando == {}:
@@ -138,8 +137,9 @@ def convert_lines_to_list(entradas):
             if comando != {}:
                 comandos.append(comando)
     comandos.sort(key = lambda x: x["timestamp"])
-    for entrada in comandos:
-        del entrada["timestamp"]
+    if remove_timestamp:
+        for entrada in comandos:
+            del entrada["timestamp"]
     return comandos
 
 def strDateHour(number:int) -> str:
