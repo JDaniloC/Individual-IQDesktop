@@ -1,4 +1,0 @@
-gevent
-pypiwin32
-finta
-pandas

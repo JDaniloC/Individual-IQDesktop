@@ -16,7 +16,7 @@ const connector = {
           connector._websocket = new WebSocket(`ws://localhost:${port}/`);
           connector._websocket.onopen = connector._onOpen
           connector._websocket.onmessage = connector._onMessage;
-        }, 1000)
+        }, 5000)
       }
     });
   },

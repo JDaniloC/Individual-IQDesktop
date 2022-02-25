@@ -1,7 +1,7 @@
 import time, numpy, threading, csv, pandas, finta
 from iqoptionapi.stable_api import IQ_Option
-from datetime import datetime, timedelta
 from talib.abstract import BBANDS, EMA
+from datetime import datetime
 from functools import reduce
 from pathlib import Path
 from messages import *

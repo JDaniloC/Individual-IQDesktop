@@ -1,3 +1,4 @@
+from operator import truediv
 from utils.conversor import convert_lines_to_list, convert_list_to_text
 from websocket._exceptions import WebSocketConnectionClosedException
 import connector, requests, traceback, json, threading, time
@@ -48,7 +49,7 @@ def displayTime(*args): connector.displayTime(*args)
 
 def mostra_erros(err):
     today = datetime.now()
-    arquivo = open(f"config/{today.strftime('%d-%m-%Y')}.log", 
+    arquivo = open(f"./config/{today.strftime('%d-%m-%Y')}.log", 
         "a", encoding = "utf-8", errors = "??")
     print(type(err), err, file = arquivo)
     traceback.print_exc(file = arquivo)
@@ -95,7 +96,7 @@ def login(email, password):
 def init_configuration():
     # Update settings about title/image/sellers
     try:
-        with open("config/data.dll", encoding = "utf-8") as infos:
+        with open("./config/data.dll", encoding = "utf-8") as infos:
             chave = Fernet(b'Cx2MgAOAtU1DEY9cXXEzgRXB6rHdu3oSqhqm-FoWtWI=')
             arquivo = chave.decrypt("".join(infos.readlines()).encode())
             informacoes = json.loads(arquivo.decode('utf-8'))
@@ -199,4 +200,4 @@ def catalogar(timeframe: int, dias: int, porcentagem: int, martingale: int,
         martingale, limite, inicio, final, assets)
     sendToListArea(text)
 
-connector.start(quiet = False)
+connector.start(quiet = truediv)

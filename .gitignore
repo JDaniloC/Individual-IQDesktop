@@ -2,6 +2,7 @@
 license
 catalogador/iqoptionapi
 catalogador/config
+build/
 
 # Javascript dependecies
 node_modules/
