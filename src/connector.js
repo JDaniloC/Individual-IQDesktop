@@ -7,10 +7,17 @@ const connector = {
 
   constructor: function (port = 4949) {
     document.addEventListener("DOMContentLoaded", () => {
-      connector._websocket = new WebSocket(`ws://localhost:${port}/`);
-
-      connector._websocket.onopen = connector._onOpen
-      connector._websocket.onmessage = connector._onMessage;
+      try {
+        connector._websocket = new WebSocket(`ws://localhost:${port}/`);
+        connector._websocket.onopen = connector._onOpen
+        connector._websocket.onmessage = connector._onMessage;
+      } catch {
+        setTimeout(() => {
+          connector._websocket = new WebSocket(`ws://localhost:${port}/`);
+          connector._websocket.onopen = connector._onOpen
+          connector._websocket.onmessage = connector._onMessage;
+        }, 1000)
+      }
     });
   },
   

@@ -1,3 +1,23 @@
+var secondsToWait = 0;
+wait_time = setInterval(() => {
+    if (secondsToWait > 0) {
+        secondsToWait -= 1;
+    }
+    const minutes = secondsToWait >= 60 ? Math.round(secondsToWait / 60) : 0;
+    const seconds = secondsToWait % 60;
+    document.querySelector(
+        "#schedule p"
+    ).innerText = `${padHour(minutes, 2)}:${padHour(seconds, 2)}`
+}, 1000);
+function padHour(num, size) {
+    num = num.toString();
+    while (num.length < size) num = "0" + num;
+    return num;
+}
+connector.expose(displayTime)
+function displayTime(seconds) {
+    secondsToWait = seconds;
+}
 
 // Functions to logs, news, history and stops
 connector.expose(addNews)
@@ -89,4 +109,65 @@ function showListVerified(list) {
 connector.expose(addToListArea)
 function addToListArea(text) {
     document.querySelector("#lista_sinais").value = text;
+}
+
+connector.expose(addCandles)
+function addCandles(candles, _chart = "") {
+    const tradeMap = document.querySelector(_chart + ".chart");
+    let assets = tradeMap.firstElementChild;
+    tradeMap.innerHTML = "";
+    tradeMap.appendChild(assets);
+    tradeMap.style.transform = "";
+    let local = 0;
+    let menor = 0;
+    let maior = 0;
+    candles.forEach(candle => {
+        local -= candle['volume']
+        if (local > maior) {
+            maior = local;
+        } else if (local < menor) {
+            menor = local;
+        }
+    })
+
+    const footer = document.createElement("footer");
+    let length = maior - menor;
+    local = 0;
+    candles.forEach(candle => {
+        let realLength = candle['volume'] * 10 / length;
+        const span = document.createElement("span");
+        span.className = candle['dir']
+        span.style.height = `${Math.abs(realLength)}em`
+        local -= realLength / 2
+        span.style.transform = `translateY(${local}em)`
+        local -= realLength / 2
+        tradeMap.appendChild(span);
+        
+        const p = document.createElement("p");
+        p.innerText = candle["from"];
+        footer.appendChild(p);
+
+        if (_chart !== "") {
+            const hour = document.createElement("div");
+            hour.innerText = candle['from'];
+            span.appendChild(hour);
+        }
+    })
+
+    tradeMap.appendChild(footer)
+}
+connector.expose(addChartToken)
+function addChartToken(token, candles, _chart = "") {
+    const velas = document.querySelectorAll(_chart + ".chart span");
+    const hours = document.querySelectorAll(_chart + ".chart footer p");
+
+    for (let i = 0; i < candles.length; i++) {
+        const hour = candles[i];
+        for (let j = 0; j < hours.length; j++) {
+            const element = hours[j];
+            if (element.innerText === hour) {
+                velas[j].classList.add(token)
+            }
+        }
+    }
 }

@@ -7,9 +7,10 @@ from messages import *
 class Operacao(IQ_API): 
     def __init__(self, config, output = print, historico = print, placar = print, 
                  show_popup = print, payout = print, switch_off_trade_btn = print, 
-                 chart_control = print):
+                 display_time = print, chart_control = print):
         self.switch_off_trade_btn = switch_off_trade_btn
         self.chart_control = chart_control
+        self.display_time = display_time
         self.show_popup = show_popup
 
         self.mudar_payout = payout

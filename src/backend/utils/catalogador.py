@@ -66,7 +66,6 @@ Catalogando {dias} dias de M{timeframe} até {limite} sinais com {porcentagem}% 
         catalogacao = {}
         for par in P['digital']:
             if par not in paridades: 
-                print("PULANDO ", par)
                 continue
             if P['digital'][par]['open'] == True:
                 timer = int(time.time())
