@@ -17,7 +17,7 @@ function addFilter(lista, prev, select, type) {
     });
 }
 function loadAssets() {
-    const config = JSON.parse(localStorage.getItem('config'));
+    const config = JSON.parse(localStorage.getItem('config')) || {};
     const assets = config.assets || [];
 
     const select = document.querySelector(".catalogador .paridades");
