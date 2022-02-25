@@ -41,10 +41,12 @@ class ListaTaxa(Operacao):
                     par_taxa[paridade].append(valor)
         
         self.tempo = self.config.get("timeframe", 5)
+        nova_secao = f"{time.time()}"
+        self.operacoes_ativas[nova_secao] = True
         for paridade, infos in par_taxa.items():
             thread = threading.Thread(
                 target = self.esperar_taxa, 
-                name = f"{time.time()}", 
+                name = nova_secao, 
                 args = (paridade, infos),
                 daemon = True)
             self.espera.append(thread)
@@ -84,9 +86,11 @@ class ListaTaxa(Operacao):
                 
                 if (following_payout and following_news 
                     and following_trend and not_posgale):
+                    nova_secao = f"{time.time()}"
+                    self.operacoes_ativas[nova_secao] = True
                     thread = threading.Thread(
                         target = self.realizar_trade, 
-                        name = f"{time.time()}", 
+                        name = nova_secao, 
                         args = (valor, paridade, direcao, 
                             timeframe, payout, tipo, dados),
                         daemon = True)
@@ -169,9 +173,11 @@ class ListaTaxa(Operacao):
                                 or atual.minute % 5 < 4): 
                                 timeframe = 5 - (atual.minute % 5)
 
+                        nova_secao = f"{time.time()}"
+                        self.operacoes_ativas[nova_secao] = True
                         thread = threading.Thread(
+                            name = nova_secao, 
                             target = self.realizar_trade, 
-                            name = f"{time.time()}", 
                             args = (self.valor, paridade, direcao, 
                                 timeframe, payout, tipo, dados),
                             daemon = True)
@@ -238,8 +244,10 @@ class ListaTaxa(Operacao):
                             self.current_trades[paridade] += 1
                         else:
                             self.current_trades[paridade] = 1
+                        nova_secao = f"{time.time()}"
+                        self.operacoes_ativas[nova_secao] = True
                         threading.Thread(
-                            target = self.realizar_trade, name = f"{time.time()}", 
+                            target = self.realizar_trade, name = nova_secao, 
                             args = (self.valor, paridade, direcao, timeframe, 
                             payout, tipo, 0, dados), daemon = True).start()
                     else:

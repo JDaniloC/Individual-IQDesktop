@@ -1,5 +1,4 @@
 from utils.lista_taxa import ListaTaxa
-from datetime import datetime
 from messages import *
 import time
 
@@ -82,7 +81,7 @@ class Estrategias(ListaTaxa):
                         self.realizar_trade(self.valor, paridade, direcao, 
                                             self.tempo, payout, tipo, dados)
                         if not self.verificar_stop():
-                            time.sleep(60)
+                            self.esperar(60)
                         else: time.sleep(1)
                 time.sleep(0.1)
             time.sleep(5)
@@ -167,7 +166,7 @@ class Estrategias(ListaTaxa):
                             self.realizar_trade(self.valor, paridade, 
                                 direcao, 3, payout, "binary", dados)
                             if not self.verificar_stop():
-                                time.sleep(60)
+                                self.esperar(60)
                             else: time.sleep(1)
                         
                 time.sleep(0.1)
@@ -248,11 +247,9 @@ class Estrategias(ListaTaxa):
                     if payout_minimo <= payout:
                         self.realizar_trade(self.valor, paridade, direcao, 
                                             self.tempo, payout, tipo, dados)
-                        time.sleep(60)
-                        
-                        if self.verificar_stop():
-                            time.sleep(1)
-                            break
+                        if not self.verificar_stop():
+                            self.esperar(60)
+                        else: time.sleep(1)
 
                 time.sleep(0.1)
             time.sleep(5)

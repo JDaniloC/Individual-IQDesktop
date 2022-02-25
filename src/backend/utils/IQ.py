@@ -12,15 +12,13 @@ class IQ_API:
         Recebe o login, e tenta se conectar
         '''
         self.asset, self.timeframe, self.payout_cache = False, False, {}
-        self.display_time = lambda *args: args
-        self.render_chart = lambda *args: args
 
         self.cadeado = threading.Lock()
         self.API = IQ_Option(login, senha)
         if not self.conectar():
             raise ConnectionError(connection_error_msg())
 
-    def mostrar_mensagem(self, msg, logs = False): print(msg, logs)
+    def mostrar_mensagem(self, msg: str, logs = False): print(msg, logs)
     def conectar(self, tentativas = 5):
         '''
         Método para se conectar a plataforma.
@@ -520,8 +518,7 @@ class IQ_API:
         else:
             return round((abs(perca) + abs(perca) * lucro)/payout, 2)
 
-    @staticmethod
-    def esperarAte(horas, minutos, segundos = 0, 
+    def esperarAte(self, horas, minutos, segundos = 0, 
         data = (), tolerance = 0, output = False):
         '''
         Espera até determinada data/hora:minuto:segundo do dia
@@ -548,20 +545,13 @@ class IQ_API:
                     alvo.timestamp() + tolerance
                 )
                 output(f"\n ⏳ Próxima operação às {alvo.strftime('%H:%M:%S')} ⏳")
+            self.display_time(round(segundos))
             time.sleep(segundos)
             return True
         if segundos > (-10 - tolerance):
             return True
         return False
 
-    def esperar_proximo_minuto(self, minutos = 1, segundos = 56):
-        correcao = self.config.get('correcao', 0)
-        espera = (((datetime.now() + timedelta(
-            seconds = 50 * minutos)
-        ).replace(second = segundos) - timedelta(
-            seconds = correcao)
-        ).timestamp() - time.time())
-        
-        if espera < 0: espera = 0
-        self.display_time(round(espera))
-        time.sleep(espera)
+    def esperar(self, segundos = 0):
+        self.display_time(round(segundos))
+        time.sleep(segundos)

@@ -43,6 +43,8 @@ def sendToListArea(*args): connector.addToListArea(*args)
 def sendToCatalog(*args): connector.addToCatalog(*args)
 def changePayout(*args): connector.changePayout(*args)
 def showPopUp(*args): connector.animatePopUp(*args)
+def chartControl(*args): connector.addChartToken(*args)
+def displayTime(*args): connector.displayTime(*args)
 
 def mostra_erros(err):
     today = datetime.now()
@@ -56,14 +58,14 @@ def mostra_erros(err):
 def create_app(configuration: dict) -> IQOption:
     return IQOption(configuration, sendMessage, sendToHistory, 
         changeProfileScores, showPopUp, changePayout, 
-        switchOffTradeBtn)
+        switchOffTradeBtn, displayTime, chartControl)
 
 @connector.expose
 def autenticar_licenca(email):
     validacao, mensagem = False, "Adquira uma licença!"
     try:
         response = requests.get("https://licenciador.vercel.app/api/clients", 
-            params = { "email": email, "botName": "strategies"}).json()
+            params = { "email": email, "botName": "desktop"}).json()
         if int(response["timestamp"]) > 0:
             validacao, mensagem = True, response["message"]
         else:
@@ -94,12 +96,10 @@ def init_configuration():
     # Update settings about title/image/sellers
     try:
         with open("config/data.dll", encoding = "utf-8") as infos:
-            chave = Fernet(b'CHAVE_REMOVIDA')
+            chave = Fernet(b'Cx2MgAOAtU1DEY9cXXEzgRXB6rHdu3oSqhqm-FoWtWI=')
             arquivo = chave.decrypt("".join(infos.readlines()).encode())
             informacoes = json.loads(arquivo.decode('utf-8'))
             connector.updateInfos(informacoes)
-            config["licensor_email"] = informacoes["licensor_email"]
-            config["licensor_password"] = informacoes["licensor_password"]
     except: pass
 
     # Add each news in the frontend
@@ -140,6 +140,19 @@ def start_trade():
         except Exception as e:
             mostra_erros(e)
 
+    def update_candles():  
+        while not api.asset:
+            time.sleep(1)
+        atual = threading.current_thread().getName()
+        while (atual in api.operacoes_ativas
+            and api.operacoes_ativas[atual]):
+            asset, timeframe = api.asset, api.timeframe
+            candles = api.get_chart_candles(
+                asset, timeframe)
+            connector.addCandles(candles)
+            time.sleep(50)
+        connector.addCandles([])
+
     atual = str(time.time())
     api.secao_atual = atual
     api.operacoes_ativas = {
@@ -155,6 +168,11 @@ def start_trade():
         name = atual, daemon = True
     ).start()
 
+    threading.Thread(
+        target = update_candles, 
+        name = atual, daemon = True
+    ).start()
+
 @connector.expose
 def change_settings(config):
     api.salvar_variaveis(config)
@@ -162,6 +180,7 @@ def change_settings(config):
 @connector.expose
 def stop_trade():
     api.verificar_stop(True)
+    connector.addCandles([])
 
 @connector.expose
 def verify_list(text: str) -> list:
