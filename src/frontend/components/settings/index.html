@@ -549,3 +549,7 @@
 <script type="text/javascript" src = "components/settings/handlers.js"></script>
 <script type="text/javascript" src = "components/settings/scripts.js"></script>
 <script type="text/javascript" src = "components/settings/initializer.js"></script>
+<script>
+    document.querySelectorAll("form").forEach(
+        (form) => form.onsubmit = () => false);
+</script>

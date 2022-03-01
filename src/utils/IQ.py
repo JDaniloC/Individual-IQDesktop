@@ -343,6 +343,7 @@ class IQ_API:
                 new_key = key.replace(
                     "high", "max"
                 ).replace("low", "min")
+                if len(velas) <= x: continue
                 dados[key][x] = velas[x][new_key]
 
         emma_result = EMA(dados, timeperiod=ema_period)
@@ -383,6 +384,10 @@ class IQ_API:
             self.mostrar_mensagem(cannot_get_candles_msg())
             self.API.connect()
             last_update, paridades = time.time() + 500, []
+        if self.config.get("assets"):
+            new_paridades = [x for x in paridades if x in self.config.get("assets")]
+            self.mostrar_mensagem(assets_count_msg(len(paridades), len(new_paridades)))
+            paridades = new_paridades
         return last_update, paridades
 
     @staticmethod

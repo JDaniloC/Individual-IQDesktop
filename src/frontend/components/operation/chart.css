@@ -24,92 +24,12 @@ main .operation header .asset {
     margin: 0.8em;
     display: flex;
     padding: 0 1em;
-    cursor: pointer;
 }
 main .operation header img {
     height: 4em;
 }
 main .operation header .asset * + div {
     margin-left: 1em;
-}
-
-main .operation header .asset-chooser {
-    display: none;
-    position: absolute;
-    left: 1em;
-    z-index: 2;
-    border-radius: 4px;
-    padding: 1em 1em 1em 0em;
-    max-height: calc(100vh - 45em);
-    background-color: var(--bg-deep);
-}
-main .operation header .asset-chooser .option-chooser {
-    display: flex;
-    flex-direction: column;
-    border-radius: 4px;
-    margin: 0 0.5em;
-    height: fit-content;
-    width: 15em;
-    background-color: var(--bt-dark);
-}
-main .operation header .option-chooser span {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    margin-top: 1em;
-    padding-left: 1.5em;
-}
-main .operation header .option-chooser span input {
-    width: 70%;
-    height: 3em;
-    margin-left: -1.5em;
-}
-main .operation header .option-chooser span h6 {
-    margin-left: -1em;
-    margin-top: 1em;
-}
-main .operation header .asset-chooser .option-chooser button {   
-    color: #fff;
-    background-color: var(--bt-dark);
-    padding: 1em 2em;
-    border: none;
-    font-size: 1.5em;
-    font-weight: bold;
-    cursor: pointer;
-    border-radius: 4px;
-    text-align: initial;
-}
-main .operation header .asset-chooser .option-chooser button.active {
-    background-color: var(--bt-normal);
-}
-main .operation header .asset-chooser .option-chooser button:hover {
-    filter: brightness(1.2);
-}
-
-main .operation header .asset-chooser ul.others {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    background-color: var(--bg-deep);
-    border-radius: 1px;
-    width: 45em;
-    max-height: 45em;
-    overflow: auto;
-    padding-left: 1em;
-}
-main .operation header .asset-chooser ul.others li {
-    cursor: pointer;
-    display: flex;
-    padding: 1em;
-    flex: 1;
-    border-bottom: 1px solid #aaa;
-}
-main .operation header .asset-chooser ul.others li:hover {
-    background-color: var(--bt-dark);
-}
-
-main .operation header .asset-chooser ul.others li img {
-    margin-right: 1em;
 }
 main .operation header sub#license {
     width: 100%;

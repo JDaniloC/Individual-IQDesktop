@@ -11,7 +11,6 @@ from messages import *
 
 api: IQOption = None
 config: dict = {
-    "flexible": False,
     "lista_sinais": "",
     "tipo_soros": "normal", 
     "licensor_password": "",
@@ -23,6 +22,7 @@ config: dict = {
     "valor": 2, "metatrader": "",
     "stoploss": 10, "max_gale": 2,
     "delay": False, "max_soros": 0, 
+    "flexible": False, "assets": [],
     "gale_pct": 100, "max_trades": 3,
     "tipo_stop": "fixo", "token": "",
     "porcentagem": False, "minimo": 0, 
@@ -85,7 +85,6 @@ def login(email, password):
     if validacao:
         try:
             api = create_app(config)
-            connector.saveChanges(config)
             return True, mensagem
         except Exception as e:
             print(e)

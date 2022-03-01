@@ -72,3 +72,6 @@ def searching_metatrader_trades(path: str) -> str:
 
 def cannot_get_candles_msg() -> str:
     return "❌ Não consegui pegar os velas..."
+
+def assets_count_msg(prev_count: int, new_count: int) -> str:
+    return f"🔹 Buscando operações em {new_count}/{prev_count} paridades ativas."

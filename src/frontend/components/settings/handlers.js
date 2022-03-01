@@ -1,5 +1,4 @@
-connector.expose(saveChanges)
-function saveChanges(config = {}) {
+function saveChanges() {
     function getValue(query, default_value = "") {
         let result;
         try {
@@ -10,13 +9,8 @@ function saveChanges(config = {}) {
         }
         return result;
     }
-
-    if (localStorage.getItem('config') == null) {
-        localStorage.setItem('config', JSON.stringify(config));
-    } 
-
-    config = JSON.parse(localStorage.getItem('config') || "{}");
-    alerts = JSON.parse(localStorage.getItem('alerts'));
+    const config = JSON.parse(localStorage.getItem('config') || "{}");
+    const alerts = JSON.parse(localStorage.getItem('alerts') || "{}");
 
     config.paridade = document.querySelector("#paridade"
     ).innerText.replace("/", "").replace(" (OTC)", "-OTC")
@@ -98,7 +92,7 @@ function saveChanges(config = {}) {
     }
 }
 
-function loadConfig(first = false) {
+function loadConfig() {
     function setValue(value, query) {
         document.querySelector(query).value = value;
     }
@@ -107,16 +101,14 @@ function loadConfig(first = false) {
     if (config == null) {
         return
     }
-    if (first) {
-        setValue(config.valor, "#valor")
-        setValue(config.timeframe, "#timeframe input")
-        if (!alerts.sound) {
-            document.querySelector(
-                ".additionalConfig i"
-            ).innerHTML = "&#xf6a9;";
-        }
-        return
+    setValue(config.valor, "#valor")
+    setValue(config.timeframe, "#timeframe input")
+    if (!alerts.sound) {
+        document.querySelector(
+            ".additionalConfig i"
+        ).innerHTML = "&#xf6a9;";
     }
+
     setValue(alerts.notification ? "true" : "false", "#notification")
     setValue(config.periodo_tendencia, "#periodo_tendencia")
     setValue(config.vchart_candles, "#vchart_candles")
