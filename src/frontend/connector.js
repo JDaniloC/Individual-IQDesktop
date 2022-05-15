@@ -5,8 +5,9 @@ const connector = {
   _exposed_functions: {},
   _call_return_callbacks: {},
 
-  constructor: function (port = 4949) {
+  constructor: function () {
     document.addEventListener("DOMContentLoaded", () => {
+      const port = window.location.port;
       try {
         connector._websocket = new WebSocket(`ws://localhost:${port}/`);
         connector._websocket.onopen = connector._onOpen
@@ -142,7 +143,7 @@ const connector = {
   }
 }
 
-connector.constructor(4949);
+connector.constructor();
 
 if (typeof require !== "undefined") {
   // Avoid name collisions when using Electron, so jQuery etc work normally

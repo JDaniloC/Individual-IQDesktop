@@ -1,7 +1,6 @@
-from operator import truediv
 from utils.conversor import convert_lines_to_list, convert_list_to_text
 from websocket._exceptions import WebSocketConnectionClosedException
-import connector, requests, traceback, json, threading, time
+import connector, requests, traceback, json, threading, time, socket
 from utils.estrategias import Estrategias as IQOption
 from utils.investing import extrair_noticias
 from utils.catalogador import Catalogador
@@ -199,4 +198,21 @@ def catalogar(timeframe: int, dias: int, porcentagem: int, martingale: int,
         martingale, limite, inicio, final, assets)
     sendToListArea(text)
 
-connector.start(quiet = truediv)
+def verify_port(port):
+    a_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+
+    location = ("127.0.0.1", port)
+    result_of_check = a_socket.connect_ex(location)
+
+    is_available = True if result_of_check == 0 else False
+    a_socket.close()
+    return is_available
+
+porta = 4949
+for x in range(10):
+    if not verify_port(4949 + x):
+        porta = 4949 + x
+        break
+    print("Porta não disponível:", 4949 + x)
+
+connector.start(port = porta, quiet = True)
