@@ -142,8 +142,15 @@ class IQ_API:
         
         with self.cadeado:
             if tipo == "binary":
+                new_time = tempo
+                if tempo == 5:
+                    atual = datetime.utcnow()
+                    if ((atual.minute % 5 == 4 and atual.second < 30) 
+                        or atual.minute % 5 < 4): 
+                        new_time = 5 - (atual.minute % 5)
+                
                 status, identificador = self.API.buy(
-                    valor, paridade, direcao, tempo)
+                    valor, paridade, direcao, new_time)
             else:
                 status, identificador = self.API.buy_digital_spot_v2(
                     paridade, valor, direcao, tempo)
