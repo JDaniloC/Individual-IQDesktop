@@ -21,14 +21,17 @@ async function login() {
     const button = document.querySelector(
         "#login button.access")
     button.disabled = true;
+    const accountEmail = email.value;
     const [auth, msg] = await connector.login(
-        email.value, password.value)();
+        accountEmail, password.value)();
     if (auth) {
         document.querySelector(
             "section#login").style.display = "none";
         document.querySelector(
             "section#main").style.display = "flex";
-        const accountEmail = email.value;
+        localStorage.setItem("email", accountEmail);
+        localStorage.setItem("senha", password.value);
+
         email.value = "";
         password.value = "";
 
@@ -55,16 +58,16 @@ async function login() {
 }
 
 function verifyLogin() {
-    let alerts = localStorage.getItem("alerts");
-    let config = localStorage.getItem("config");
-    if (config) {
-        config = JSON.parse(config);
+    const alerts = localStorage.getItem("alerts");
+    const email = localStorage.getItem("email");
+    const senha = localStorage.getItem("senha");
+    if (email && senha) {
         document.querySelector(
             "#login input[type=email]"
-        ).value = config['email']
+        ).value = email;
         document.querySelector(
             "#login input[type=password]"
-        ).value = config['senha']
+        ).value = senha;
         login();
     }
     if (!alerts) {

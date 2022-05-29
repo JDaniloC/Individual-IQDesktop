@@ -142,8 +142,15 @@ class IQ_API:
         
         with self.cadeado:
             if tipo == "binary":
+                new_time = tempo
+                if tempo == 5:
+                    atual = datetime.utcnow()
+                    if ((atual.minute % 5 == 4 and atual.second < 30) 
+                        or atual.minute % 5 < 4): 
+                        new_time = 5 - (atual.minute % 5)
+                
                 status, identificador = self.API.buy(
-                    valor, paridade, direcao, tempo)
+                    valor, paridade, direcao, new_time)
             else:
                 status, identificador = self.API.buy_digital_spot_v2(
                     paridade, valor, direcao, tempo)
@@ -179,7 +186,12 @@ class IQ_API:
         self.mostrar_mensagem(self.format_dir(
             f" 🔸 {paridade} | {tipo.capitalize()} | M{tempo} | $ {round(valor, 2)} | {direcao.upper()}"))
         
-        self.display_time(self.API.get_remaining(tempo))
+        now = datetime.now()
+        remain_minute = tempo - (now.minute % tempo)
+        remaining_time = remain_minute * 60 - now.second
+        if tempo > 1 and remaining_time < 60:
+            remaining_time += tempo * 60
+        self.display_time(remaining_time)
 
         lucro = 0
         if delay == False:
@@ -189,7 +201,7 @@ class IQ_API:
             else:
                 status = False
                 start = time.time()
-                time.sleep((tempo * 60) - 10)
+                time.sleep(remaining_time - 5)
                 while not status:
                     status, lucro = self.API.check_win_digital_v2(identificador)
                     time.sleep(0.5)
@@ -343,6 +355,7 @@ class IQ_API:
                 new_key = key.replace(
                     "high", "max"
                 ).replace("low", "min")
+                if len(velas) <= x: continue
                 dados[key][x] = velas[x][new_key]
 
         emma_result = EMA(dados, timeperiod=ema_period)
@@ -383,6 +396,10 @@ class IQ_API:
             self.mostrar_mensagem(cannot_get_candles_msg())
             self.API.connect()
             last_update, paridades = time.time() + 500, []
+        if self.config.get("assets"):
+            new_paridades = [x for x in paridades if x in self.config.get("assets")]
+            self.mostrar_mensagem(assets_count_msg(len(paridades), len(new_paridades)))
+            paridades = new_paridades
         return last_update, paridades
 
     @staticmethod
