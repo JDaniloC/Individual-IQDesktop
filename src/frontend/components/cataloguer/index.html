@@ -14,7 +14,19 @@
     <label for="noAssets">
         Limpar paridades
     </label>
-
+    <input type = "radio" hidden id = "listType" 
+        onchange="changeCataloguerType(this)"
+        name = "cataloguerType"> 
+    <label for="listType">
+        Catalogar Listas
+    </label>
+    <input type = "radio" hidden id = "taxasType" 
+        onchange="changeCataloguerType(this)"
+        name = "cataloguerType"> 
+    <label for="taxasType">
+        Catalogar Taxas
+    </label>
+    <hr>
     <div>
         <label for="cat_timeframe"> Timeframe: </label>
         <select name="cat_timeframe" id="cat_timeframe"
@@ -26,31 +38,41 @@
             <option value="60"> M60 </option>
         </select>
     </div>
-    
-    <div>
+    <div class="forTaxas">
+        <label for="cat_hits"> Acertos: </label>
+        <input type = "number" id = "cat_hits"
+             name = "cat_hits" value = "1" 
+             min = "1" max = "10"/> 
+    </div>
+    <div class="forTaxas">
+        <label for="cat_candles"> Velas: </label>
+        <input type = "number" id = "cat_candles"
+            name = "cat_candles" value = "5" min = "5"/> 
+    </div>
+    <div class="forList">
         <label for="cat_days"> Dias: </label>
         <input type = "number" id = "cat_days"
              name = "cat_days" value = "7" 
              min = "1" max = "30"/> 
     </div>
-    <div>
+    <div class="forList">
         <label for="cat_percent"> Porcentagem: </label>
         <input type = "number" id = "cat_percent"
              name = "cat_percent" value = "70"
              min = "1" max = "100"/> 
     </div>
-    <div>
+    <div class="forList">
         <label for="cat_gales"> Gales: </label>
         <input type = "number" id = "cat_gales"
              name = "cat_gales" value = "2"
              min = "0" max = "2"/> 
     </div>
-    <div>
+    <div class="forList">
         <label for="cat_limit"> Limite: </label>
         <input type = "number" id = "cat_limit"
             name = "cat_limit" value = "100" min = "1"/> 
     </div>
-    <div class = "hours">
+    <div class = "hours forList">
         <input type = "text" id = "cat_from" name = "cat_from"
             placeholder="00:00" value = "00:00"/> 
         -

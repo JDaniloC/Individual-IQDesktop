@@ -10,7 +10,7 @@ def trade_hour_passed(asset: str, hours: str) -> str:
 def waiting_taxes(asset: str, taxes: list, timeframe: int) -> str:
     taxa_time = lambda x: f"{x[0]} M{x[2]}".replace("M0", f"M{timeframe}")
     return (f"{asset} esperando bater nas taxas:\n" + 
-        '\n'.join(list(map(taxa_time, taxes)))).split("\n")
+        '\n'.join(list(map(taxa_time, taxes))))
 
 def taxes_trade(asset: str, tax: float) -> str:
     return f"🔹 Entrando na taxa: {asset} {tax}."

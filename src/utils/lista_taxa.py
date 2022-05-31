@@ -41,13 +41,11 @@ class ListaTaxa(Operacao):
                     par_taxa[paridade].append(valor)
         
         self.tempo = self.config.get("timeframe", 5)
-        nova_secao = f"{time.time()}"
-        self.operacoes_ativas[nova_secao] = True
         for paridade, infos in par_taxa.items():
             thread = threading.Thread(
+                name = secao_atual,
                 target = self.esperar_taxa, 
-                name = nova_secao, 
-                args = (paridade, infos),
+                args = (paridade, infos, secao_atual),
                 daemon = True)
             self.espera.append(thread)
             thread.start()
@@ -114,12 +112,11 @@ class ListaTaxa(Operacao):
             self.verificar_stop()
         self.operacoes_ativas[secao_atual] = False
 
-    def esperar_taxa(self, paridade, taxas):
+    def esperar_taxa(self, paridade: str, taxas: list, secao_atual: str):
         '''
         1 - Verifica se a taxa atual ultrapassou alguma das especificadas
         2 - Cria uma thread para o método operar
         '''
-        secao_atual = threading.current_thread().getName()
         self.API.start_candles_stream(paridade, 60, 1)
         ultimo = {}
         while ultimo == {}:
@@ -129,7 +126,6 @@ class ListaTaxa(Operacao):
 
         binary_flexible = self.config.get("flexible", False)
         self.mostrar_mensagem(waiting_taxes(paridade, taxas, self.tempo))
-
         while secao_atual == self.secao_atual and not self.verificar_stop():   
             velas = self.API.get_realtime_candles(paridade, 60)
             try:
@@ -149,12 +145,14 @@ class ListaTaxa(Operacao):
                         direcao = "call" if abertura > fechamento else "put"
                     tipo, payout = self.recebe_payout(paridade, timeframe)
 
-                    following_trend = self.verificar_tendencia(
-                        paridade, direcao, timeframe)
-                    following_news = self.verificar_noticias(paridade)
-                    following_payout = self.verificar_payout(paridade, payout)
+                    dados = [time.time(), paridade, self.valor, direcao,
+                             f"{tipo.capitalize()} M{timeframe}"]
 
-                    dados = (time.time(), paridade, direcao, timeframe)
+                    following_trend = self.verificar_tendencia(
+                        paridade, direcao, timeframe, dados)
+                    following_news = self.verificar_noticias(paridade)
+                    following_payout = self.verificar_payout(paridade, payout, dados)
+
 
                     if following_payout and following_news and following_trend:
                         self.mostrar_mensagem(taxes_trade(paridade, taxa))
@@ -173,10 +171,8 @@ class ListaTaxa(Operacao):
                                 or atual.minute % 5 < 4): 
                                 timeframe = 5 - (atual.minute % 5)
 
-                        nova_secao = f"{time.time()}"
-                        self.operacoes_ativas[nova_secao] = True
                         thread = threading.Thread(
-                            name = nova_secao, 
+                            name = secao_atual, 
                             target = self.realizar_trade, 
                             args = (self.valor, paridade, direcao, 
                                 timeframe, payout, tipo, dados),

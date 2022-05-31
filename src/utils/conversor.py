@@ -123,7 +123,7 @@ def pegar_comando_taxas(original_text: str) -> dict:
         "timestamp": datetime_brazil().timestamp()
     }
 
-def convert_lines_to_list(message: str, remove_timestamp: bool = True):
+def convert_lines_to_list(message: list, remove_timestamp: bool = True):
     '''
     Usa a função pegar_comando em cada comando
     E devolve uma lista de cada um deles

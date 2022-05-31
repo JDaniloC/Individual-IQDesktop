@@ -9,7 +9,7 @@
     width: 80%;
 }
 .catalogador  hr {
-    margin: 1em;
+    margin: 0;
 }
 .catalogador aside {
     display: flex;
@@ -50,6 +50,10 @@
 }
 .catalogador aside div {
     display: flex;
+    flex-direction: column;
+}
+.catalogador aside div.forTaxas {
+    display: none;
 }
 .catalogador aside label {
     border-radius: 4px;
@@ -58,6 +62,13 @@
 }
 .catalogador aside label + input {
     width: 100%;
+    text-align: center;
+}
+.catalogador aside button {
+    margin-top: 1em;
+}
+.catalogador .hours {
+    flex-direction: row;
 }
 .catalogador .hours input {
     width: 50%;
