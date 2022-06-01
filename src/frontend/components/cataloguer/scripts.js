@@ -64,6 +64,20 @@ function controlFilters(input) {
     localStorage.setItem('config', JSON.stringify(config));
     loadAssets();
 }
+function changeCataloguerType(input) {
+    let listDisplay = "none";
+    let taxasDisplay = "flex";
+    if (input.id === "listType") {
+        [listDisplay, taxasDisplay] = [taxasDisplay, listDisplay];
+    } 
+
+    document.querySelectorAll(".forList").forEach((item) => {
+        item.style.display = listDisplay;
+    })
+    document.querySelectorAll(".forTaxas").forEach((item) => {
+        item.style.display = taxasDisplay;
+    })
+}
 
 function catalog() {
     document.querySelector(".cat_logs").innerHTML = "";
@@ -72,13 +86,20 @@ function catalog() {
 
     const catTimeframe = parseInt(document.querySelector("#cat_timeframe").value);
     const catPercent = parseInt(document.querySelector("#cat_percent").value);
+    const catCandles = parseInt(document.querySelector("#cat_candles").value);
     const catGales = parseInt(document.querySelector("#cat_gales").value);
     const catLimit = parseInt(document.querySelector("#cat_limit").value);
     const catDays = parseInt(document.querySelector("#cat_days").value);
+    const catHits = parseInt(document.querySelector("#cat_hits").value);
     const catFrom = document.querySelector("#cat_from").value;
     const catTo = document.querySelector("#cat_to").value;
-    connector.catalogar(catTimeframe, catDays, catPercent, 
-        catGales, catLimit, catFrom, catTo, assets);
+
+    if (document.querySelector("#listType").checked) {
+        connector.catalogar(catTimeframe, catDays, catPercent, 
+            catGales, catLimit, catFrom, catTo, assets);
+    } else {
+        connector.catalogar_taxas(catTimeframe, catHits, catCandles, assets);
+    }
 }
 
 connector.expose(addToCatalog)

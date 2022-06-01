@@ -198,6 +198,13 @@ def catalogar(timeframe: int, dias: int, porcentagem: int, martingale: int,
         martingale, limite, inicio, final, assets)
     sendToListArea(text)
 
+@connector.expose
+def catalogar_taxas(timeframe: int, acertos: int, velas: int, assets: list):
+    sendToCatalog("Iniciando catalogação...")
+    cataloguer = Catalogador(api.API, sendToCatalog)
+    _, text = cataloguer.catalogar_taxas(timeframe, velas, acertos, assets)
+    sendToListArea(text)
+
 def verify_port(port):
     a_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
 
