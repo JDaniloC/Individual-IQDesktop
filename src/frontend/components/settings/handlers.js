@@ -35,6 +35,7 @@ function saveChanges() {
 
     config.vchart_candles = parseInt(getValue("#vchart_candles", config.vchart_candles))
     config.vchart_high = parseInt(getValue("#vchart_high", config.vchart_high))
+    config.max_trades = parseInt(getValue("#max_trades", config.max_trades))
     config.vchart_low = parseInt(getValue("#vchart_low", config.vchart_low))
     config.vchart_pct = parseInt(getValue("#vchart_pct", config.vchart_pct))
     config.prestopwin = parseInt(getValue("#prestopwin", config.prestopwin))
@@ -127,6 +128,7 @@ function loadConfig() {
     setValue(config.vchart_low, "#vchart_low")
     setValue(config.vchart_pct, "#vchart_pct")
     setValue(config.taxas_vela, "#taxas_vela")
+    setValue(config.max_trades, "#max_trades")
     setValue(config.tipo_gale, "#tipo_gale")
     setValue(config.tipo_stop, "#tipo_stop")
     setValue(config.max_soros, "#max_soros")

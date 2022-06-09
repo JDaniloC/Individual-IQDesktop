@@ -20,6 +20,7 @@ class Operacao(IQ_API):
         self.placar = placar
         self.config = config
         self.valor = 2
+        self.trades_now = 0
         self.operacoes_ativas = {}
         
         self.mostrar_mensagem(login_account_msg(config["email"]))
@@ -49,6 +50,8 @@ class Operacao(IQ_API):
         self.stoploss = config.get("stoploss", 1)
         self.max_gale = config.get("max_gale", 0)
         self.valor_inicial = config.get("valor", 2)
+        self.max_par = self.config.get("max_par", 5)
+        self.max_trades = config.get("max_trades", 5)
         self.antecipar_result = -config.get("delay", 0) if (
 			config.get("delay", False) != False) else False
         self.gale_porcentagem = config.get("gale_pct", 0) / 100
@@ -627,22 +630,27 @@ class Operacao(IQ_API):
                 if self.gale_atual < self.max_gale:
                     self.soros_atual = 0
                     self.gale_atual += 1
-                    self.perda_atual += abs(valor)
 
                     if tipo_gale == "sorosgale":
+                        self.perda_atual += abs(valor)
                         self.valor = self.perda_atual / 2
                     else:
-                        win_amount = valor * payout
-                        win_soros_amount = (valor + win_amount) * payout
-                        total_sum = win_amount + win_soros_amount
-                        if self.gale_atual == 1:
-                            self.sorosgale_ratio = win_amount / total_sum / payout
-                            offert = valor * self.gale_porcentagem
-                            self.valor = (offert + valor) * self.sorosgale_ratio
-                            self.valor_desejado = offert
+                        if self.gale_atual == 1: # Variables created only here
+                            win_amount = valor * payout * self.gale_porcentagem
+                            win_soros_amount = (valor + win_amount) * payout
+                            self.desired = win_amount + win_soros_amount
+                            
+                            self.perda_atual = abs(self.valor_inicial)
+                            self.sorosgale_ratio = win_amount / self.desired / payout
+                            print(self.sorosgale_ratio, self.desired, valor)
+                            self.valor = (self.desired + valor) * self.sorosgale_ratio
+                            self.gale_valor = self.valor
                         else:
+                            self.perda_atual += abs(self.gale_valor)
                             self.valor = self.sorosgale_ratio * (
-                                self.perda_atual + self.valor_desejado)
+                                self.perda_atual + self.desired)
+                            self.gale_valor = self.valor
+                            print(self.perda_atual, self.gale_valor, self.valor)
 
                     self.valor = self.minimium_value if (
                         self.valor < self.minimium_value
@@ -707,4 +715,5 @@ class Operacao(IQ_API):
             time.sleep(3)          
             mostra_resultado()
 
+        self.trades_now -= 1
         return resultado

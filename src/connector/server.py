@@ -15,6 +15,9 @@ _start_args = {
 }
 
 def start(port = 4949, block = True, quiet = True):
+    global root_path
+    root_path = _get_real_path(_start_args["page"])
+    
     _start_args["port"] = port
     brw.open(["index.html"], _start_args)
     
@@ -38,12 +41,12 @@ def _set_response_headers(response):
 
 def _get_real_path(path):
     if getattr(sys, 'frozen', False):
-        return os.path.join("./", path)
+        # return os.path.join("./", path) # When use cx_freeze
+        return os.path.join(sys._MEIPASS, path)
     else:
         return os.path.abspath(path)
 
 def _static(path):
-    root_path = _get_real_path(_start_args["page"])
     response = bottle.static_file(path, root = root_path)
     _set_response_headers(response)
     return response
