@@ -64,7 +64,6 @@ class ListaTaxa(Operacao):
             
             paridade = comando['par']
             direcao = comando['ordem']
-            valor = self.valor
             dados = [time.time(), paridade, self.valor,
                 direcao.upper(), f"M{timeframe}"]
 
@@ -83,18 +82,19 @@ class ListaTaxa(Operacao):
                     break
                 
                 if (following_payout and following_news 
-                    and following_trend and not_posgale):
+                    and following_trend and not_posgale
+                    and self.trades_now < self.max_trades):
                     nova_secao = f"{time.time()}"
                     self.operacoes_ativas[nova_secao] = True
+                    self.trades_now += 1
                     thread = threading.Thread(
                         target = self.realizar_trade, 
                         name = nova_secao, 
-                        args = (valor, paridade, direcao, 
+                        args = (self.valor, paridade, direcao, 
                             timeframe, payout, tipo, dados),
                         daemon = True)
                     self.espera.append(thread)
                     thread.start()
-                    self.valor = self.valor_inicial
                 self.mostrar_mensagem(remaining_trades(len(self.lista_sinais) - index))
             else:
                 self.gravar_resultado("hour", 0, dados)
@@ -154,7 +154,8 @@ class ListaTaxa(Operacao):
                     following_payout = self.verificar_payout(paridade, payout, dados)
 
 
-                    if following_payout and following_news and following_trend:
+                    if (following_payout and following_news and following_trend
+                        and self.trades_now < self.max_trades):
                         self.mostrar_mensagem(taxes_trade(paridade, taxa))
 
                         if self.config.get("taxas_vela", "retracao") != "retracao":
@@ -170,15 +171,10 @@ class ListaTaxa(Operacao):
                             if ((atual.minute % 5 == 4 and atual.second < 30) 
                                 or atual.minute % 5 < 4): 
                                 timeframe = 5 - (atual.minute % 5)
-
-                        thread = threading.Thread(
-                            name = secao_atual, 
-                            target = self.realizar_trade, 
-                            args = (self.valor, paridade, direcao, 
-                                timeframe, payout, tipo, dados),
-                            daemon = True)
-                        self.espera.append(thread)
-                        thread.start()
+                        
+                        self.trades_now += 1
+                        self.realizar_trade(self.valor, paridade, 
+                            direcao, timeframe, payout, tipo, dados)
                     else:
                         self.gravar_resultado("hour", 0, dados)
 
@@ -220,8 +216,8 @@ class ListaTaxa(Operacao):
                     paridade, timestamp] not in ultimos:
                     ativos = sum(list(self.current_trades.values()))
                     if (paridade in self.current_trades and 
-                        self.current_trades[paridade] >= self.config["max_par"]
-                        ) or ativos >= self.config["max_trades"]:
+                        self.current_trades[paridade] >= self.max_par
+                        ) or ativos >= self.max_trades:
                         continue
                     ultimos.append([paridade, timestamp])
                     tipo, payout = self.recebe_payout(paridade, timeframe)

@@ -1,4 +1,4 @@
-import json, random, time, traceback, gevent, sys
+import json, random, time, traceback, gevent, os
 from .exposer import EXPOSED_FUNCTIONS
 
 def _safe_json(obj):
@@ -111,6 +111,6 @@ def connect_websocket(new_websocket):
             spawn(websocket_client.on_message, message)
         else: break
     print("Websocket client disconnected.")
-    sys.exit()
+    os._exit(0)
 
 websocket_client = WebsocketClient()

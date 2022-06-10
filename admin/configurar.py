@@ -18,7 +18,7 @@ class Dontpad:
             timestamp = response.read()
         return timestamp
 
-version = "0.3.0.8"
+version = "0.3.1"
 
 infos = json.dumps({
     "cor_fundo": "white",
@@ -26,9 +26,9 @@ infos = json.dumps({
     "version": version,
     "nome_bot": f"Robô Desktop Bear {version}",
     "titulo": "Desktop Bear",
-    "license": "https://go.perfectpay.com.br/PPU38CKHMDQ",
-    "suporte1": "https://t.me/SuporteBullgain",
-    "suporte2": "https://t.me/estrategiabearteste"
+    "license": "https://mpago.la/link-removido",
+    "suporte1": "https://t.me/estrategiabearteste",
+    "suporte2": "https://t.me/suporte"
 }).encode()
 
 

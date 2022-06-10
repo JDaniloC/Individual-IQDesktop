@@ -348,6 +348,23 @@
                 </button>
             </span>
         </form>
+        <div class="form-floating" style = "display: flex; flex: 1 1 35%;">
+            <span class="input-group-text align-items-center"> 
+                <input type="checkbox" name="flexible" id="flexible"> 
+            </span>
+            <select class="form-select btn-secondary" data-bs-trigger="focus" 
+                data-bs-toggle="popover" title="Operação de taxas" 
+                data-bs-content="Para ativar a M5 flexível nas binárias, 
+                ou seja, permitindo entrar em M1-M4 se a taxa não bater
+                no momento certo de M5. Retração significa que ao bater
+                a operação ocorre logo em seguida, e reversão espera a 
+                vela acabar para realizar a entrada."
+                aria-label="Floating label select" id="taxas_vela">
+                <option selected value="retracao"> Retração </option>
+                <option value="reversao"> Reversão </option>
+            </select>
+            <label for="taxas_vela"> Taxas: Operar pela </label>
+        </div>
     </span>
 
     <span id="settings-filter">
@@ -403,6 +420,21 @@
                 value="0" min = "0" max = "100">
             <label for="minimo"> Payout mínimo </label>
             <span class="input-group-text"> % </span>
+        </form>
+        <form class="form-floating">
+            <input type="number" class="form-control" id="max_trades" 
+                data-bs-trigger="focus" data-bs-toggle="popover" title="O que é?" 
+                data-bs-content = "O número máximo de operações simultâneas."
+                value="5" min = "1" max = "100">
+            <label for="max_trades"> Max. de trades </label>
+            <span class = "input-stepper">
+                <button type = "button" class="plus"
+                    onclick="stepUp(this)">
+                </button>
+                <button type = "button" class="minus"
+                    onclick="stepDown(this)">
+                </button>
+            </span>
         </form>
         <form class="form-floating">
             <input type="number" class="form-control" id="correcao" 
@@ -467,23 +499,6 @@
             <label for="notification"> Notificações </label>
         </form>
 
-        <div class="form-floating" style = "display: flex; flex: 1 1 35%;">
-            <span class="input-group-text align-items-center"> 
-                <input type="checkbox" name="flexible" id="flexible"> 
-            </span>
-            <select class="form-select btn-secondary" data-bs-trigger="focus" 
-                data-bs-toggle="popover" title="Operação de taxas" 
-                data-bs-content="Para ativar a M5 flexível nas binárias, 
-                ou seja, permitindo entrar em M1-M4 se a taxa não bater
-                no momento certo de M5. Retração significa que ao bater
-                a operação ocorre logo em seguida, e reversão espera a 
-                vela acabar para realizar a entrada."
-                aria-label="Floating label select" id="taxas_vela">
-                <option selected value="retracao"> Retração </option>
-                <option value="reversao"> Reversão </option>
-            </select>
-            <label for="taxas_vela"> Taxas: Operar pela </label>
-        </div>
         <form class="form-floating">
             <input type="text" class="form-control" id="metatrader"
                 title="O que é?" data-bs-toggle="popover"
