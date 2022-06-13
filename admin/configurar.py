@@ -18,7 +18,7 @@ class Dontpad:
             timestamp = response.read()
         return timestamp
 
-version = "0.3.1"
+version = "0.3.1.1"
 
 infos = json.dumps({
     "cor_fundo": "white",

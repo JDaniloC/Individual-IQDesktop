@@ -220,17 +220,6 @@ class IQ_API:
 
         return resultado, round(lucro, 2), tipo
 
-    def show_candle_analysis(self, asset: str, amount: int, timeframe: int):
-        velas = self.API.get_candles(asset, 
-            60 * timeframe, amount, time.time())
-
-        horarios = []
-        if velas != [] and velas != None:
-            for i in range(len(velas)):
-                horarios.append(datetime.fromtimestamp(
-                    velas[i]['from']).strftime("%H:%M"))
-        self.chart_control("quadrante", horarios)
-
     def calcular_tendencia(self, par, direcao, timeframe, periodo = 21):
         '''
         Verifica se está em uma tendência forte
@@ -267,7 +256,7 @@ class IQ_API:
 
         if candles == []:
             candles = self.API.get_candles(
-                asset, timeframe * 60, 20, time.time())
+                asset, timeframe * 60, 80, time.time())
         
         total = 0
         result = []
