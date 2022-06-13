@@ -1,4 +1,4 @@
-import time, numpy, threading, csv, pandas, finta
+import time, numpy, threading, csv, pandas, finta, math
 from iqoptionapi.stable_api import IQ_Option
 from talib.abstract import BBANDS, EMA
 from datetime import datetime
@@ -247,43 +247,55 @@ class IQ_API:
             and diferenca > 0) or (
             direcao.lower() == "put" 
             and diferenca < 0) else False
-    
+
     def get_chart_candles(self, asset = "", timeframe = 0, candles = []):
+        def normalize(value: float, min_value: float, 
+                      max_value: float) -> float:
+            return (value - min_value) / (max_value - min_value)
+
         if asset == "" or timeframe == 0:
             asset, timeframe = self.asset, self.timeframe
 
         if not asset or not timeframe: return
 
         if candles == []:
-            candles = self.API.get_candles(
-                asset, timeframe * 60, 80, time.time())
+            candles = self.API.get_candles(asset, 
+                timeframe * 60, 80, time.time())
         
-        total = 0
         result = []
+        min_value, max_value = float("inf"), float("-inf")
         for candle in candles:
-            direction = ("call" if candle['open'] < candle['close'] else "put" 
-                if candle['open'] > candle['close'] else "doji")
-            volume = candle['open'] - candle['close']
-            total += volume
-            result.append({'dir': direction, 'volume': volume, "from": candle['from']})
+            _open, _close = candle['open'], candle['close']
+            direction = ("call" if _open < _close else "put" 
+                            if _open > _close else "doji")
+            
+            if _open < min_value:
+                min_value = _open
+            
+            if _open > max_value:
+                max_value = _open
+            
+            if _close < min_value:
+                min_value = _close
+            
+            if _close > max_value:
+                max_value = _close
+            
+            from_hour = datetime.fromtimestamp(
+                candle['from']).strftime("%H:%M")
+            result.append({
+                "open": _open,
+                "close": _close,
+                "dir": direction,
+                "from": from_hour,
+            })
 
-        factor = total / len(candles) if len(candles) > 0 else 1
-        variation = 0
         for candle in result:
-            variation += (candle['volume'] - factor) ** 2
-
-        variation /= len(candles) - 1 if len(candles) > 1 else 1
-        menor = float('inf')
-
-        for candle in result:
-            candle['volume'] = round((variation - candle['volume']) * 100000)
-            if (candle['dir'] != "doji" and abs(candle['volume']) < menor 
-                and candle['volume'] != 0):
-                menor = abs(candle['volume'])
-            candle['from'] = datetime.fromtimestamp(candle['from']).strftime("%H:%M")
-
-        for candle in result:
-            candle['volume'] /= menor
+            c_open = normalize(candle['open'] , min_value, max_value)
+            c_close = normalize(candle['close'], min_value, max_value)
+            candle['volume'] = (c_open - c_close) * 400
+            candle['min'] = min_value
+            candle['max'] = max_value
 
         return result
 

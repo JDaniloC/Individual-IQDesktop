@@ -120,35 +120,35 @@ function hideHour(evt) {
     const hour = document.getElementById(textID);
     hour.style.visibility = "hidden";
 }
+
 connector.expose(addCandles)
 function addCandles(candles) {
     const tradeMap = document.querySelector("svg.chart");
     const maxHeight = tradeMap.height.baseVal.value - 10;
     tradeMap.innerHTML = "";
-    
     const minHeight = 5;
-    const factor = 300;
     const spacing = 10;
-    
+
     let local = 0;
-    let menor = 0;
     let maior = 0;
     candles.forEach(candle => {
+        tradeMap.setAttribute("data-max", candle['max']);
+        tradeMap.setAttribute("data-min", candle['min']);
+        tradeMap.setAttribute("data-close", candle['close']);
         local -= candle['volume']
         if (local > maior) {
             maior = local;
-        } else if (local < menor) {
-            menor = local;
         }
-    })
+    });
 
-    let length = maior - menor;
-    currentY = 150;
-    currentY += Math.abs(menor) * factor / length;
+    let currentY = maior + 70;
+    if (maxHeight < currentY + 10) {
+        const diff = currentY - maxHeight;
+        tradeMap.style.height = `calc(100% + ${diff}px)`;
+    }
     const svgNS = tradeMap.namespaceURI;
     candles.forEach((candle, index) => {
-        const normalized = candle['volume'] * factor / length;
-        const height = Math.abs(Math.round(normalized));
+        const height = Math.abs(Math.round(candle['volume']));
         const graph = document.createElementNS(svgNS, "g");
         const id = `-${candle['from']}`.replace(":", "");
         graph.classList.add(`${candle['dir']}`);
@@ -162,7 +162,8 @@ function addCandles(candles) {
         }
         graph.innerHTML = `
         <rect width="40" height="${minHeight + height}" 
-            id = "bar${id}" x="${x}" y="${currentY}"></rect>
+              id = "bar${id}" x="${x}" y="${currentY}">
+        </rect>
         `
         if (candle['dir'] == "call") {
             currentY -= height;
@@ -183,8 +184,8 @@ function addCandles(candles) {
         tradeMap.appendChild(text);
     })
 }
-connector.expose(addChartToken)
-function addChartToken(token, hour) {
+connector.expose(addChartMark)
+function addChartMark(token, hour) {
     switch (token) {
         case "win":
             token = "✅"
@@ -219,4 +220,31 @@ function addChartToken(token, hour) {
     
     text.appendChild(textNode);
     tradeMap.appendChild(text);
+}
+connector.expose(addChartLine)
+function addChartLine(value) {
+    const tradeMap = document.querySelector("svg.chart");
+    const width = tradeMap.width.baseVal.value;
+    const svgNS = tradeMap.namespaceURI;
+    
+    const max = parseFloat(tradeMap.getAttribute("data-max"));
+    const min = parseFloat(tradeMap.getAttribute("data-min"));
+    const close = parseFloat(tradeMap.getAttribute("data-close"));
+    const normalized = (value - min) / (max - min)
+    const volume = (close - normalized) * 400;
+
+    if (value > close) {
+        value = Math.abs(close - volume);
+    } else {
+        value = Math.abs(close + volume);
+    }
+    
+    const line = document.createElementNS(svgNS, "line");
+    line.classList.add("line");
+    line.setAttribute("x1", 0);
+    line.setAttribute("x2", width);
+    line.setAttribute("y1", value);
+    line.setAttribute("y2", value);
+    
+    tradeMap.appendChild(line);
 }
