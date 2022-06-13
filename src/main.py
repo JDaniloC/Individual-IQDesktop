@@ -43,8 +43,10 @@ def sendToListArea(*args): connector.addToListArea(*args)
 def sendToCatalog(*args): connector.addToCatalog(*args)
 def changePayout(*args): connector.changePayout(*args)
 def showPopUp(*args): connector.animatePopUp(*args)
-def chartControl(*args): connector.addChartToken(*args)
+def addChartMark(*args): connector.addChartMark(*args)
+def addChartLine(*args): connector.addChartLine(*args)
 def displayTime(*args): connector.displayTime(*args)
+def addCandles(*args): connector.addCandles(*args)
 
 def mostra_erros(err):
     today = datetime.now()
@@ -57,8 +59,9 @@ def mostra_erros(err):
 
 def create_app(configuration: dict) -> IQOption:
     return IQOption(configuration, sendMessage, sendToHistory, 
-        changeProfileScores, showPopUp, changePayout, 
-        switchOffTradeBtn, displayTime, chartControl)
+                changeProfileScores, showPopUp, changePayout, 
+                switchOffTradeBtn, displayTime, addChartMark,
+                addChartLine, addCandles)
 
 @connector.expose
 def autenticar_licenca(email):
@@ -146,8 +149,8 @@ def start_trade():
         while (atual in api.operacoes_ativas
             and api.operacoes_ativas[atual]):
             asset, timeframe = api.asset, api.timeframe
-            candles = api.get_chart_candles(
-                asset, timeframe)
+            candles = api.get_chart_candles(asset, timeframe)
+            api.last_chart_update = time.time()
             connector.addCandles(candles)
             time.sleep(50)
         connector.addCandles([])

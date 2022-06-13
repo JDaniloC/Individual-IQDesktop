@@ -222,7 +222,7 @@ function addChartMark(token, hour) {
     tradeMap.appendChild(text);
 }
 connector.expose(addChartLine)
-function addChartLine(value) {
+function addChartLine(value, color = "#177bbd") {
     const tradeMap = document.querySelector("svg.chart");
     const width = tradeMap.width.baseVal.value;
     const svgNS = tradeMap.namespaceURI;
@@ -241,6 +241,7 @@ function addChartLine(value) {
     
     const line = document.createElementNS(svgNS, "line");
     line.classList.add("line");
+    line.style.stroke = color;
     line.setAttribute("x1", 0);
     line.setAttribute("x2", width);
     line.setAttribute("y1", value);

@@ -251,7 +251,9 @@ class IQ_API:
     def get_chart_candles(self, asset = "", timeframe = 0, candles = []):
         def normalize(value: float, min_value: float, 
                       max_value: float) -> float:
-            return (value - min_value) / (max_value - min_value)
+            if max_value != min_value:
+                return (value - min_value) / (max_value - min_value)
+            return value / len(result)
 
         if asset == "" or timeframe == 0:
             asset, timeframe = self.asset, self.timeframe
