@@ -8,9 +8,12 @@ class Operacao(IQ_API):
     def __init__(self, config, output = print, historico = print, 
                  placar = print, show_popup = print, payout = print, 
                  switch_off_trade_btn = print, display_time = print, 
-                 chart_control = print):
+                 add_chart_mark = print, add_chart_line = print,
+                 render_candles = print):
         self.switch_off_trade_btn = switch_off_trade_btn
-        self.chart_control = chart_control
+        self.add_chart_mark = add_chart_mark
+        self.add_chart_line = add_chart_line
+        self.render_candles = render_candles
         self.display_time = display_time
         self.show_popup = show_popup
 
@@ -21,6 +24,7 @@ class Operacao(IQ_API):
         self.config = config
         self.valor = 2
         self.trades_now = 0
+        self.last_chart_update = 0
         self.operacoes_ativas = {}
         
         self.mostrar_mensagem(login_account_msg(config["email"]))

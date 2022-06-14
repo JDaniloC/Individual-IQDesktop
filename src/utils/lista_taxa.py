@@ -42,6 +42,7 @@ class ListaTaxa(Operacao):
         
         self.tempo = self.config.get("timeframe", 5)
         for paridade, infos in par_taxa.items():
+            self.asset, self.timeframe = paridade, self.tempo
             thread = threading.Thread(
                 name = secao_atual,
                 target = self.esperar_taxa, 
@@ -117,6 +118,25 @@ class ListaTaxa(Operacao):
         1 - Verifica se a taxa atual ultrapassou alguma das especificadas
         2 - Cria uma thread para o método operar
         '''
+        def verify_update():
+            now_time = time.time()
+            last_update = self.last_chart_update
+            if (self.asset == paridade and
+                (now_time - last_update) < 5):
+                for taxa in taxas:
+                    self.add_chart_line(taxa[0])
+                self.last_chart_update = now_time - 10
+
+        def update_chart(taxa_hitted):
+            candles = self.get_chart_candles(paridade, timeframe)
+            self.asset, self.timeframe = paridade, timeframe
+            self.last_chart_update = time.time()
+            self.render_candles(candles)
+            for taxa in taxas:
+                self.add_chart_line(taxa[0])
+            self.add_chart_line(taxa_hitted, "yellow")
+
+        verify_update()
         self.API.start_candles_stream(paridade, 60, 1)
         ultimo = {}
         while ultimo == {}:
@@ -157,6 +177,8 @@ class ListaTaxa(Operacao):
                     if (following_payout and following_news and following_trend
                         and self.trades_now < self.max_trades):
                         self.mostrar_mensagem(taxes_trade(paridade, taxa))
+                        threading.Thread(target = update_chart, 
+                                         args = (taxa,)).start()
 
                         if self.config.get("taxas_vela", "retracao") != "retracao":
                             self.esperar_proximo_minuto(segundos = 59)
@@ -180,6 +202,8 @@ class ListaTaxa(Operacao):
 
                     try: taxas.pop(index)
                     except: traceback.print_exc()
+                    break
+            verify_update()
             ultimo = fechamento
             time.sleep(self.config.get('correcao', 0) + 0.1)
         self.API.stop_candles_stream(paridade, 60)
