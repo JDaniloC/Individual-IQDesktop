@@ -13,6 +13,11 @@ def stop_win_msg() -> str:
 def stop_loss_msg() -> str:
     return "🥵 Stop LOSS batido! 🥵"
 
+def stopping_msg() -> str:
+    return """🛑 Parando o bot 🛑
+Por favor, espere alguns minutos para salvar as informações...
+"""
+
 def stop_msg(final_msg:str, scoreboard: str, 
     total_earn: float, stop_win: float,
     total_lost: float, stop_loss: float,

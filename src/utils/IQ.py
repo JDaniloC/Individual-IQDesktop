@@ -12,6 +12,7 @@ class IQ_API:
         Recebe o login, e tenta se conectar
         '''
         self.asset, self.timeframe, self.payout_cache = False, False, {}
+        self.active_threads, self.espera = dict(), list()
 
         self.cadeado = threading.Lock()
         self.API = IQ_Option(login, senha)
@@ -34,10 +35,10 @@ class IQ_API:
         self.API.connect()
         for tentativas in range(tentativas):
             if self.API.check_connect():
-                self.mostrar_mensagem(connection_success_msg())
+                self.mostrar_mensagem(connection_success_msg(), True)
                 return True
             else:
-                self.mostrar_mensagem(connection_trying_msg())
+                self.mostrar_mensagem(connection_trying_msg(), True)
                 self.API.connect()
                 time.sleep(1)
         return False
@@ -47,7 +48,7 @@ class IQ_API:
         Muda para a conta treino
         '''
         if self.API.get_balance_mode() != "PRACTICE":
-            self.mostrar_mensagem(demo_account_msg())
+            self.mostrar_mensagem(demo_account_msg(), True)
             self.API.change_balance("PRACTICE")
     
     def mudar_real(self):
@@ -55,7 +56,7 @@ class IQ_API:
         Muda para a conta real
         '''
         if self.API.get_balance_mode() != "REAL":
-            self.mostrar_mensagem(real_account_msg())
+            self.mostrar_mensagem(real_account_msg(), True)
             self.API.change_balance("REAL")
 
     def add_payout_cache(self, paridade, modalidade, payout):
@@ -201,7 +202,7 @@ class IQ_API:
             else:
                 status = False
                 start = time.time()
-                time.sleep(remaining_time - 5)
+                time.sleep(max(remaining_time - 5, 0))
                 while not status:
                     status, lucro = self.API.check_win_digital_v2(identificador)
                     time.sleep(0.5)
@@ -575,3 +576,23 @@ class IQ_API:
     def esperar(self, segundos = 0):
         self.display_time(round(segundos))
         time.sleep(segundos)
+
+    def start_thread(self, func, *args, **kwargs):
+        current_session = f"{time.time()}"
+        self.active_threads[current_session] = True
+        thread = threading.Thread(
+            name = current_session,
+            target = func,
+            args = args,
+            daemon = True,
+            kwargs = kwargs
+        )
+        self.espera.append(thread)
+        thread.start()
+        return thread
+
+    def is_running(self, thread_name: str = None):
+        if thread_name is None:
+            thread_name = threading.current_thread().getName()
+        return (thread_name in self.active_threads
+                and self.active_threads[thread_name])

@@ -49,6 +49,7 @@ class Estrategias(ListaTaxa):
 
             if (time.time() - last_update) > 600:
                 last_update, paridades = self.update_abertas()
+        self.finish_trade()
 
     def operar_berman(self):
         last_update, paridades = self.update_abertas()
@@ -83,11 +84,13 @@ class Estrategias(ListaTaxa):
                         if not self.verificar_stop():
                             self.esperar(60)
                         else: time.sleep(1)
+                elif self.verificar_stop(): break
                 time.sleep(0.1)
             time.sleep(5)
 
             if (time.time() - last_update) > 600:
                 last_update, paridades = self.update_abertas()
+        self.finish_trade()
         
     def operar_donchian(self):
         self.mostrar_mensagem(init_donchian_msg())
@@ -169,10 +172,12 @@ class Estrategias(ListaTaxa):
                                 self.esperar(60)
                             else: time.sleep(1)
                         
+                if self.verificar_stop(): break
                 time.sleep(0.1)
             time.sleep(5)
             if (time.time() - last_update) > 600:
                 last_update, paridades = self.update_abertas()
+        self.finish_trade()
         
     def operar_value_chart(self):		
         CANDLE_AMOUNT = self.config.get("vchart_candles", 7)
@@ -255,5 +260,5 @@ class Estrategias(ListaTaxa):
             time.sleep(5)
             if (time.time() - last_update) > 600:
                 last_update, paridades = self.update_abertas()
-            
+        self.finish_trade()
         

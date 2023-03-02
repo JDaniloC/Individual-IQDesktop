@@ -94,11 +94,11 @@ function catalog() {
     const catFrom = document.querySelector("#cat_from").value;
     const catTo = document.querySelector("#cat_to").value;
 
-    if (document.querySelector("#listType").checked) {
+    if (document.querySelector("#taxasType").checked) {
+        connector.catalogar_taxas(catTimeframe, catHits, catCandles, assets);
+    } else {
         connector.catalogar(catTimeframe, catDays, catPercent, 
             catGales, catLimit, catFrom, catTo, assets);
-    } else {
-        connector.catalogar_taxas(catTimeframe, catHits, catCandles, assets);
     }
 }
 

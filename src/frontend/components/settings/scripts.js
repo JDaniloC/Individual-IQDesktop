@@ -106,8 +106,9 @@ function setCiclos(table, ciclos) {
 function changeValueType() {
     const percent = document.querySelector(
         "#porcentagem").value === "true";
+    const value = document.querySelector("#valor").value
     const amountTxt = `<input type="number" onchange="changePayout(); 
-        saveChanges()" value="2" min="2" max="2000" id="valor">`
+        saveChanges()" value="${value}" min="2" max="2000" id="valor">`
     if (percent) {
         document.querySelector(".winmode1").style.display = "none";
         document.querySelector(".winmode2").style.display = "flex";

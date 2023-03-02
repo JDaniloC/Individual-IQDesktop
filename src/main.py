@@ -89,7 +89,7 @@ def login(email, password):
             api = create_app(config)
             return True, mensagem
         except Exception as e:
-            print(e)
+            mostra_erros(e)
             return False, "Verifique suas credenciais!"
     return False, mensagem
 
@@ -100,8 +100,8 @@ def init_configuration():
         with open("config/data.dll", encoding = "utf-8") as infos:
             chave = Fernet(b'Cx2MgAOAtU1DEY9cXXEzgRXB6rHdu3oSqhqm-FoWtWI=')
             arquivo = chave.decrypt("".join(infos.readlines()).encode())
-            informacoes = json.loads(arquivo.decode('utf-8'))
-            connector.updateInfos(informacoes)
+            infos = json.loads(arquivo.decode('utf-8'))
+            connector.updateInfos(infos)
     except: pass
 
     # Add each news in the frontend
@@ -145,9 +145,7 @@ def start_trade():
     def update_candles():  
         while not api.asset:
             time.sleep(1)
-        atual = threading.current_thread().getName()
-        while (atual in api.operacoes_ativas
-            and api.operacoes_ativas[atual]):
+        while api.is_running(atual):
             asset, timeframe = api.asset, api.timeframe
             candles = api.get_chart_candles(asset, timeframe)
             api.last_chart_update = time.time()
@@ -156,10 +154,7 @@ def start_trade():
         connector.addCandles([])
 
     atual = str(time.time())
-    api.secao_atual = atual
-    api.operacoes_ativas = {
-        key: False for key in api.operacoes_ativas}
-    api.operacoes_ativas[atual] = True
+    api.active_threads = { atual: True }
 
     api.asset = False
     api.timeframe = False

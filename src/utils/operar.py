@@ -1,8 +1,8 @@
 from utils.investing import extrair_noticias
 from datetime import datetime, timedelta
-import threading, time, amanobot
 from utils.IQ import IQ_API
 from messages import *
+import time, amanobot
 
 class Operacao(IQ_API): 
     def __init__(self, config, output = print, historico = print, 
@@ -25,9 +25,8 @@ class Operacao(IQ_API):
         self.valor = 2
         self.trades_now = 0
         self.last_chart_update = 0
-        self.operacoes_ativas = {}
         
-        self.mostrar_mensagem(login_account_msg(config["email"]))
+        self.mostrar_mensagem(login_account_msg(config["email"]), True)
         super().__init__(config["email"], config["senha"])
 
         self.resetar_status()
@@ -98,11 +97,20 @@ class Operacao(IQ_API):
             self.stoploss = round(self.saldo_inicial * self.stoploss / 100, 2)
             self.stopwin = round(self.saldo_inicial * self.stopwin / 100, 2)
             self.valor = round(self.saldo_inicial * self.valor / 100, 2)
+        
+        self.valor_inicial = max(self.valor_inicial, self.minimium_value)
+        self.valor = max(self.valor, self.minimium_value)
 
         self.chat_id = config.get("chat_id", "")
-        self.bottoken = config.get("token", "")
-        if self.bottoken != "" and self.chat_id != "":
-            self.telegram = amanobot.Bot(self.bottoken)
+        self.bot_token = config.get("token", "")
+        if self.bot_token != "" and self.chat_id != "":
+            self.telegram = amanobot.Bot(self.bot_token)
+        
+        atual = round(self.saldo_inicial + self.ganho_total, 2) 
+        self.placar(round(self.saldo_inicial, 2), 
+                    round(atual, 2), self.stopwin, self.stoploss, 
+                    round(self.ganho_total, 2), 
+                    round(self.perda_total * -1, 2))
 
     def resetar_status(self):
         self.valor = self.config.get("valor", 2)
@@ -122,11 +130,7 @@ class Operacao(IQ_API):
         '''
         Mostra a mensagem na interface e no terminal/arquivo.
         '''
-        atual = threading.current_thread().getName()
         today = datetime.now()
-        if (atual not in self.operacoes_ativas
-            or not self.operacoes_ativas[atual]):
-            return
 
         try:
             print(mensagem, file = open(
@@ -139,12 +143,12 @@ class Operacao(IQ_API):
         self.output(today.strftime("%d/%m/%Y"), 
             today.strftime("%H:%M"), 
             mensagem.strip().replace("\n", "<br>"))
-        if self.bottoken != "" and self.chat_id != "":
+        if self.bot_token != "" and self.chat_id != "":
             try:
                 self.telegram.sendMessage(self.chat_id, mensagem)
             except Exception as e:
                 try:
-                    self.telegram = amanobot.Bot(self.bottoken)
+                    self.telegram = amanobot.Bot(self.bot_token)
                     self.telegram.sendMessage(self.chat_id, mensagem)
                 except Exception as e:
                     print("mostrar_mensagem()", type(e), e)
@@ -215,49 +219,49 @@ class Operacao(IQ_API):
         self.mudar_payout(payout, paridade, tipo)
         return tipo, payout
 
+    def finish_trade(self):
+        final_msg = operation_end_msg()
+        if self.ganho_total >= self.stopwin:
+            final_msg = stop_win_msg()
+        elif -self.stoploss >= self.perda_total:
+            final_msg = stop_loss_msg()
+        
+        ganhos, perdas = self.ganhos_perdas
+        placar = f"✅ {ganhos} | {perdas} ❌"
+        summation = sum(self.ganhos_perdas)
+        assertividade = ganhos / summation * 100 if summation > 0 else 0
+        
+        perca = round(self.perda_total, 2)
+        if perca > 0: perca = 0
+
+        self.mostrar_mensagem(stop_msg(
+            final_msg, placar.center(32, " "),
+            round(self.ganho_total, 2), self.stopwin,
+            perca, -self.stoploss, round(assertividade, 2)
+        ))
+        atual = round(self.saldo_inicial + self.ganho_total, 2)
+        self.placar(round(self.saldo_inicial, 2), 
+            round(atual, 2), self.stopwin, self.stoploss, 
+            round(self.ganho_total, 2), 
+            round(self.perda_total * -1, 2))
+        self.switch_off_trade_btn()
+
     def verificar_stop(self, parar = False) -> bool:
         '''
         Verifica se bateu no stopwin/loss
         '''
         rodando = True
-        thread_name = threading.current_thread().getName()
-        if (thread_name not in self.operacoes_ativas
-            or not self.operacoes_ativas[thread_name]
-            or thread_name != self.secao_atual or parar):
-            self.secao_atual = 0
+        if not self.is_running() or parar:
+            self.active_threads = {key: False for key in self.active_threads}
             rodando = False
         
         if (-self.stoploss >= self.perda_total or 
             self.ganho_total >= self.stopwin or parar
             ) or not rodando:
 
-            final_msg = operation_end_msg()
-            if self.ganho_total >= self.stopwin:
-                final_msg = stop_win_msg()
-            elif -self.stoploss >= self.perda_total:
-                final_msg = stop_loss_msg()
-            
-            ganhos, perdas = self.ganhos_perdas
-            placar = f"✅ {ganhos} | {perdas} ❌"
-            somatorio = sum(self.ganhos_perdas)
-            assertividade = ganhos / somatorio * 100 if somatorio > 0 else 0
-            
-            perca = round(self.perda_total, 2)
-            if perca > 0: perca = 0
             if not self.fim_da_operacao and not parar:
-                self.mostrar_mensagem(stop_msg(
-                    final_msg, placar.center(32, " "),
-                    round(self.ganho_total, 2), self.stopwin,
-                    perca, -self.stoploss, round(assertividade, 2)
-                ))
-                atual = round(self.saldo_inicial + self.ganho_total, 2)
-                self.placar(round(self.saldo_inicial, 2), 
-                    round(atual, 2), self.stopwin, self.stoploss, 
-                    round(self.ganho_total, 2), 
-                    round(self.perda_total * -1, 2))
-                self.operacoes_ativas[thread_name] = False
+                self.mostrar_mensagem(stopping_msg())
                 self.fim_da_operacao = True
-                self.switch_off_trade_btn()
             return True
         self.fim_da_operacao = False
         return False

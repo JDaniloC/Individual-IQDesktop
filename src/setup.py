@@ -1,7 +1,8 @@
 from cx_Freeze import setup, Executable
 import sys
 
-# Run this script with: python setup.py build
+# Rum python -m eel .\main.py frontend -w -i .\frontend\images\favicon.ico -F --hidden-import talib.stream
+# Or run this script with: python setup.py build
 
 build_exe_options = {
     "packages": ["talib.stream"], 

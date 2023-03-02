@@ -1,22 +1,7 @@
 <aside>
-    <h6> Seleção Rápida </h6>
-    <input type = "radio" hidden
-        onchange="controlFilters(this)"
-        id = "allAssets" 
-        name = "controlAsset"> 
-    <label for="allAssets">
-        Todas as paridades
-    </label>
-    <input type = "radio" hidden
-        onchange="controlFilters(this)"
-        id = "noAssets" 
-        name = "controlAsset"> 
-    <label for="noAssets">
-        Limpar paridades
-    </label>
     <input type = "radio" hidden id = "listType" 
         onchange="changeCataloguerType(this)"
-        name = "cataloguerType"> 
+        name = "cataloguerType" checked> 
     <label for="listType">
         Catalogar Listas
     </label>
@@ -26,7 +11,6 @@
     <label for="taxasType">
         Catalogar Taxas
     </label>
-    <hr>
     <div>
         <label for="cat_timeframe"> Timeframe: </label>
         <select name="cat_timeframe" id="cat_timeframe"
@@ -80,11 +64,30 @@
             placeholder="23:59" value = "23:59"/> 
     </div>
     <button class="btn btn-primary"
-        onclick = "catalog()">
+            onclick = "catalog()">
         Catalogar
     </button>
 </aside>
-<div class = "paridades"></div>
+<div>
+    <div class="options">
+        <input type = "radio" hidden
+            onchange="controlFilters(this)"
+            name = "controlAsset"
+            id = "allAssets">
+        <label for="allAssets">
+            Todas as paridades
+        </label>
+        <input type = "radio" hidden
+            onchange="controlFilters(this)"
+            name = "controlAsset"
+            id = "noAssets">
+        <label for="noAssets">
+            Limpar paridades
+        </label>
+    </div>
+    <div class = "paridades">
+    </div>
+</div>
 <div class = "cat_logs"></div>
 
 <link rel="stylesheet" href="components/cataloguer/styles.css">

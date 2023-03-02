@@ -1,22 +1,28 @@
 .catalogador  {
     display: none;
 }
-.catalogador  h6 {
-    align-self: center;
-    text-align: center;
-    border-bottom: 0.1px solid;
-    padding-bottom: .5em;
-    width: 80%;
+.catalogador .options {
+    display: flex;
+    background: var(--bg-normal);
+    justify-content: space-evenly;
 }
-.catalogador  hr {
-    margin: 0;
+.catalogador .options label {
+    padding: 0.2em;
+    border-radius: 4px;
+    text-align: center;
+}
+.catalogador div:has(.options) {
+    display: flex;
+    overflow-y: hidden;
+    flex-direction: column;
 }
 .catalogador aside {
     display: flex;
     max-width: 10em;
     flex-direction: column;
 }
-.catalogador > div {
+.catalogador > div,
+.catalogador .paridades {
     flex: 1;
     display: flex;
     flex-wrap: wrap;
@@ -43,7 +49,7 @@
     cursor: pointer;
     background: var(--bt-light);
 }
-.catalogador > div input:checked + label,
+.catalogador input:checked + label,
 .catalogador input[type=radio] + label:hover {
     cursor: pointer;
     background: var(--bt-lighter);

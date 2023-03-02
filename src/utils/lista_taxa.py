@@ -23,7 +23,6 @@ class ListaTaxa(Operacao):
             round(self.saldo_inicial, 2), 
             self.stopwin, self.stoploss, 0, 0)
         self.valor = self.valor_inicial
-        secao_atual = threading.current_thread().getName()
         self.lista_sinais = self.config.get("comandos", [])
 
         self.espera, par_taxa = [], {}
@@ -43,13 +42,7 @@ class ListaTaxa(Operacao):
         self.tempo = self.config.get("timeframe", 5)
         for paridade, infos in par_taxa.items():
             self.asset, self.timeframe = paridade, self.tempo
-            thread = threading.Thread(
-                name = secao_atual,
-                target = self.esperar_taxa, 
-                args = (paridade, infos, secao_atual),
-                daemon = True)
-            self.espera.append(thread)
-            thread.start()
+            self.start_thread(self.esperar_taxa, paridade, infos)
 
         # Lista
         if len(self.lista_sinais) == 0:
@@ -85,17 +78,10 @@ class ListaTaxa(Operacao):
                 if (following_payout and following_news 
                     and following_trend and not_posgale
                     and self.trades_now < self.max_trades):
-                    nova_secao = f"{time.time()}"
-                    self.operacoes_ativas[nova_secao] = True
+                    self.start_thread(self.realizar_trade, self.valor,
+                                      paridade, direcao, timeframe,
+                                      payout, tipo, dados)
                     self.trades_now += 1
-                    thread = threading.Thread(
-                        target = self.realizar_trade, 
-                        name = nova_secao, 
-                        args = (self.valor, paridade, direcao, 
-                            timeframe, payout, tipo, dados),
-                        daemon = True)
-                    self.espera.append(thread)
-                    thread.start()
                 self.mostrar_mensagem(remaining_trades(len(self.lista_sinais) - index))
             else:
                 self.gravar_resultado("hour", 0, dados)
@@ -106,14 +92,10 @@ class ListaTaxa(Operacao):
 
         for thread in self.espera:
             thread.join()
-
         time.sleep(1)
-        if not self.verificar_stop():
-            self.verificar_stop(True)
-            self.verificar_stop()
-        self.operacoes_ativas[secao_atual] = False
+        self.finish_trade()
 
-    def esperar_taxa(self, paridade: str, taxas: list, secao_atual: str):
+    def esperar_taxa(self, paridade: str, taxas: list):
         '''
         1 - Verifica se a taxa atual ultrapassou alguma das especificadas
         2 - Cria uma thread para o método operar
@@ -146,7 +128,7 @@ class ListaTaxa(Operacao):
 
         binary_flexible = self.config.get("flexible", False)
         self.mostrar_mensagem(waiting_taxes(paridade, taxas, self.tempo))
-        while secao_atual == self.secao_atual and not self.verificar_stop():   
+        while not self.verificar_stop():   
             velas = self.API.get_realtime_candles(paridade, 60)
             try:
                 abertura = velas[list(velas.keys())[0]]['open']
@@ -203,6 +185,7 @@ class ListaTaxa(Operacao):
                     try: taxas.pop(index)
                     except: traceback.print_exc()
                     break
+                elif self.verificar_stop(): break
             verify_update()
             ultimo = fechamento
             time.sleep(self.config.get('correcao', 0) + 0.1)
@@ -213,17 +196,15 @@ class ListaTaxa(Operacao):
         Espera receber entradas do metatrader
         Faz a operação e devolve o resultado
         '''
-
         self.placar(round(self.saldo_inicial, 2), 
             round(self.saldo_inicial, 2), 
             self.stopwin, self.stoploss, 0, 0)
         self.valor = self.valor_inicial
-        secao_atual = threading.current_thread().getName()
 
         ultimos = []
         self.mostrar_mensagem(metatrader_wait())
         self.mostrar_mensagem(searching_metatrader_trades(self.path_to_metatrader()))
-        while secao_atual == self.secao_atual and not self.verificar_stop():   
+        while not self.verificar_stop():   
             time.sleep(0.5)
             entradas = self.entradas_metatrader()
             if not entradas: continue
@@ -260,14 +241,10 @@ class ListaTaxa(Operacao):
                             self.current_trades[paridade] += 1
                         else:
                             self.current_trades[paridade] = 1
-                        nova_secao = f"{time.time()}"
-                        self.operacoes_ativas[nova_secao] = True
-                        threading.Thread(
-                            target = self.realizar_trade, name = nova_secao, 
-                            args = (self.valor, paridade, direcao, timeframe, 
-                            payout, tipo, 0, dados), daemon = True).start()
+                        self.start_thread(self.realizar_trade, self.valor,
+                                          paridade, direcao, timeframe,
+                                          payout, tipo, 0, dados)
                     else:
                         self.gravar_resultado("trend", 0, dados)
                         self.mostrar_mensagem(f"{paridade} não atende o payout mínimo {payout * 100}% < {self.config['minimo']}%")
-        self.verificar_stop()
-        self.operacoes_ativas[secao_atual] = False
+        self.finish_trade()
