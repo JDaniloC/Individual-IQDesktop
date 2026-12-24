@@ -1,78 +1,39 @@
 # BullGain: IQOption Desktop
 
-> Automatizador para IQ Option em python com frontend em tkinter.
+> Automatizador para a IQ Option, feito em Python.
+>
+> **Projeto encerrado:** não há mais atualizações nem suporte.
 
 <p align="center">
-  <img alt="Operação" src="./login.png" width = "100%">
+  <img alt="Tela de operação da versão 3" src="./bear.gif" width="100%">
 </p>
 
-Esta ferramenta opera automaticamente em várias modalidades de operação na corretora IQ Option.
+## Versão 3: interface em HTML/CSS/JS
 
- - [x] Operação MT4.
- - [x] Operação por taxas, com retração ou reversão.
- - [x] Catalogador interno para M1 - H1, com filtros.
- - [x] Ciclos de gales/soros, tipos de stop loss, gale, soros.
- - [x] Diversos tipos de gerenciamento de risco e personalizações.
- - [x] Controle de Delay, entrada, payout, tipo de paridade e etc.
- - [x] Envia logs para o telegram e verifica notícias e tendência.
-
+- Operação por lista de sinais e integração com MT4.
+- Operação por taxas, com retração ou reversão.
+- Estratégias Donchian, Berman, Price Action e Chinesa.
+- Catalogador interno de M1 a H1, com filtros.
+- Ciclos de gale e soros, tipos de stop e de gerenciamento de risco.
+- Controle de delay, valor de entrada, payout e tipo de paridade.
+- Envio de logs para o Telegram, verificação de notícias e de tendência.
 
 ## Sobre o projeto
 
-Com o desejo de pôr em prática conceitos de automatização, deu-se início à criação de um simples script para operações na IQ Option. E que com o tempo foi se melhorando, de forma a ser um projeto requisitado e vendido cada vez mais, aperfeiçoando-se em possibilidades de operação, visual e performance. De forma que foi utilizado por **centenas** de usuários, desde o Brasil até a tailandia, gerando um lucro incalculável, uma vez que, com a venda do código fonte, não se sabe quantos "donos" de versões anteriores existem.
+O projeto começou como um script simples para praticar automação de operações na IQ Option. Com o tempo passou a ser pedido e vendido cada vez mais, ganhando opções de operação, visual e desempenho, e foi usado por centenas de usuários, do Brasil à Tailândia.
 
-## Instruções
+## Versão 2: interface em Tkinter (obsoleta)
 
-Vá para a pasta do projeto através do comando: 
-`cd automatizador`
-
-Certifique-se que você tem o python 3.7 ou acima, e rode o comando abaixo para instalar as dependências.
-
-`pip install requirements.txt`
-
-Então inicie o projeto com o comando `python main.py`
-
-Ou rode `python setup.py build` para compilar o bot.
-
-### Índice de pastas
-
-Essa arquitetura vem sendo mudada de acordo com a necessidade, já com a consciência de que não é a melhor.
-
-    .
-    ├── docs
-    ├── src 
-    |   ├── admin           # Arquivos para modificar as informações do bot e testes
-    |   ├── assets          # Ícone e imagem de fundo
-    |   ├── config          # Local onde fica o data.dll (informações do bot)
-    |   ├── iqoptionapi     # API da IQ Option modificada
-    |   ├── main.py         # Arquivo principal
-    |   ├── setup.py        # Script para fazer o build
-    |   ├── requirements.txt
-    |   └── src
-    |       ├── utils       # O cérebro do bot
-    |       ├── views       # Cada janela da interface
-    |       └── bot.py      # Autenticação e interface principal
-    ├── .gitignore
-    └── README.md
-
+Substituída pela versão 3.
 
 <p align="center">
-  <img alt="Operação" src="./main.gif" width = "100%">
+  <img alt="Login da versão 2" src="./login.png" width="100%">
 </p>
 
-## Configuração VSCode linter
+<p align="center">
+  <img alt="Operação da versão 2" src="./main.gif" width="100%">
+</p>
 
-```json
-settings.json
+---
 
-{
-    "python.autoComplete.extraPaths": ["./automatizador/"],
-    "python.analysis.autoSearchPaths": true,
-    "python.analysis.extraPaths": [
-        "./automatizador/"
-    ]
-}
-```
-- - - - -
-
-> Este bot foi amplamente distribuído, de forma que não nos responsabilizamos pelos resultados.
+> Este bot foi amplamente distribuído, e não nos responsabilizamos pelos resultados.
